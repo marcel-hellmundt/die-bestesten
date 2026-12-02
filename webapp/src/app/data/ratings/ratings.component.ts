@@ -1093,14 +1093,21 @@ export class RatingsDataComponent {
 
   // ── Bulk lineup import ────────────────────────────────────────────
   bulkInput = signal('');
-  bulkResult = signal<{ matched: string[]; unmatched: string[] } | null>(null);
+  bulkResult = signal<{ matched: string[]; already: string[]; unmatched: string[] } | null>(null);
 
+  /**
+   * Startelf aus eingefügtem Text übernehmen. Trägt jemand anderes gleichzeitig einzeln ein, ergänzt das nur die
+   * Fehlenden: wer schon in der Startelf steht, wird übersprungen (kein PATCH → kein Eintrag, keine Lukate),
+   * höchstens bis 11; was ein anderer im selben Moment gesetzt hat, fängt der "first wins"-Check der API ab.
+   */
   parseBulkLineup(): void {
     const tokens = this.extractNames(this.bulkInput());
     if (!tokens.length) return;
 
     const matched: string[] = [];
+    const already: string[] = [];
     const unmatched: string[] = [];
+    const seen = new Set<string>();
 
     const alreadyStarting = this.ratings().filter((r) => r.participation === 'starting').length;
     let newlyAssigned = 0;
@@ -1111,8 +1118,12 @@ export class RatingsDataComponent {
         unmatched.push(token);
         continue;
       }
-      // Already starting — silently skip
-      if (player.participation === 'starting') continue;
+      if (seen.has(player.id)) continue; // derselbe Spieler doppelt im Text
+      seen.add(player.id);
+      if (player.participation === 'starting') {
+        already.push(player.displayname);
+        continue;
+      }
       if (alreadyStarting + newlyAssigned >= 11) {
         unmatched.push(token);
         continue;
@@ -1122,7 +1133,7 @@ export class RatingsDataComponent {
       this.patchRating(player.id, { participation: 'starting' });
     }
 
-    this.bulkResult.set({ matched, unmatched });
+    this.bulkResult.set({ matched, already, unmatched });
     this.bulkInput.set('');
   }
 

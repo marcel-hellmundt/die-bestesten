@@ -1143,6 +1143,18 @@
   flex-direction: column;
   gap: $space-3;
   align-items: flex-start;
+
+  // über der Tabelle, solange die Startelf noch nicht voll ist
+  &--panel {
+    padding: $space-3 $space-4;
+    margin-bottom: $space-3;
+  }
+
+  &__hint {
+    font-size: $font-sm;
+    color: $color-text-muted;
+    strong { color: $color-text; }
+  }
 }
 
 .missing-panel {

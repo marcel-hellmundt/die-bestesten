@@ -438,9 +438,18 @@
             }
           </ng-template>
 
-          <!-- Bulk lineup import -->
-          @if (!selectedMatchday()?.completed) {
-            <div class="bulk-lineup">
+          <!-- Bulk lineup import: bleibt, solange die Startelf noch nicht voll ist — auch wenn schon jemand
+               einzelne Spieler einträgt; der Import ergänzt dann nur die fehlenden (nur die gibt es als Einträge) -->
+          @if (!selectedMatchday()?.completed && startingRatings().length < 11) {
+            @let starters = startingRatings().length;
+            <div class="card bulk-lineup bulk-lineup--panel">
+              <span class="bulk-lineup__hint">
+                @if (starters === 0) {
+                  Startaufstellung einfügen – alle 11 werden auf einmal eingetragen.
+                } @else {
+                  <strong>{{ starters }} von 11</strong> stehen schon in der Startelf. Einfügen ergänzt nur die fehlenden {{ 11 - starters }}.
+                }
+              </span>
               <textarea
                 class="bulk-textarea"
                 [value]="bulkInput()"
@@ -453,20 +462,25 @@
                 [disabled]="!bulkInput().trim()"
                 (click)="parseBulkLineup()"
               >
-                Übernehmen
+                {{ starters === 0 ? 'Übernehmen' : 'Fehlende übernehmen' }}
               </button>
             </div>
-            @if (bulkResult(); as res) {
-              @if (res.matched.length) {
-                <div class="init-success">
-                  <strong>{{ res.matched.length }} zugeordnet:</strong> {{ res.matched.join(', ') }}
-                </div>
-              }
-              @if (res.unmatched.length) {
-                <div class="warning-panel">
-                  <strong>Nicht gefunden:</strong> {{ res.unmatched.join(', ') }}
-                </div>
-              }
+          }
+          @if (!selectedMatchday()?.completed && bulkResult(); as res) {
+            @if (res.matched.length) {
+              <div class="init-success">
+                <strong>{{ res.matched.length }} zugeordnet:</strong> {{ res.matched.join(', ') }}
+              </div>
+            }
+            @if (res.already.length) {
+              <div class="init-success">
+                <strong>Schon in der Startelf:</strong> {{ res.already.join(', ') }}
+              </div>
+            }
+            @if (res.unmatched.length) {
+              <div class="warning-panel">
+                <strong>Nicht gefunden:</strong> {{ res.unmatched.join(', ') }}
+              </div>
             }
           }
 
