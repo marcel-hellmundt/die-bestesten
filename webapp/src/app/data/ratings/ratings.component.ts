@@ -1154,6 +1154,11 @@ export class RatingsDataComponent {
     );
     if (exact) return exact;
 
+    // Der Anbieter schreibt manchmal nur den Vornamen ("Jobe"): kein Nachname passt → genau ein Spieler mit
+    // diesem Vornamen im Kader? Bei mehreren gleichen Vornamen lieber gar keinen als den falschen.
+    const byFirst = pool.filter((r) => this.normalize(r.first_name ?? '') === norm);
+    if (byFirst.length === 1) return byFirst[0];
+
     const partial = pool.find((r) => {
       const ln = this.normalize(r.last_name ?? '');
       return ln && (ln.includes(norm) || norm.includes(ln));
@@ -1169,11 +1174,25 @@ export class RatingsDataComponent {
     );
   }
 
+  /**
+   * Namen vergleichbar machen, egal wie Anbieter und DB Sonderzeichen schreiben: "Gr\u00f8nb\u00e6k" (Anbieter) und
+   * "Gr\u00f6nbaek" (DB) werden beide zu "gronbak", "M\u00fcller"/"Mueller" zu "muller". Buchstaben ohne Zerlegung in
+   * Grundbuchstabe + Akzent (\u00f8, \u00e6, \u00df, \u0142 \u2026) werden ersetzt, Akzente entfernt, danach ae/oe/ue auf a/o/u
+   * zusammengezogen (auf beiden Seiten gleich); Bindestriche/Apostrophe/Punkte z\u00e4hlen nicht.
+   */
   private normalize(s: string): string {
+    const special: Record<string, string> = {
+      '\u00f8': 'o', '\u00e6': 'ae', '\u0153': 'oe', '\u00df': 'ss', '\u0142': 'l', '\u0111': 'd', '\u00f0': 'd', '\u00fe': 'th', '\u0131': 'i', '\u0127': 'h',
+    };
     return (s ?? '')
       .toLowerCase()
+      .replace(/[\u00f8\u00e6\u0153\u00df\u0142\u0111\u00f0\u00fe\u0131\u0127]/g, (c) => special[c])
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '')
+      .replace(/ae/g, 'a').replace(/oe/g, 'o').replace(/ue/g, 'u')
+      .replace(/['\u2019`\u00b4.]/g, '')
+      .replace(/-/g, ' ')
+      .replace(/\s+/g, ' ')
       .trim();
   }
 
