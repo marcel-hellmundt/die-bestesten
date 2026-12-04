@@ -15,7 +15,7 @@
       <div class="segmented" role="tablist" aria-label="Holo-Variante im Kegel-Pack">
         @for (h of kegelnHolos; track h) {
           <button type="button" class="segmented__option" [class.segmented__option--active]="kegelnHolo() === h"
-                  (click)="kegelnHolo.set(h)">Kegel-Pack: {{ holoLabel[h] }}</button>
+                  (click)="kegelnHolo.set(h)">Kegel-Pack: Holo {{ holoLabel[h] }}</button>
         }
       </div>
     </div>

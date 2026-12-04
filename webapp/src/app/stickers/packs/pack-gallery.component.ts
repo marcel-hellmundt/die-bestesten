@@ -1,5 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { HOLO_LABEL, StickerHolo } from '../sticker-card/sticker-card.component';
+import { StickerHolo } from '../sticker-card/sticker-card.component';
 import { PACK_ART, PackArt, PackDesign, PackInfo, packRules } from '../album/pack.model';
 import { ALBUM_SOURCE, StickerAlbumService } from '../album/sticker-album.service';
 import { LUKATEN_OFFERS, PACK_KINDS, PACK_KIND_ORDER } from '../shop/shop.model';
@@ -25,7 +25,7 @@ export class PackGalleryComponent {
 
   /** Holo-Variante der Karte im Kegel-Pack (Test) — zum Vergleich, bevor stickerConfig() → kegeln.holo feststeht */
   readonly kegelnHolos: StickerHolo[] = ['silver', 'festive'];
-  readonly holoLabel = HOLO_LABEL;
+  readonly holoLabel: Record<string, string> = { silver: 'Silber', festive: 'Rot-Grün' };
   kegelnHolo = signal<StickerHolo>('festive');
 
   private base = { id: null, milestonePoints: null, matchdayNumber: null, leagueName: null };

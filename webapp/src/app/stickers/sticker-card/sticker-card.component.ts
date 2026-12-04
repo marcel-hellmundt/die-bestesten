@@ -34,7 +34,7 @@ export const STICKER_TIER_LABEL: Record<StickerTier, string> = {
   common: 'Häufig', rare: 'Selten', epic: 'Episch', legendary: 'Legendär',
 };
 /** Holo-Variante (Label oben rechts bei Holo-Karten) */
-export const HOLO_LABEL: Record<StickerHolo, string> = { silver: 'Holo Silber', gold: 'Holo Gold', festive: 'Holo Rot-Grün' };
+export const HOLO_LABEL: Record<StickerHolo, string> = { silver: 'Holo Silber', gold: 'Holo Gold', festive: 'Kegeln' };
 
 /**
  * iOS (13+) liefert deviceorientation erst nach einer System-Abfrage ("Zugriff auf Bewegung und
