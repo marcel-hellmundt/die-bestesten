@@ -1,11 +1,12 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
+import { HOLO_LABEL, StickerHolo } from '../sticker-card/sticker-card.component';
 import { PACK_ART, PackArt, PackDesign, PackInfo, packRules } from '../album/pack.model';
 import { ALBUM_SOURCE, StickerAlbumService } from '../album/sticker-album.service';
 import { LUKATEN_OFFERS, PACK_KINDS, PACK_KIND_ORDER } from '../shop/shop.model';
 
 /**
  * Admin-Testseite (Test "Sticker-Packs" unter /verwaltung/ui-tests): alle Pack-Designs, gruppiert in Event-Packs (Tages-Pack, Meilenstein,
- * Spieltagssieger, Geburtstag, Weihnachten, Streak, Kegeln — in beiden Holo-Varianten) und Shop-Packs (normal/big/club/special) — je eine Bühne zum Aufreißen wie echt, aber nur
+ * Spieltagssieger, Geburtstag, Weihnachten, Streak, Kegeln — Holo-Variante per Umschalter) und Shop-Packs (normal/big/club/special) — je eine Bühne zum Aufreißen wie echt, aber nur
  * im Browser gewürfelt, nichts wird gespeichert. Eigene Bilder auf den Packs: PACK_ART in album/pack.model.ts.
  */
 @Component({
@@ -22,6 +23,11 @@ export class PackGalleryComponent {
   error = this.album.error;
   rows = this.album.rows;
 
+  /** Holo-Variante der Karte im Kegel-Pack (Test) — zum Vergleich, bevor stickerConfig() → kegeln.holo feststeht */
+  readonly kegelnHolos: StickerHolo[] = ['silver', 'festive'];
+  readonly holoLabel = HOLO_LABEL;
+  kegelnHolo = signal<StickerHolo>('festive');
+
   private base = { id: null, milestonePoints: null, matchdayNumber: null, leagueName: null };
 
   /** jedes mit eigenem Anlass, damit keins gestapelt wird */
@@ -32,9 +38,8 @@ export class PackGalleryComponent {
     { ...this.base, source: 'birthday', size: packRules('birthday').size },
     { ...this.base, source: 'christmas', size: packRules('christmas').size },
     { ...this.base, source: 'streak', size: packRules('streak').size },
-    // Kegel-Pack in beiden Holo-Varianten zum Vergleich (Anlass-Zeile = Variante, damit sie nicht gestapelt werden)
-    { ...this.base, source: 'kegeln', size: packRules('kegeln').size, leagueName: 'Holo Silber', testHolo: 'silver' },
-    { ...this.base, source: 'kegeln', size: packRules('kegeln').size, leagueName: 'Holo Rot-Grün', testHolo: 'festive' },
+    // Kegel-Pack: Holo-Variante per Umschalter über den Bühnen
+    { ...this.base, source: 'kegeln', size: packRules('kegeln').size, testHolo: this.kegelnHolo() },
   ]);
 
   /** Shop-Packs je Pack-Art; Vereins-Pack mit zufälligem Verein aus dem Album */

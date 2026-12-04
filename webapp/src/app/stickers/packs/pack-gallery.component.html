@@ -11,6 +11,14 @@
   } @else if (rows().length === 0) {
     <p class="gallery__state">Das Album dieser Saison wurde noch nicht erstellt – ohne Album gibt es keine Karten zum Würfeln.</p>
   } @else {
+    <div class="segmented-row">
+      <div class="segmented" role="tablist" aria-label="Holo-Variante im Kegel-Pack">
+        @for (h of kegelnHolos; track h) {
+          <button type="button" class="segmented__option" [class.segmented__option--active]="kegelnHolo() === h"
+                  (click)="kegelnHolo.set(h)">Kegel-Pack: {{ holoLabel[h] }}</button>
+        }
+      </div>
+    </div>
     <div class="gallery__stages">
       <app-pack-stage title="Event-Packs" [packs]="eventPacks()" />
       <app-pack-stage title="Shop-Packs" [packs]="shopPacks()" />
