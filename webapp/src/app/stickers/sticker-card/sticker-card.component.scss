@@ -49,6 +49,11 @@
   &--epic      { --tier: #dc2626; }
   &--legendary { --tier: #9333ea; }
 
+  // Holo "Kegeln": Rahmen golden statt in der Vereinsfarbe (metallisch wie das Gold-Label)
+  &--holo-festive {
+    background: linear-gradient(145deg, #f7e08f, #c99a2e 45%, #f3d27a 70%, #a8781c);
+  }
+
   &__inner {
     position: relative;
     z-index: 1;
