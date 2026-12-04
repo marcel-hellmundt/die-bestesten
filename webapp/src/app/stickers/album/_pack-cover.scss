@@ -41,8 +41,8 @@ $pack-text-always-white: true;
   // Streak (7 Tage in Folge online): Orange #fa8231
   &--streak { --foil-light: #fdc194; --foil: #fa8231; --foil-dark: #a54a0c; --ink: #b8540f; }
 
-  // Kegeln (einmalige Aktion 5./6.12.2026): wie ein Bier — unten 4/5 goldenes Bier mit perlenden Blasen,
-  // oben weißer Schaum (Lasche + oberer Rand des Körpers, gewellte Schaumkante). Drei Hintergrund-Ebenen wie die
+  // Kegeln (Kegel-Tag): wie ein Bier — unten 4/5 goldenes Bier mit perlenden Blasen,
+  // oben 1/5 weißer Schaum (Lasche + oberer Rand des Körpers, gewellte Schaumkante). Drei Hintergrund-Ebenen wie die
   // übrigen Folien (die sheen-Animation setzt genau drei Positionen); Blasen + Schaumkante im ::before.
   &--kegeln { --foil-light: #f9d45c; --foil: #e9a21a; --foil-dark: #a8620a; --ink: #a8620a; }
 

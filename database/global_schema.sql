@@ -535,7 +535,7 @@ CREATE TABLE IF NOT EXISTS sticker_pull (
     manager_id CHAR(36) NOT NULL,
     sticker_id CHAR(36) NOT NULL,
     slot       TINYINT UNSIGNED NOT NULL,  -- Reihenfolge im Pack
-    holo       ENUM('silver', 'gold', 'festive') CHARACTER SET utf8mb4 NULL,  -- NULL = normale Karte; festive = Holo "Kegeln" in der Vereinsfarbe des Spielers, nur aus dem Kegel-Pack (Migration 2026-12-04_sticker_pack_kegeln.sql)
+    holo       ENUM('silver', 'gold', 'festive') CHARACTER SET utf8mb4 NULL,  -- NULL = normale Karte; festive = Holo "Kegeln" (Bier als Grund — goldenes Bier mit Blasen, Schaum oben — unter der Facetten-Folie), nur aus dem Kegel-Pack (Migration 2026-12-04_sticker_pack_kegeln.sql)
     trade_id   CHAR(36) NULL DEFAULT NULL,  -- per Tausch erhalten (sticker_trade) — manager_id ist dann der neue Besitzer
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (pack_id)    REFERENCES sticker_pack(id) ON DELETE CASCADE,

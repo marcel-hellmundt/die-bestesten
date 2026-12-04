@@ -25,7 +25,7 @@ export interface StickerCollectionEntry {
   count: number;
   silver: number;
   gold: number;
-  festive?: number;  // Holo Rot-Grün (einmalig, Kegel-Pack)
+  festive?: number;  // Holo "Kegeln" (Bier-Grund, nur Kegel-Pack)
   first_at: string;
   locked?: number;   // davon aus noch unbezahlten Euro-Käufen (bis zur Bestätigung nicht tauschbar)
 }

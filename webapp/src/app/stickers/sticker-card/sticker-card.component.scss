@@ -120,13 +120,6 @@
     background: linear-gradient(160deg, #d9bb62 0%, #9c7a26 45%, #c9a64a 70%, #7a5c18 100%);
   }
 
-  // Kegeln (Sonder-Variante, Kegel-Pack): Grund in der Primärfarbe des Vereins, metallisch abgestuft
-  // (ohne Vereinsfarbe das Silbergrau des Rahmens)
-  &--holo-festive &__inner {
-    background: linear-gradient(160deg,
-      color-mix(in srgb, var(--frame) 70%, #fff) 0%, var(--frame) 45%,
-      color-mix(in srgb, var(--frame) 85%, #fff) 70%, color-mix(in srgb, var(--frame) 75%, #000) 100%);
-  }
 
   // Ebenen (von hinten): Hintergrundbild 0 → Vereinslogo 1 → Shine 2 → Spielerfoto 3 → Banner/Tier-Label 4 → Glare 5
 
@@ -246,11 +239,40 @@
     &::after { filter: brightness(calc((var(--hyp) * 0.5) + 0.8)) contrast(1.6) saturate(0.6) sepia(0.4); }
   }
 
-  // Kegeln: Regenbogen entsättigt, damit die Vereinsfarbe durchschlägt statt bunt zu werden
-  &--holo-festive &__shine {
-    filter: brightness(calc((var(--hyp) * 0.3) + 0.5)) contrast(1.5) saturate(0.45);
+  // Kegeln: Bier als Grund — wie das Kegel-Pack: goldenes Bier mit perlenden Blasen, oben weißer Schaum mit
+  // gewellter Kante; die Facetten-Folie liegt darüber, ihr Regenbogen warm getönt wie beim Gold
+  // (im ::before, damit cqw sich auf die Karte bezieht — die Karte selbst ist der Container)
+  &--holo-festive &__inner::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(closest-side, #fffaf0 96%, transparent) 0 11cqw / 12cqw 7cqw repeat-x,
+      radial-gradient(closest-side, #f7efdd 96%, transparent) 6cqw 12.5cqw / 12cqw 6cqw repeat-x,
+      radial-gradient(circle at 16% 38%, transparent 2.1cqw, rgba(255, 255, 255, 0.85) 2.25cqw 3cqw, transparent 3.15cqw),
+      radial-gradient(circle at 84% 30%, transparent 1.5cqw, rgba(255, 255, 255, 0.8) 1.65cqw 2.25cqw, transparent 2.4cqw),
+      radial-gradient(circle at 74% 52%, transparent 2.85cqw, rgba(255, 255, 255, 0.7) 3cqw 3.75cqw, transparent 3.9cqw),
+      radial-gradient(circle at 8% 62%, transparent 1.35cqw, rgba(255, 255, 255, 0.8) 1.5cqw 2.1cqw, transparent 2.25cqw),
+      radial-gradient(circle at 90% 70%, transparent 1.95cqw, rgba(255, 255, 255, 0.75) 2.1cqw 2.85cqw, transparent 3cqw),
+      radial-gradient(circle at 30% 80%, transparent 2.4cqw, rgba(255, 255, 255, 0.65) 2.55cqw 3.3cqw, transparent 3.45cqw),
+      radial-gradient(circle at 60% 90%, transparent 1.2cqw, rgba(255, 255, 255, 0.8) 1.35cqw 1.95cqw, transparent 2.1cqw),
+      radial-gradient(circle at 46% 44%, transparent 1.05cqw, rgba(255, 255, 255, 0.8) 1.2cqw 1.65cqw, transparent 1.8cqw),
+      radial-gradient(circle at 10% 46%, rgba(255, 255, 255, 0.8) 0.9cqw, transparent 1.05cqw),
+      radial-gradient(circle at 11% 53%, rgba(255, 255, 255, 0.8) 0.68cqw, transparent 0.83cqw),
+      radial-gradient(circle at 92% 46%, rgba(255, 255, 255, 0.8) 0.9cqw, transparent 1.05cqw),
+      radial-gradient(circle at 91% 53%, rgba(255, 255, 255, 0.8) 0.68cqw, transparent 0.83cqw),
+      radial-gradient(circle at 14% 90%, rgba(255, 255, 255, 0.8) 0.9cqw, transparent 1.05cqw),
+      radial-gradient(circle at 84% 86%, rgba(255, 255, 255, 0.85) 0.75cqw, transparent 0.9cqw),
+      linear-gradient(180deg, #fffaf0 0 14cqw, transparent 14cqw),
+      linear-gradient(180deg, #f9d45c 13cqw, #e9a21a 45%, #c77d0e 80%, #a8620a);
+  }
 
-    &::after { filter: brightness(calc((var(--hyp) * 0.5) + 0.8)) contrast(1.5) saturate(0.5); }
+  &--holo-festive &__shine {
+    filter: brightness(calc((var(--hyp) * 0.3) + 0.5)) contrast(1.5) saturate(0.6) sepia(0.35);
+
+    &::after { filter: brightness(calc((var(--hyp) * 0.5) + 0.8)) contrast(1.5) saturate(0.65) sepia(0.3); }
   }
 
   // Namens-Banner unten links (Sammelkarten-Look): weißes Band, rechts schräg angeschnitten,
@@ -353,8 +375,7 @@
 
   // Holo: Band metallisch (Gold/Silber) mit wanderndem Glanz statt Weiß
   &__tier--gold &__tier-bg,
-  &__tier--silver &__tier-bg,
-  &__tier--festive &__tier-bg {
+  &__tier--silver &__tier-bg {
     background-size: 250% 100%, 100% 100%;
     background-repeat: no-repeat;
     animation: tier-sheen 2.8s linear infinite;
@@ -372,14 +393,7 @@
       linear-gradient(135deg, #f4f6f9, #aeb5c0 45%, #e3e7ec 70%, #8d95a2);
   }
 
-  // Kegeln: Label in der Primärfarbe des Vereins
-  &__tier--festive &__tier-bg {
-    background-image:
-      linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, 0.7) 50%, transparent 65%),
-      linear-gradient(135deg, color-mix(in srgb, var(--frame) 70%, #fff), var(--frame) 50%, color-mix(in srgb, var(--frame) 75%, #000));
-  }
 
-  &__tier--festive &__tier-text { color: #fff; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.35); }
   &__tier--gold &__tier-text { color: #4a3406; }
   &__tier--silver &__tier-text { color: #1f2937; }
 

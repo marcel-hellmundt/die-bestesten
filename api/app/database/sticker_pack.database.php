@@ -37,7 +37,7 @@ trait StickerPackTrait
                 'from_time'  => '06:00',                 // am Kegel-Tag, inklusive
                 'until_time' => '03:00',                 // am Folgetag, exklusive
                 'league'     => 'die-bestesten',        // league.slug
-                'holo'       => 'festive',                // festive = "Kegeln" in der Vereinsfarbe (einmalig, nur hier) | silver | gold
+                'holo'       => 'festive',                // festive = "Kegeln" (Bier unter der Facetten-Folie) (einmalig, nur hier) | silver | gold
             ],
             // mind. so viele Karten "episch oder besser" (Gewichtungs-Marktwert > epic_min_price) je Pack-Quelle
             'min_epic'                => ['birthday' => 1, 'christmas' => 1],
