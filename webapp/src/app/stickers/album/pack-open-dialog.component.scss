@@ -363,8 +363,8 @@
 }
 
 .pull--holo-festive .holo-ring {
-  --holo-glow: 229, 65, 76;
-  background: linear-gradient(135deg, #e5414c, #a51d28 45%, #23a05a 55%, #13683a);
+  --holo-glow: 249, 212, 92; // Biergold wie das Kegel-Pack
+  background: linear-gradient(135deg, #fffaf0, #f9d45c 40%, #e9a21a 70%, #a8620a);
 }
 
 @keyframes holo-pulse {
@@ -480,8 +480,8 @@
 }
 
 .pull--holo-festive .tag--holo {
-  background: linear-gradient(135deg, #e5414c, #a51d28 45%, #23a05a 55%, #13683a);
-  color: #fff;
+  background: linear-gradient(135deg, #fffaf0, #f9d45c 40%, #e9a21a 70%, #a8620a);
+  color: #4a2a04;
 }
 
 .actions {

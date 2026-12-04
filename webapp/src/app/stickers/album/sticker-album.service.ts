@@ -266,7 +266,7 @@ export class StickerAlbumService {
       counts[i] = e.count;
       locked[i] = e.locked ?? 0;
       firstAt[i] = new Date(e.first_at.replace(' ', 'T')).getTime();
-      // beste Variante: Rot-Grün (einmalig, Kegel-Pack) vor Gold vor Silber
+      // beste Variante: Kegeln (einmalig, Kegel-Pack) vor Gold vor Silber
       holo[i] = (e.festive ?? 0) > 0 ? 'festive' : e.gold > 0 ? 'gold' : e.silver > 0 ? 'silver' : null;
       silver[i] = e.silver;
       gold[i] = e.gold;

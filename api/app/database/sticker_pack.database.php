@@ -35,7 +35,7 @@ trait StickerPackTrait
                 'from'       => '2026-12-05 06:00:00',  // deutsche Zeit, inklusive
                 'until'      => '2026-12-06 03:00:00',  // exklusive
                 'league'     => 'die-bestesten',        // league.slug
-                'holo'       => 'festive',                // festive = Rot-Grün (einmalige Variante, nur hier) | silver | gold
+                'holo'       => 'festive',                // festive = "Kegeln" in den Vereinsfarben (einmalig, nur hier) | silver | gold
             ],
             // mind. so viele Karten "episch oder besser" (Gewichtungs-Marktwert > epic_min_price) je Pack-Quelle
             'min_epic'                => ['birthday' => 1, 'christmas' => 1],
