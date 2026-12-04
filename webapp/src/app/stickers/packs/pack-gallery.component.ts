@@ -32,7 +32,7 @@ export class PackGalleryComponent {
 
   /** Holo-Variante der Karte im Kegel-Pack (Test) — zum Vergleich, bevor stickerConfig() → kegeln.holo feststeht */
   readonly kegelnHolos: StickerHolo[] = ['silver', 'festive'];
-  readonly holoLabel: Record<string, string> = { silver: 'Silber', festive: 'Vereinsfarben' };
+  readonly holoLabel: Record<string, string> = { silver: 'Silber', festive: 'Vereinsfarbe' };
   kegelnHolo = signal<StickerHolo>('festive');
 
   /** Kegel-Pack: Manager wählen → seine echte Karte (punktbester Spieler, wie bei der Vergabe); null = zufällige Karte */

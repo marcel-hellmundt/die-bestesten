@@ -28,14 +28,16 @@ trait StickerPackTrait
             // Streak-Pack: so viele Tage in Folge online → Pack zusätzlich zum Tages-Pack, danach zählt die Serie neu
             'streak_days'             => 7,
             'streak_pack_size'        => 3,       // 0 = aus
-            // Kegeln (einmalige Aktion): wer im Fenster die Seite aufruft und in der Liga spielt, bekommt ein Pack mit
-            // genau einer Karte — dem Spieler seines aktuellen Kaders mit den meisten Punkten für sein Team, als Holo
+            // Kegeln (jährliche Aktion am Kegel-Tag): wer im Fenster die Seite aufruft und in der Liga spielt, bekommt ein
+            // Pack mit genau einer Karte — dem Spieler seines aktuellen Kaders mit den meisten Punkten für sein Team, als Holo.
+            // dates = die Kegel-Tage (wachsende Liste, je Jahr ein Datum anhängen); Fenster = Tag ab from_time bis
+            // am Folgetag until_time (deutsche Zeit) — der Tag + die Nacht danach; je Datum einmal je Manager
             'kegeln' => [
-                'key'        => '2026-12-05',            // source_key kegeln:{key}:{player_id} — einmal je Manager
-                'from'       => '2026-12-05 06:00:00',  // deutsche Zeit, inklusive
-                'until'      => '2026-12-06 03:00:00',  // exklusive
+                'dates'      => ['2026-12-05'],          // source_key kegeln:{date}:{player_id}
+                'from_time'  => '06:00',                 // am Kegel-Tag, inklusive
+                'until_time' => '03:00',                 // am Folgetag, exklusive
                 'league'     => 'die-bestesten',        // league.slug
-                'holo'       => 'festive',                // festive = "Kegeln" in den Vereinsfarben (einmalig, nur hier) | silver | gold
+                'holo'       => 'festive',                // festive = "Kegeln" in der Vereinsfarbe (einmalig, nur hier) | silver | gold
             ],
             // mind. so viele Karten "episch oder besser" (Gewichtungs-Marktwert > epic_min_price) je Pack-Quelle
             'min_epic'                => ['birthday' => 1, 'christmas' => 1],
@@ -269,25 +271,40 @@ trait StickerPackTrait
     }
 
     /**
-     * Kegeln-Pack beim Abruf von GET /sticker/me, nur im Fenster stickerConfig()['kegeln'] (deutsche Zeit): wer aktiv
+     * Kegel-Tag, dessen Fenster gerade läuft (Datum aus stickerConfig()['kegeln']['dates'], vom Tag ab from_time bis
+     * am Folgetag until_time, deutsche Zeit) — oder null.
+     */
+    private function kegelnActiveDate(array $cfg): ?string
+    {
+        $tz  = new DateTimeZone('Europe/Berlin');
+        $now = new DateTime('now', $tz);
+        foreach ($cfg['dates'] ?? [] as $date) {
+            $from  = new DateTime("{$date} {$cfg['from_time']}:00", $tz);
+            $until = (new DateTime("{$date} {$cfg['until_time']}:00", $tz))->modify('+1 day');
+            if ($now >= $from && $now < $until) return $date;
+        }
+        return null;
+    }
+
+    /**
+     * Kegeln-Pack beim Abruf von GET /sticker/me, nur im Fenster eines Kegel-Tags (kegelnActiveDate()): wer aktiv
      * in der Liga (slug) spielt und dort in der aktiven Saison ein Team hat, bekommt einmal ein Pack mit genau einer
      * Karte — dem Spieler seines aktuellen Kaders, der für dieses Team die meisten Punkte geholt hat (nur Spieltage,
-     * an denen er dort aufgestellt war, nur abgeschlossene Spieltage; Gleichstand → höherer Marktwert), als Silber-Holo.
+     * an denen er dort aufgestellt war, nur abgeschlossene Spieltage; Gleichstand → höherer Marktwert), als Holo (stickerConfig()['kegeln']['holo']).
      * Spieler ohne Sticker im Album (kein Bundesliga-Spieler am 1.9. bzw. ohne Foto) zählen nicht, dann der nächste.
-     * Der Spieler wird bei der Vergabe festgelegt und steht im source_key (kegeln:{key}:{player_id}) — wer später
+     * Der Spieler wird bei der Vergabe festgelegt und steht im source_key (kegeln:{date}:{player_id}) — wer später
      * öffnet, bekommt trotzdem ihn. Ohne Migration 2026-12-04_sticker_pack_kegeln.sql (source-ENUM) passiert nichts.
      */
     private function grantKegelnStickerPack(string $managerId, string $seasonId): void
     {
         $cfg = $this->stickerConfig()['kegeln'] ?? null;
         if (!$cfg) return;
-        $tz  = new DateTimeZone('Europe/Berlin');
-        $now = new DateTime('now', $tz);
-        if ($now < new DateTime($cfg['from'], $tz) || $now >= new DateTime($cfg['until'], $tz)) return;
+        $date = $this->kegelnActiveDate($cfg);
+        if ($date === null) return;
         try {
             // schon bekommen? (der Spieler steht im Schlüssel, deshalb nicht per UNIQUE abgesichert)
             $hq = $this->con->prepare("SELECT 1 FROM sticker_pack WHERE manager_id = ? AND source_key LIKE ? LIMIT 1");
-            $hq->execute([$managerId, "kegeln:{$cfg['key']}:%"]);
+            $hq->execute([$managerId, "kegeln:{$date}:%"]);
             if ($hq->fetchColumn()) return;
 
             $col = $this->con->query("SHOW COLUMNS FROM sticker_pack LIKE 'source'")->fetch(PDO::FETCH_ASSOC);
@@ -305,7 +322,7 @@ trait StickerPackTrait
             $playerId = $this->kegelnTopPlayer($league, $managerId, $seasonId);
             if ($playerId === null) return;
 
-            $this->grantStickerPack($managerId, $seasonId, 'kegeln', "kegeln:{$cfg['key']}:{$playerId}", $league['id'], 1, 0);
+            $this->grantStickerPack($managerId, $seasonId, 'kegeln', "kegeln:{$date}:{$playerId}", $league['id'], 1, 0);
         } catch (\Throwable $e) {
             // kein Kegeln-Pack
         }
@@ -313,14 +330,23 @@ trait StickerPackTrait
 
     /**
      * Vorschau fürs Kegel-Pack (UI-Test der Admins): je aktivem Mitglied der Kegel-Liga mit Album die Karte, die es jetzt
-     * bekäme (gleiche Berechnung wie die Vergabe) → {season_id, league, holo, managers:[{manager_id,manager_name,player_id,received}]};
+     * bekäme (gleiche Berechnung wie die Vergabe) → {season_id, league, holo, date, managers:[{manager_id,manager_name,player_id,received}]};
+     * date = laufender Kegel-Tag, sonst der nächste, sonst der letzte; received bezieht sich auf diesen Tag.
      * player_id null = kein Team/kein passender Spieler; received = Kegel-Pack schon bekommen (Spieler darin). Schreibt nichts.
      */
     public function getKegelnPreview(): array
     {
         $cfg = $this->stickerConfig()['kegeln'] ?? null;
         $seasonId = $this->getActiveSeasonId();
-        $out = ['season_id' => $seasonId, 'league' => $cfg['league'] ?? null, 'holo' => $cfg['holo'] ?? 'silver', 'managers' => []];
+        $date = null;
+        if ($cfg) {
+            $today = (new DateTime('now', new DateTimeZone('Europe/Berlin')))->format('Y-m-d');
+            $dates = $cfg['dates'] ?? [];
+            sort($dates);
+            $upcoming = array_values(array_filter($dates, fn($d) => $d >= $today));
+            $date = $this->kegelnActiveDate($cfg) ?? ($upcoming[0] ?? (end($dates) ?: null));
+        }
+        $out = ['season_id' => $seasonId, 'league' => $cfg['league'] ?? null, 'holo' => $cfg['holo'] ?? 'silver', 'date' => $date, 'managers' => []];
         if (!$cfg || $seasonId === null || !$this->stickerAlbumReady($seasonId)) return $out;
 
         $lq = $this->con->prepare("SELECT id, db_name FROM league WHERE slug = ? AND sticker_enabled = 1 AND db_name IS NOT NULL AND db_name != '' LIMIT 1");
@@ -335,7 +361,7 @@ trait StickerPackTrait
         $mq->execute([$league['id']]);
         $rq = $this->con->prepare("SELECT source_key FROM sticker_pack WHERE manager_id = ? AND source_key LIKE ? LIMIT 1");
         foreach ($mq->fetchAll(PDO::FETCH_ASSOC) as $m) {
-            $rq->execute([$m['id'], "kegeln:{$cfg['key']}:%"]);
+            $rq->execute([$m['id'], "kegeln:{$date}:%"]);
             $received = $rq->fetchColumn();
             $playerId = $received ? (explode(':', (string) $received)[2] ?? null) : $this->kegelnTopPlayer($league, $m['id'], $seasonId);
             $out['managers'][] = ['manager_id' => $m['id'], 'manager_name' => $m['manager_name'], 'player_id' => $playerId, 'received' => (bool) $received];
@@ -980,7 +1006,7 @@ trait StickerPackTrait
 
         // Holo-Garantie (Special-Pack): fehlende Holos auf zufälligen normalen Karten nachwürfeln — Gold im selben
         // Verhältnis wie sonst (Gold-Chance / Holo-Chance gesamt), sonst Silber
-        // Kegeln: nicht gewürfelt — genau der bei der Vergabe festgelegte Spieler (source_key kegeln:{key}:{player_id})
+        // Kegeln: nicht gewürfelt — genau der bei der Vergabe festgelegte Spieler (source_key kegeln:{date}:{player_id})
         if ($pack['source'] === 'kegeln') {
             $kq = $this->con->prepare("SELECT source_key FROM sticker_pack WHERE id = ?");
             $kq->execute([$packId]);

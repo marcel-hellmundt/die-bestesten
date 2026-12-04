@@ -3,7 +3,7 @@ import { Component, DestroyRef, ElementRef, computed, effect, inject, input, sig
 export type StickerTier = 'common' | 'rare' | 'epic' | 'legendary';
 /**
  * Holo-Variante einer Karte: glitzernde Facetten-Folie in Silber oder Gold (sonst normale Karte);
- * festive = "Kegeln", einmalige Sonder-Variante in den Vereinsfarben (nur aus dem Kegel-Pack, nie gewürfelt).
+ * festive = "Kegeln", einmalige Sonder-Variante in der Primärfarbe des Vereins (nur aus dem Kegel-Pack, nie gewürfelt).
  */
 export type StickerHolo = 'silver' | 'gold' | 'festive';
 

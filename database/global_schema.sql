@@ -511,7 +511,7 @@ CREATE TABLE IF NOT EXISTS sticker_pack (
     season_id  CHAR(36)     NOT NULL,
     source     ENUM('daily', 'milestone', 'matchday_best', 'admin', 'shop', 'birthday', 'christmas', 'streak', 'kegeln') CHARACTER SET utf8mb4 NOT NULL, -- birthday/christmas: Migration 2026-09-29_sticker_pack_special.sql, streak: 2026-10-02_sticker_pack_streak.sql, kegeln: 2026-12-04_sticker_pack_kegeln.sql
     pack_kind  VARCHAR(20)  NULL,      -- Shop: normal | big | club | special (Design + Inhalt); NULL = aus source (Migration: migrate_sticker_pack_kind.sql)
-    source_key VARCHAR(120) NOT NULL,  -- z.B. 'daily:2026-09-25', 'milestone:{team_id}:200', 'matchday_best:{team_id}:{matchday_id}', 'shop:{offer_key}:{uuid}', 'birthday:2026', 'christmas:2026', 'streak:2026-10-02', 'kegeln:2026-12-05:{player_id}'
+    source_key VARCHAR(120) NOT NULL,  -- z.B. 'daily:2026-09-25', 'milestone:{team_id}:200', 'matchday_best:{team_id}:{matchday_id}', 'shop:{offer_key}:{uuid}', 'birthday:2026', 'christmas:2026', 'streak:2026-10-02', 'kegeln:{Kegel-Tag}:{player_id}'
     league_id  CHAR(36)     NULL,      -- Liga des Ereignisses (Meilenstein/Spieltagsbester) bzw. Hauptliga, aus der ein Shop-Kauf bezahlt wurde
     club_id    CHAR(36)     NULL,      -- Vereins-Pack (Shop): nur Sticker dieses Vereins (Migration: migrate_sticker_shop_pack.sql)
     eur_purchase_id CHAR(36) NULL,     -- Euro-Kauf (sticker_eur_purchase), aus dem das Pack stammt (Migration: migrate_sticker_shop_eur.sql)
@@ -535,7 +535,7 @@ CREATE TABLE IF NOT EXISTS sticker_pull (
     manager_id CHAR(36) NOT NULL,
     sticker_id CHAR(36) NOT NULL,
     slot       TINYINT UNSIGNED NOT NULL,  -- Reihenfolge im Pack
-    holo       ENUM('silver', 'gold', 'festive') CHARACTER SET utf8mb4 NULL,  -- NULL = normale Karte; festive = Holo "Kegeln" in den Vereinsfarben des Spielers, nur aus dem Kegel-Pack (Migration 2026-12-04_sticker_pack_kegeln.sql)
+    holo       ENUM('silver', 'gold', 'festive') CHARACTER SET utf8mb4 NULL,  -- NULL = normale Karte; festive = Holo "Kegeln" in der Vereinsfarbe des Spielers, nur aus dem Kegel-Pack (Migration 2026-12-04_sticker_pack_kegeln.sql)
     trade_id   CHAR(36) NULL DEFAULT NULL,  -- per Tausch erhalten (sticker_trade) — manager_id ist dann der neue Besitzer
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (pack_id)    REFERENCES sticker_pack(id) ON DELETE CASCADE,

@@ -156,7 +156,7 @@ export class AlbumOverviewComponent {
     for (const s of stickers) {
       if (!col.counts[s.idx]) continue;
       const holo = col.holo[s.idx];
-      // Kegeln (Vereinsfarben) wird nie gewürfelt (Kegel-Pack) — zählt wie Silber
+      // Kegeln (Vereinsfarbe) wird nie gewürfelt (Kegel-Pack) — zählt wie Silber
       const variant = holo === 'gold' ? rules.holoGoldChance : holo ? rules.holoSilverChance : 1;
       const score = weights[s.idx] * variant;
       if (score < bestScore) { bestScore = score; best = s; }
