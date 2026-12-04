@@ -187,7 +187,7 @@ export class StickerAlbumService {
    * Vereins, sonst Holo-Chancen) — nichts wird gespeichert; "Neu"/"Doppelt" relativ zur echten Sammlung `before`.
    */
   randomPackCards(size: number, before: Uint16Array,
-                  opts: { guaranteed: number; holoMin?: number; epicMin?: number; clubId?: string | null }): PackCard[] {
+                  opts: { guaranteed: number; holoMin?: number; epicMin?: number; clubId?: string | null; holo?: StickerHolo | null }): PackCard[] {
     const all = this.stickers();
     const clubIdx = opts.clubId ? this.clubs().findIndex(c => c.id === opts.clubId) : -1;
     const stickers = clubIdx >= 0 ? all.filter(s => s.clubIdx === clubIdx) : all;
@@ -228,6 +228,8 @@ export class StickerAlbumService {
     for (let m = draws.length - plain.length; m < (opts.holoMin ?? 0) && plain.length; m++) {
       draws[plain.pop()!].holo = Math.random() < goldShare ? 'gold' : 'silver';
     }
+    // feste Variante (Test des Kegel-Packs): alle Karten in genau dieser Holo-Variante
+    if (opts.holo) draws.forEach(d => (d.holo = opts.holo!));
     return this.toPackCards(draws, before);
   }
 
@@ -259,7 +261,8 @@ export class StickerAlbumService {
       counts[i] = e.count;
       locked[i] = e.locked ?? 0;
       firstAt[i] = new Date(e.first_at.replace(' ', 'T')).getTime();
-      holo[i] = e.gold > 0 ? 'gold' : e.silver > 0 ? 'silver' : null;
+      // beste Variante: Rot-Grün (einmalig, Kegel-Pack) vor Gold vor Silber
+      holo[i] = (e.festive ?? 0) > 0 ? 'festive' : e.gold > 0 ? 'gold' : e.silver > 0 ? 'silver' : null;
       silver[i] = e.silver;
       gold[i] = e.gold;
       holoSilver += e.silver;

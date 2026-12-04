@@ -66,16 +66,16 @@ export class StickerCollectorsComponent {
   }
 
   /** Admin-Übersicht rechts: feste Reihenfolge (Event-Packs, dann Shop-Packs) und ein Symbol je Pack-Art */
-  private readonly PACK_TYPE_ORDER = ['daily', 'milestone', 'matchday_best', 'streak', 'birthday', 'christmas', 'normal', 'big', 'club', 'special', 'shop', 'admin'];
+  private readonly PACK_TYPE_ORDER = ['daily', 'milestone', 'matchday_best', 'streak', 'birthday', 'christmas', 'kegeln', 'normal', 'big', 'club', 'special', 'shop', 'admin'];
   private readonly PACK_TYPE_ICON: Record<string, string> = {
-    daily: '📅', milestone: '📈', matchday_best: '🏅', streak: '🔥', birthday: '🎂', christmas: '🎄',
+    daily: '📅', milestone: '📈', matchday_best: '🏅', streak: '🔥', birthday: '🎂', christmas: '🎄', kegeln: '🎳',
     normal: '🦖', big: '🐉', club: '🛡️', special: '🧙', shop: '🛒', admin: '🎁',
   };
 
   /** Hintergrund der Zelle: Farbe wie das jeweilige Pack-Design */
   private readonly PACK_TYPE_COLOR: Record<string, string> = {
     daily: '#bf1d00', milestone: '#4b7bec', matchday_best: '#fed330', shop: '#0f766e', admin: '#4b5563',
-    birthday: '#e84393', christmas: '#1e8449', streak: '#fa8231',
+    birthday: '#e84393', christmas: '#1e8449', kegeln: '#7a4a24', streak: '#fa8231',
     normal: '#6aba49', big: '#f26d53', club: '#fcc732', special: '#8854d0',
   };
   /** helle Pack-Farben (Gelb/Grün) brauchen dunkle Schrift */

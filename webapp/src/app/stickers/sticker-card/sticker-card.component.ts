@@ -1,8 +1,11 @@
 import { Component, DestroyRef, ElementRef, computed, effect, inject, input, signal } from '@angular/core';
 
 export type StickerTier = 'common' | 'rare' | 'epic' | 'legendary';
-/** Holo-Variante einer Karte: glitzernde Facetten-Folie in Silber oder Gold (sonst normale Karte). */
-export type StickerHolo = 'silver' | 'gold';
+/**
+ * Holo-Variante einer Karte: glitzernde Facetten-Folie in Silber oder Gold (sonst normale Karte);
+ * festive = Rot-Grün, einmalige Sonder-Variante (nur aus dem Kegel-Pack, nie gewürfelt).
+ */
+export type StickerHolo = 'silver' | 'gold' | 'festive';
 
 /** Alles, was eine Sticker-Karte zum Rendern braucht. */
 export interface StickerCardData {
@@ -31,7 +34,7 @@ export const STICKER_TIER_LABEL: Record<StickerTier, string> = {
   common: 'Häufig', rare: 'Selten', epic: 'Episch', legendary: 'Legendär',
 };
 /** Holo-Variante (Label oben rechts bei Holo-Karten) */
-export const HOLO_LABEL: Record<StickerHolo, string> = { silver: 'Holo Silber', gold: 'Holo Gold' };
+export const HOLO_LABEL: Record<StickerHolo, string> = { silver: 'Holo Silber', gold: 'Holo Gold', festive: 'Holo Rot-Grün' };
 
 /**
  * iOS (13+) liefert deviceorientation erst nach einer System-Abfrage ("Zugriff auf Bewegung und

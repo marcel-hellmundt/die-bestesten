@@ -1,6 +1,6 @@
 // "Die Klebrigsten" — Packs: Metadaten fürs geschlossene Pack + aufgedeckte Karten.
 import { STREAK_DAYS, StickerPack, StickerPackSource } from '../../core/sticker-status.service';
-import { StickerCardData } from '../sticker-card/sticker-card.component';
+import { StickerCardData, StickerHolo } from '../sticker-card/sticker-card.component';
 import { DEFAULT_SHARED_PARAMS, Sticker } from './album.model';
 import { PACK_KINDS, PackKind, kindFromOffer } from '../shop/shop.model';
 
@@ -15,6 +15,7 @@ export interface PackInfo {
   shopOffer?: string | null;     // Shop-Pack: gekauftes Angebot
   kind?: PackKind | null;        // Shop-Pack: Pack-Art (normal/big/club/special) — bestimmt Design + Inhalt
   clubId?: string | null;        // Vereins-Pack (nur Test-Packs brauchen das im Browser)
+  testHolo?: StickerHolo | null; // Test-Pack: alle Karten in dieser Holo-Variante (Kegel-Pack zum Vergleich der Varianten)
 }
 
 export interface PackCard {
@@ -46,6 +47,12 @@ export const SPECIAL_PACKS: Record<'birthday' | 'christmas', { size: number; gua
 /** Streak-Pack (7 Tage in Folge online): Größe — muss zu stickerConfig() im Backend passen (streak_pack_size). */
 export const STREAK_PACK_SIZE = 3;
 
+/**
+ * Kegel-Pack (einmalig 5./6.12.2026): 1 Sticker = punktbester Spieler des eigenen Teams, als Holo — Variante
+ * serverseitig in stickerConfig()['kegeln']['holo']. Im Test-Pack wird ein zufälliger Sticker gezogen.
+ */
+export const KEGELN_PACK_SIZE = 1;
+
 /** Größe + Garantie je Pack-Art nach den echten Regeln (für Test-Packs und die Pack-Beschriftung). */
 export function packRules(source: StickerPackSource): { size: number; allNew: boolean } {
   const r = DEFAULT_SHARED_PARAMS;
@@ -55,6 +62,7 @@ export function packRules(source: StickerPackSource): { size: number; allNew: bo
     case 'birthday':
     case 'christmas':     return { size: SPECIAL_PACKS[source].size, allNew: false };
     case 'streak':        return { size: STREAK_PACK_SIZE, allNew: false };
+    case 'kegeln':        return { size: KEGELN_PACK_SIZE, allNew: false };
     default:              return { size: r.dailyPackSize, allNew: false };
   }
 }
@@ -69,6 +77,7 @@ export function packDrawRules(p: PackInfo): { size: number; guaranteed: number; 
     const s = SPECIAL_PACKS[p.source];
     return { size: p.size, guaranteed: Math.min(s.guaranteedNew, p.size), holoMin: 0, epicMin: Math.min(s.epicMin, p.size) };
   }
+  if (p.source === 'kegeln') return { size: p.size, guaranteed: 0, holoMin: p.size, epicMin: 0 };
   const r = packRules(p.source);
   return { size: p.size, guaranteed: r.allNew ? p.size : p.source === 'daily' && !DEFAULT_SHARED_PARAMS.guaranteeNew ? 0 : 1, holoMin: 0, epicMin: 0 };
 }
@@ -83,6 +92,7 @@ export function packFace(p: PackInfo): { kind: string; headline: string } {
     case 'birthday':      return { kind: 'Sonder-Pack', headline: 'Geburtstag' };
     case 'christmas':     return { kind: 'Sonder-Pack', headline: 'Weihnachten' };
     case 'streak':        return { kind: 'Streak', headline: `${STREAK_DAYS} Tage` };
+    case 'kegeln':        return { kind: 'Sonder-Pack', headline: 'Kegeln' };
     default:              return { kind: 'Bonus', headline: 'Bonus-Pack' };
   }
 }
@@ -118,4 +128,5 @@ export const PACK_ART: Partial<Record<PackDesign, PackArt>> = {
   birthday:  { src: 'img/stickers/front/birthday.png', place: 'center' },
   christmas: { src: 'img/stickers/front/christmas.png', place: 'center' },
   streak:    { src: 'img/stickers/front/fire.png', place: 'center' },
+  kegeln:    { src: 'img/icons/bowling.png', place: 'center' },
 };

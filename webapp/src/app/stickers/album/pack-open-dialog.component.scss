@@ -362,6 +362,11 @@
   background: linear-gradient(135deg, #f7e08f, #c99a2e 45%, #f3d27a 70%, #a8781c);
 }
 
+.pull--holo-festive .holo-ring {
+  --holo-glow: 229, 65, 76;
+  background: linear-gradient(135deg, #e5414c, #a51d28 45%, #23a05a 55%, #13683a);
+}
+
 @keyframes holo-pulse {
   from { box-shadow: 0 0 10px 2px rgba(var(--holo-glow), 0.55); }
   to   { box-shadow: 0 0 22px 7px rgba(var(--holo-glow), 0.95); }
@@ -472,6 +477,11 @@
 .pull--holo-gold .tag--holo {
   background: linear-gradient(135deg, #f7e08f, #c99a2e 45%, #f3d27a 70%, #a8781c);
   color: #4a3406;
+}
+
+.pull--holo-festive .tag--holo {
+  background: linear-gradient(135deg, #e5414c, #a51d28 45%, #23a05a 55%, #13683a);
+  color: #fff;
 }
 
 .actions {

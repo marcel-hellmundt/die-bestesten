@@ -1,7 +1,7 @@
 import {
   Component, DestroyRef, ElementRef, afterRenderEffect, computed, inject, input, output, signal, viewChild,
 } from '@angular/core';
-import { StickerCardData } from '../sticker-card/sticker-card.component';
+import { HOLO_LABEL, StickerCardData } from '../sticker-card/sticker-card.component';
 import { AlbumClub, DEFAULT_SHARED_PARAMS, Sticker, TIERS, TIER_LABEL, isLight } from './album.model';
 import { Collection, StickerAlbumService } from './sticker-album.service';
 import { stickerWeights } from '../sticker-sim';
@@ -156,17 +156,18 @@ export class AlbumOverviewComponent {
     for (const s of stickers) {
       if (!col.counts[s.idx]) continue;
       const holo = col.holo[s.idx];
-      const variant = holo === 'gold' ? rules.holoGoldChance : holo === 'silver' ? rules.holoSilverChance : 1;
+      // Rot-Grün wird nie gewürfelt (Kegel-Pack) — zählt wie Silber
+      const variant = holo === 'gold' ? rules.holoGoldChance : holo ? rules.holoSilverChance : 1;
       const score = weights[s.idx] * variant;
       if (score < bestScore) { bestScore = score; best = s; }
     }
     if (!best) return null;
     const holo = col.holo[best.idx];
-    const label = [TIER_LABEL[best.tier], holo === 'gold' ? 'Holo Gold' : holo === 'silver' ? 'Holo Silber' : null]
+    const label = [TIER_LABEL[best.tier], holo ? HOLO_LABEL[holo] : null]
       .filter(Boolean).join(' · ');
     // Chance, dass ein gezogener Sticker genau diese Karte in dieser Variante ist (normal: ohne Holo-Anteil)
     const variant = holo === 'gold' ? rules.holoGoldChance
-      : holo === 'silver' ? rules.holoSilverChance
+      : holo ? rules.holoSilverChance
       : 1 - rules.holoSilverChance - rules.holoGoldChance;
     const chance = weights[best.idx] * variant;
     return {

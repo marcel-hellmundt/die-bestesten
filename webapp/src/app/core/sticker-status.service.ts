@@ -3,7 +3,7 @@ import { Observable, tap } from 'rxjs';
 import { ApiService } from './api.service';
 import { AuthService } from '../auth/auth.service';
 
-export type StickerPackSource = 'daily' | 'milestone' | 'matchday_best' | 'admin' | 'shop' | 'birthday' | 'christmas' | 'streak';
+export type StickerPackSource = 'daily' | 'milestone' | 'matchday_best' | 'admin' | 'shop' | 'birthday' | 'christmas' | 'streak' | 'kegeln';
 
 export interface StickerPack {
   id: string;
@@ -25,6 +25,7 @@ export interface StickerCollectionEntry {
   count: number;
   silver: number;
   gold: number;
+  festive?: number;  // Holo Rot-Grün (einmalig, Kegel-Pack)
   first_at: string;
   locked?: number;   // davon aus noch unbezahlten Euro-Käufen (bis zur Bestätigung nicht tauschbar)
 }
@@ -109,7 +110,7 @@ export interface OtherCollection {
 
 export interface OpenedPack {
   pack: { id: string; source: StickerPackSource; size: number };
-  cards: { key: string; holo: 'silver' | 'gold' | null; is_new: boolean }[];
+  cards: { key: string; holo: 'silver' | 'gold' | 'festive' | null; is_new: boolean }[];
 }
 
 /** Streak-Pack: so viele Tage in Folge online — muss zu stickerConfig() im Backend passen (streak_days). */
@@ -124,6 +125,7 @@ export const PACK_SOURCE_LABEL: Record<StickerPackSource, string> = {
   birthday: 'Geburtstags-Pack',
   christmas: 'Weihnachts-Pack',
   streak: 'Streak-Pack',
+  kegeln: 'Kegel-Pack',
 };
 
 /** Anlass eines Packs in Worten, z.B. "200 Punkte erreicht · Liga" oder "Spieltag 5 · Liga". */
@@ -137,6 +139,7 @@ export function packDetail(p: Pick<StickerPack, 'source' | 'milestone_points' | 
   if (p.source === 'birthday') parts.push('alles Gute zum Geburtstag');
   if (p.source === 'christmas') parts.push('frohe Weihnachten');
   if (p.source === 'streak') parts.push(`${STREAK_DAYS} Tage in Folge online`);
+  if (p.source === 'kegeln') parts.push('Gut Holz! Dein punktbester Spieler');
   if (p.league_name) parts.push(p.league_name);
   return parts.join(' · ');
 }

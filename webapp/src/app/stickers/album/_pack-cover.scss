@@ -41,6 +41,9 @@ $pack-text-always-white: true;
   // Streak (7 Tage in Folge online): Orange #fa8231
   &--streak { --foil-light: #fdc194; --foil: #fa8231; --foil-dark: #a54a0c; --ink: #b8540f; }
 
+  // Kegeln (einmalige Aktion 5./6.12.2026): dunkles Kegelbahn-Holz #7a4a24
+  &--kegeln { --foil-light: #c08a5a; --foil: #7a4a24; --foil-dark: #3b200c; --ink: #6b3e1b; }
+
   // Shop (Lukaten): Türkis wie im Shop
   &--shop {
     --foil-light: #2dd4bf;

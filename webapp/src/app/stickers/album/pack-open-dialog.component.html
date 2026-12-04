@@ -94,6 +94,7 @@
         @for (c of cards(); track $index) {
           <button class="pull" type="button" [class.pull--hidden]="isHidden($index)"
                   [class.pull--holo]="!!c.card.holo" [class.pull--holo-gold]="c.card.holo === 'gold'"
+                  [class.pull--holo-festive]="c.card.holo === 'festive'"
                   (click)="onPull(c, $index)" [attr.aria-label]="isHidden($index) ? 'Karte umdrehen' : c.sticker.displayname">
             <span class="flip">
               <span class="flip__front"><app-sticker-card [data]="c.card" /></span>

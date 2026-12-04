@@ -120,6 +120,11 @@
     background: linear-gradient(160deg, #d9bb62 0%, #9c7a26 45%, #c9a64a 70%, #7a5c18 100%);
   }
 
+  // Rot-Grün (einmalige Sonder-Variante, Kegel-Pack): Grund im Wechsel Weihnachtsrot / Tannengrün
+  &--holo-festive &__inner {
+    background: linear-gradient(160deg, #d4343f 0%, #8e1620 28%, #1f8a4c 52%, #0f5a2e 74%, #c22a35 100%);
+  }
+
   // Ebenen (von hinten): Hintergrundbild 0 → Vereinslogo 1 → Shine 2 → Spielerfoto 3 → Banner/Tier-Label 4 → Glare 5
 
   // Optionales Hintergrundbild: füllt die Karte, leicht geblurrt; minimal vergrößert, damit der Blur
@@ -238,6 +243,13 @@
     &::after { filter: brightness(calc((var(--hyp) * 0.5) + 0.8)) contrast(1.6) saturate(0.6) sepia(0.4); }
   }
 
+  // Rot-Grün: Regenbogen entsättigt, damit der Rot-Grün-Grund durchschlägt statt bunt zu werden
+  &--holo-festive &__shine {
+    filter: brightness(calc((var(--hyp) * 0.3) + 0.5)) contrast(1.5) saturate(0.45);
+
+    &::after { filter: brightness(calc((var(--hyp) * 0.5) + 0.8)) contrast(1.5) saturate(0.5); }
+  }
+
   // Namens-Banner unten links (Sammelkarten-Look): weißes Band, rechts schräg angeschnitten,
   // leicht gekippt, mit Akzentstreifen in der Tier-Farbe; Text kursiv, Name groß + fett.
   // Alle Größen in cqw (relativ zur Kartenbreite), damit Album-Thumbnail und Dialog gleich aussehen.
@@ -338,7 +350,8 @@
 
   // Holo: Band metallisch (Gold/Silber) mit wanderndem Glanz statt Weiß
   &__tier--gold &__tier-bg,
-  &__tier--silver &__tier-bg {
+  &__tier--silver &__tier-bg,
+  &__tier--festive &__tier-bg {
     background-size: 250% 100%, 100% 100%;
     background-repeat: no-repeat;
     animation: tier-sheen 2.8s linear infinite;
@@ -356,6 +369,13 @@
       linear-gradient(135deg, #f4f6f9, #aeb5c0 45%, #e3e7ec 70%, #8d95a2);
   }
 
+  &__tier--festive &__tier-bg {
+    background-image:
+      linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, 0.7) 50%, transparent 65%),
+      linear-gradient(135deg, #e5414c, #a51d28 45%, #23a05a 55%, #13683a);
+  }
+
+  &__tier--festive &__tier-text { color: #fff; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.35); }
   &__tier--gold &__tier-text { color: #4a3406; }
   &__tier--silver &__tier-text { color: #1f2937; }
 

@@ -28,6 +28,15 @@ trait StickerPackTrait
             // Streak-Pack: so viele Tage in Folge online → Pack zusätzlich zum Tages-Pack, danach zählt die Serie neu
             'streak_days'             => 7,
             'streak_pack_size'        => 3,       // 0 = aus
+            // Kegeln (einmalige Aktion): wer im Fenster die Seite aufruft und in der Liga spielt, bekommt ein Pack mit
+            // genau einer Karte — dem Spieler seines aktuellen Kaders mit den meisten Punkten für sein Team, als Holo
+            'kegeln' => [
+                'key'        => '2026-12-05',            // source_key kegeln:{key}:{player_id} — einmal je Manager
+                'from'       => '2026-12-05 06:00:00',  // deutsche Zeit, inklusive
+                'until'      => '2026-12-06 03:00:00',  // exklusive
+                'league'     => 'die-bestesten',        // league.slug
+                'holo'       => 'festive',                // festive = Rot-Grün (einmalige Variante, nur hier) | silver | gold
+            ],
             // mind. so viele Karten "episch oder besser" (Gewichtungs-Marktwert > epic_min_price) je Pack-Quelle
             'min_epic'                => ['birthday' => 1, 'christmas' => 1],
             'epic_min_price'          => 3_500_000, // = DEFAULT_TIER_THRESHOLDS.epic im Frontend (album.model.ts)
@@ -260,6 +269,98 @@ trait StickerPackTrait
     }
 
     /**
+     * Kegeln-Pack beim Abruf von GET /sticker/me, nur im Fenster stickerConfig()['kegeln'] (deutsche Zeit): wer aktiv
+     * in der Liga (slug) spielt und dort in der aktiven Saison ein Team hat, bekommt einmal ein Pack mit genau einer
+     * Karte — dem Spieler seines aktuellen Kaders, der für dieses Team die meisten Punkte geholt hat (nur Spieltage,
+     * an denen er dort aufgestellt war, nur abgeschlossene Spieltage; Gleichstand → höherer Marktwert), als Silber-Holo.
+     * Spieler ohne Sticker im Album (kein Bundesliga-Spieler am 1.9. bzw. ohne Foto) zählen nicht, dann der nächste.
+     * Der Spieler wird bei der Vergabe festgelegt und steht im source_key (kegeln:{key}:{player_id}) — wer später
+     * öffnet, bekommt trotzdem ihn. Ohne Migration 2026-12-04_sticker_pack_kegeln.sql (source-ENUM) passiert nichts.
+     */
+    private function grantKegelnStickerPack(string $managerId, string $seasonId): void
+    {
+        $cfg = $this->stickerConfig()['kegeln'] ?? null;
+        if (!$cfg) return;
+        $tz  = new DateTimeZone('Europe/Berlin');
+        $now = new DateTime('now', $tz);
+        if ($now < new DateTime($cfg['from'], $tz) || $now >= new DateTime($cfg['until'], $tz)) return;
+        try {
+            // schon bekommen? (der Spieler steht im Schlüssel, deshalb nicht per UNIQUE abgesichert)
+            $hq = $this->con->prepare("SELECT 1 FROM sticker_pack WHERE manager_id = ? AND source_key LIKE ? LIMIT 1");
+            $hq->execute([$managerId, "kegeln:{$cfg['key']}:%"]);
+            if ($hq->fetchColumn()) return;
+
+            $col = $this->con->query("SHOW COLUMNS FROM sticker_pack LIKE 'source'")->fetch(PDO::FETCH_ASSOC);
+            if (!$col || strpos((string) $col['Type'], "'kegeln'") === false) return;
+
+            $lq = $this->con->prepare(
+                "SELECT l.id, l.db_name FROM league l JOIN manager_league ml ON ml.league_id = l.id
+                 WHERE l.slug = ? AND ml.manager_id = ? AND ml.status = 'active' AND l.sticker_enabled = 1
+                   AND l.db_name IS NOT NULL AND l.db_name != '' LIMIT 1"
+            );
+            $lq->execute([$cfg['league'], $managerId]);
+            $league = $lq->fetch(PDO::FETCH_ASSOC);
+            if (!$league) return;
+
+            $playerId = $this->kegelnTopPlayer($league, $managerId, $seasonId);
+            if ($playerId === null) return;
+
+            $this->grantStickerPack($managerId, $seasonId, 'kegeln', "kegeln:{$cfg['key']}:{$playerId}", $league['id'], 1, 0);
+        } catch (\Throwable $e) {
+            // kein Kegeln-Pack
+        }
+    }
+
+    /** Bester Spieler (Punkte fürs Team, abgeschlossene Spieltage) des aktuellen Kaders mit Sticker im Album — oder null. */
+    private function kegelnTopPlayer(array $league, string $managerId, string $seasonId): ?string
+    {
+        $con = ($this->con_league && ($GLOBALS['auth_league_id'] ?? null) === $league['id'])
+            ? $this->con_league
+            : $this->createConnection($_ENV['DB_HOST'], $league['db_name'], $_ENV['DB_USER'], $_ENV['DB_PASSWORD']);
+
+        $tq = $con->prepare("SELECT id FROM team WHERE manager_id = ? AND season_id = ? LIMIT 1");
+        $tq->execute([$managerId, $seasonId]);
+        $teamId = $tq->fetchColumn();
+        if (!$teamId) return null;
+
+        $sq = $con->prepare("SELECT DISTINCT player_id FROM player_in_team WHERE team_id = ? AND to_matchday_id IS NULL");
+        $sq->execute([$teamId]);
+        $squad = $sq->fetchAll(PDO::FETCH_COLUMN);
+        if (!$squad) return null;
+
+        $ph = implode(',', array_fill(0, count($squad), '?'));
+        $nq = $con->prepare("SELECT player_id, matchday_id FROM team_lineup WHERE team_id = ? AND nominated = 1 AND player_id IN ($ph)");
+        $nq->execute(array_merge([$teamId], $squad));
+        $nominated = $nq->fetchAll(PDO::FETCH_ASSOC);
+
+        // Punkte nur aus abgeschlossenen Spieltagen der Saison
+        $points = array_fill_keys($squad, 0.0);
+        if ($nominated) {
+            $mds = array_values(array_unique(array_column($nominated, 'matchday_id')));
+            $mph = implode(',', array_fill(0, count($mds), '?'));
+            $pq = $this->con->prepare(
+                "SELECT pr.player_id, pr.matchday_id, COALESCE(pr.points, 0) AS points
+                 FROM player_rating pr JOIN matchday md ON md.id = pr.matchday_id
+                 WHERE md.completed = 1 AND md.season_id = ? AND pr.player_id IN ($ph) AND pr.matchday_id IN ($mph)"
+            );
+            $pq->execute(array_merge([$seasonId], $squad, $mds));
+            $byKey = [];
+            foreach ($pq->fetchAll(PDO::FETCH_ASSOC) as $r) $byKey[$r['player_id'] . '|' . $r['matchday_id']] = (float) $r['points'];
+            foreach ($nominated as $n) $points[$n['player_id']] += $byKey[$n['player_id'] . '|' . $n['matchday_id']] ?? 0;
+        }
+
+        // nur Spieler mit Sticker im Album; Gleichstand → höherer Marktwert (Gewichtungs-Marktwert des Stickers)
+        $kq = $this->con->prepare("SELECT player_id, price FROM sticker WHERE season_id = ? AND kind = 'player' AND player_id IN ($ph)");
+        $kq->execute(array_merge([$seasonId], $squad));
+        $best = null;
+        foreach ($kq->fetchAll(PDO::FETCH_ASSOC) as $s) {
+            $cand = [$points[$s['player_id']] ?? 0, (int) $s['price'], $s['player_id']];
+            if ($best === null || $cand[0] > $best[0] || ($cand[0] == $best[0] && $cand[1] > $best[1])) $best = $cand;
+        }
+        return $best[2] ?? null;
+    }
+
+    /**
      * Status fürs Frontend (beim App-Start + Datumswechsel abgefragt): vergibt dabei das tägliche Pack
      * ("App öffnen"), liefert ungeöffnete Packs und die Sammlung der aktiven Saison.
      */
@@ -276,6 +377,7 @@ trait StickerPackTrait
         $this->grantStickerPack($managerId, $seasonId, 'daily', "daily:{$today}", null, $this->stickerConfig()['daily_pack_size']);
         $this->grantSpecialStickerPacks($managerId, $seasonId, $today);
         $this->grantStreakStickerPack($managerId, $seasonId, $today);
+        $this->grantKegelnStickerPack($managerId, $seasonId);
         // laufende Online-Serie für die Topbar (Flamme + Anzahl); every = nach so vielen Tagen gibt es ein Streak-Pack
         $state['streak'] = ['days' => $this->currentStreakDays($managerId, $today), 'every' => (int) $this->stickerConfig()['streak_days']];
 
@@ -482,7 +584,8 @@ trait StickerPackTrait
         $q = $this->con->prepare(
             "SELECT m.id, m.manager_name,
                     COUNT(DISTINCT p.sticker_id) AS have, COUNT(p.id) AS pulled,
-                    COALESCE(SUM(p.holo = 'silver'), 0) AS silver, COALESCE(SUM(p.holo = 'gold'), 0) AS gold
+                    COALESCE(SUM(p.holo = 'silver'), 0) AS silver, COALESCE(SUM(p.holo = 'gold'), 0) AS gold,
+                    COALESCE(SUM(p.holo = 'festive'), 0) AS festive
              FROM manager m
              LEFT JOIN sticker_pull p
                  ON p.manager_id = m.id AND p.sticker_id IN (SELECT id FROM sticker WHERE season_id = ?)
@@ -496,7 +599,7 @@ trait StickerPackTrait
         $collectors = array_map(fn($r) => [
             'manager_id' => $r['id'], 'manager_name' => $r['manager_name'],
             'have' => (int) $r['have'], 'pulled' => (int) $r['pulled'],
-            'silver' => (int) $r['silver'], 'gold' => (int) $r['gold'],
+            'silver' => (int) $r['silver'], 'gold' => (int) $r['gold'], 'festive' => (int) $r['festive'],
         ], $q->fetchAll(PDO::FETCH_ASSOC));
 
         if ($viewerId !== null) {
@@ -590,7 +693,7 @@ trait StickerPackTrait
         $lk = $this->stickerLockedJoin('p');
         $q = $this->con->prepare(
             "SELECT s.sticker_key, COUNT(*) AS cnt,
-                    SUM(p.holo = 'silver') AS silver, SUM(p.holo = 'gold') AS gold,
+                    SUM(p.holo = 'silver') AS silver, SUM(p.holo = 'gold') AS gold, SUM(p.holo = 'festive') AS festive,
                     MIN(p.created_at) AS first_at, SUM({$lk['locked']}) AS locked
              FROM sticker_pull p JOIN sticker s ON s.id = p.sticker_id {$lk['join']}
              WHERE p.manager_id = ? AND s.season_id = ?
@@ -599,8 +702,8 @@ trait StickerPackTrait
         $q->execute([$managerId, $seasonId]);
         return array_map(fn($r) => [
             'key' => $r['sticker_key'], 'count' => (int) $r['cnt'],
-            'silver' => (int) $r['silver'], 'gold' => (int) $r['gold'], 'first_at' => $r['first_at'],
-            'locked' => (int) $r['locked'],
+            'silver' => (int) $r['silver'], 'gold' => (int) $r['gold'], 'festive' => (int) $r['festive'],
+            'first_at' => $r['first_at'], 'locked' => (int) $r['locked'],
         ], $q->fetchAll(PDO::FETCH_ASSOC));
     }
 
@@ -845,6 +948,22 @@ trait StickerPackTrait
 
         // Holo-Garantie (Special-Pack): fehlende Holos auf zufälligen normalen Karten nachwürfeln — Gold im selben
         // Verhältnis wie sonst (Gold-Chance / Holo-Chance gesamt), sonst Silber
+        // Kegeln: nicht gewürfelt — genau der bei der Vergabe festgelegte Spieler (source_key kegeln:{key}:{player_id})
+        if ($pack['source'] === 'kegeln') {
+            $kq = $this->con->prepare("SELECT source_key FROM sticker_pack WHERE id = ?");
+            $kq->execute([$packId]);
+            $playerId = explode(':', (string) $kq->fetchColumn())[2] ?? '';
+            $fixed = null;
+            foreach ($stickers as $s) if ($s['sticker_key'] === $playerId) { $fixed = $s; break; }
+            if (!$fixed) return ['error' => 409, 'message' => 'Spieler ist nicht im Album'];
+            // Variante aus der Konfiguration — kennt die Spalte sie (noch) nicht (Migration fehlt), Silber
+            $holo = $cfg['kegeln']['holo'] ?? 'silver';
+            $col = $this->con->query("SHOW COLUMNS FROM sticker_pull LIKE 'holo'")->fetch(PDO::FETCH_ASSOC);
+            if (!$col || strpos((string) $col['Type'], "'{$holo}'") === false) $holo = 'silver';
+            $cards = [['sticker_id' => $fixed['id'], 'key' => $fixed['sticker_key'],
+                       'holo' => $holo, 'is_new' => !isset($owned[$fixed['id']])]];
+        }
+
         $holoMin = (int) ($pack['holo_min'] ?? 0);
         $plain = array_keys(array_filter($cards, fn($c) => $c['holo'] === null));
         shuffle($plain);
