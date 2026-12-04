@@ -75,11 +75,11 @@ export class StickerCollectorsComponent {
   /** Hintergrund der Zelle: Farbe wie das jeweilige Pack-Design */
   private readonly PACK_TYPE_COLOR: Record<string, string> = {
     daily: '#bf1d00', milestone: '#4b7bec', matchday_best: '#fed330', shop: '#0f766e', admin: '#4b5563',
-    birthday: '#e84393', christmas: '#1e8449', kegeln: '#7a4a24', streak: '#fa8231',
+    birthday: '#e84393', christmas: '#1e8449', kegeln: '#e9a21a', streak: '#fa8231',
     normal: '#6aba49', big: '#f26d53', club: '#fcc732', special: '#8854d0',
   };
   /** helle Pack-Farben (Gelb/Grün) brauchen dunkle Schrift */
-  private readonly DARK_TEXT = new Set(['matchday_best', 'normal', 'club']);
+  private readonly DARK_TEXT = new Set(['matchday_best', 'normal', 'club', 'kegeln']);
 
   /** Karten je Pack einer Art — null, wenn die Art keine feste Größe hat (alte Shop-Packs ohne Art, Admin-Packs) */
   private packSize(type: string): number | null {

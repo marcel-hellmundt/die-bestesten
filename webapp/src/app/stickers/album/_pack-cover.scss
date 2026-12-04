@@ -41,8 +41,67 @@ $pack-text-always-white: true;
   // Streak (7 Tage in Folge online): Orange #fa8231
   &--streak { --foil-light: #fdc194; --foil: #fa8231; --foil-dark: #a54a0c; --ink: #b8540f; }
 
-  // Kegeln (einmalige Aktion 5./6.12.2026): dunkles Kegelbahn-Holz #7a4a24
-  &--kegeln { --foil-light: #c08a5a; --foil: #7a4a24; --foil-dark: #3b200c; --ink: #6b3e1b; }
+  // Kegeln (einmalige Aktion 5./6.12.2026): wie ein Bier — unten 4/5 goldenes Bier mit perlenden Blasen,
+  // oben weißer Schaum (Lasche + oberer Rand des Körpers, gewellte Schaumkante). Drei Hintergrund-Ebenen wie die
+  // übrigen Folien (die sheen-Animation setzt genau drei Positionen); Blasen + Schaumkante im ::before.
+  &--kegeln { --foil-light: #f9d45c; --foil: #e9a21a; --foil-dark: #a8620a; --ink: #a8620a; }
+
+  &--kegeln &__body {
+    background:
+      linear-gradient(115deg, transparent 20%, rgba(255, 255, 255, 0.3) 38%, transparent 52%),
+      linear-gradient(180deg, #fffaf0 0 11cqw, transparent 11cqw),
+      linear-gradient(180deg, #f9d45c 10cqw, #e9a21a 45%, #c77d0e 80%, #a8620a);
+    background-size: 260% 100%, auto, auto;
+    background-repeat: no-repeat, no-repeat, no-repeat;
+
+    &::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background:
+        // feine Längsrillen der Folie (Nadelstreifen) wie bei allen Packs — über Bier und Schaum
+        repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.07) 0 2px, transparent 2px 6px),
+        // gewellte Schaumkante
+        radial-gradient(closest-side, #fffaf0 96%, transparent) 0 8cqw / 11cqw 6cqw repeat-x,
+        radial-gradient(closest-side, #f7efdd 96%, transparent) 5.5cqw 9.5cqw / 11cqw 5cqw repeat-x,
+        // perlende Blasen: kleine Ringe mit hellem Rand
+        radial-gradient(circle at 18% 34%, transparent 1.3cqw, rgba(255, 255, 255, 0.75) 1.4cqw 1.9cqw, transparent 2cqw),
+        radial-gradient(circle at 80% 28%, transparent 0.9cqw, rgba(255, 255, 255, 0.7) 1cqw 1.4cqw, transparent 1.5cqw),
+        radial-gradient(circle at 70% 46%, transparent 1.8cqw, rgba(255, 255, 255, 0.6) 1.9cqw 2.4cqw, transparent 2.5cqw),
+        radial-gradient(circle at 10% 58%, transparent 0.8cqw, rgba(255, 255, 255, 0.7) 0.9cqw 1.3cqw, transparent 1.4cqw),
+        radial-gradient(circle at 88% 62%, transparent 1.2cqw, rgba(255, 255, 255, 0.65) 1.3cqw 1.8cqw, transparent 1.9cqw),
+        radial-gradient(circle at 26% 74%, transparent 1.6cqw, rgba(255, 255, 255, 0.55) 1.7cqw 2.2cqw, transparent 2.3cqw),
+        radial-gradient(circle at 60% 84%, transparent 0.7cqw, rgba(255, 255, 255, 0.7) 0.8cqw 1.2cqw, transparent 1.3cqw),
+        radial-gradient(circle at 84% 90%, transparent 1.4cqw, rgba(255, 255, 255, 0.55) 1.5cqw 2cqw, transparent 2.1cqw),
+        radial-gradient(circle at 40% 92%, transparent 0.9cqw, rgba(255, 255, 255, 0.6) 1cqw 1.4cqw, transparent 1.5cqw),
+        radial-gradient(circle at 50% 40%, transparent 0.6cqw, rgba(255, 255, 255, 0.7) 0.7cqw 1cqw, transparent 1.1cqw),
+        // kleine aufsteigende Perlen (gefüllt), in Ketten übereinander
+        radial-gradient(circle at 8% 40%, rgba(255, 255, 255, 0.8) 0.6cqw, transparent 0.7cqw),
+        radial-gradient(circle at 9% 47%, rgba(255, 255, 255, 0.7) 0.45cqw, transparent 0.55cqw),
+        radial-gradient(circle at 92% 44%, rgba(255, 255, 255, 0.8) 0.6cqw, transparent 0.7cqw),
+        radial-gradient(circle at 91% 51%, rgba(255, 255, 255, 0.7) 0.45cqw, transparent 0.55cqw),
+        radial-gradient(circle at 92% 76%, rgba(255, 255, 255, 0.75) 0.5cqw, transparent 0.6cqw),
+        radial-gradient(circle at 14% 86%, rgba(255, 255, 255, 0.8) 0.6cqw, transparent 0.7cqw),
+        radial-gradient(circle at 15% 93%, rgba(255, 255, 255, 0.7) 0.45cqw, transparent 0.55cqw),
+        radial-gradient(circle at 73% 70%, transparent 0.9cqw, rgba(255, 255, 255, 0.7) 1cqw 1.4cqw, transparent 1.5cqw),
+        radial-gradient(circle at 34% 50%, transparent 0.7cqw, rgba(255, 255, 255, 0.65) 0.8cqw 1.15cqw, transparent 1.25cqw),
+        radial-gradient(circle at 6% 70%, transparent 1.1cqw, rgba(255, 255, 255, 0.65) 1.2cqw 1.7cqw, transparent 1.8cqw);
+    }
+  }
+
+  &--kegeln &__top {
+    background:
+      linear-gradient(115deg, transparent 20%, rgba(255, 255, 255, 0.5) 38%, transparent 52%),
+      repeating-linear-gradient(90deg, rgba(168, 98, 10, 0.07) 0 2px, transparent 2px 6px),
+      linear-gradient(180deg, #ffffff, #f6eedc);
+    background-size: 260% 100%, auto, auto;
+    background-repeat: no-repeat, repeat, no-repeat;
+    filter: none;
+
+    &::after { border-bottom-color: rgba(168, 98, 10, 0.45); }
+  }
 
   // Shop (Lukaten): Türkis wie im Shop
   &--shop {
