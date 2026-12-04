@@ -24,5 +24,16 @@
     font-size: $font-xs;
   }
 
+  // Kegel-Pack: Manager-Auswahl links vom Holo-Umschalter
+  &__kegeln {
+    display: flex;
+    align-items: center;
+    gap: $space-2;
+    font-size: $font-sm;
+    color: $color-text-muted;
+
+    select { min-width: 180px; }
+  }
+
   code { font-size: $font-xs; }
 }

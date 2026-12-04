@@ -3,6 +3,12 @@ import { StickerHolo } from '../sticker-card/sticker-card.component';
 import { PACK_ART, PackArt, PackDesign, PackInfo, packRules } from '../album/pack.model';
 import { ALBUM_SOURCE, StickerAlbumService } from '../album/sticker-album.service';
 import { LUKATEN_OFFERS, PACK_KINDS, PACK_KIND_ORDER } from '../shop/shop.model';
+import { ApiService } from '../../core/api.service';
+
+/** GET /sticker/kegeln_preview: je Manager der Kegel-Liga die Karte, die er bekäme */
+interface KegelnPreview {
+  managers: { manager_id: string; manager_name: string; player_id: string | null; received: boolean }[];
+}
 
 /**
  * Admin-Testseite (Test "Sticker-Packs" unter /verwaltung/ui-tests): alle Pack-Designs, gruppiert in Event-Packs (Tages-Pack, Meilenstein,
@@ -18,6 +24,7 @@ import { LUKATEN_OFFERS, PACK_KINDS, PACK_KIND_ORDER } from '../shop/shop.model'
 })
 export class PackGalleryComponent {
   private album = inject(StickerAlbumService);
+  private api = inject(ApiService);
 
   loading = this.album.loading;
   error = this.album.error;
@@ -27,6 +34,21 @@ export class PackGalleryComponent {
   readonly kegelnHolos: StickerHolo[] = ['silver', 'festive'];
   readonly holoLabel: Record<string, string> = { silver: 'Silber', festive: 'Rot-Grün' };
   kegelnHolo = signal<StickerHolo>('festive');
+
+  /** Kegel-Pack: Manager wählen → seine echte Karte (punktbester Spieler, wie bei der Vergabe); null = zufällige Karte */
+  kegelnManagers = signal<KegelnPreview['managers']>([]);
+  kegelnManagerId = signal<string | null>(null);
+  private kegelnPlayerId = computed(() => this.kegelnManagers().find(m => m.manager_id === this.kegelnManagerId())?.player_id ?? null);
+
+  constructor() {
+    this.api.get<KegelnPreview>('sticker/kegeln_preview').subscribe({
+      next: r => {
+        this.kegelnManagers.set(r.managers);
+        this.kegelnManagerId.set(r.managers.find(m => m.player_id)?.manager_id ?? null);
+      },
+      error: () => this.kegelnManagers.set([]),
+    });
+  }
 
   private base = { id: null, milestonePoints: null, matchdayNumber: null, leagueName: null };
 
@@ -39,7 +61,7 @@ export class PackGalleryComponent {
     { ...this.base, source: 'christmas', size: packRules('christmas').size },
     { ...this.base, source: 'streak', size: packRules('streak').size },
     // Kegel-Pack: Holo-Variante per Umschalter über den Bühnen
-    { ...this.base, source: 'kegeln', size: packRules('kegeln').size, testHolo: this.kegelnHolo() },
+    { ...this.base, source: 'kegeln', size: packRules('kegeln').size, testHolo: this.kegelnHolo(), testStickerKey: this.kegelnPlayerId() },
   ]);
 
   /** Shop-Packs je Pack-Art; Vereins-Pack mit zufälligem Verein aus dem Album */

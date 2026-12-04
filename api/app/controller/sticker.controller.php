@@ -8,6 +8,7 @@
  *   GET  /sticker/collectors         — alle Manager mit Album + Fortschritt (Sammler-Rangliste, Auth)
  *   GET  /sticker/history            — je Manager, wann wie viele Sticker erstmals dazukamen (Simulation, Maintainer+)
  *   GET  /sticker/collection/:id     — Sammlung eines anderen Managers (Auth)
+ *   GET  /sticker/kegeln_preview     — Kegel-Pack: Karte je Manager der Kegel-Liga (UI-Test, Admin)
  *   GET  /sticker/shop               — Shop: Hauptliga + Lukaten-Guthaben dort (Auth)
  *   POST /sticker/shop/buy           — Lukaten-Angebot kaufen → Pack ungeöffnet ins Album, Mail an Admins (Auth)
  *   POST /sticker/shop/buy_eur       — Euro-Angebot kaufen → Packs sofort, Zahlung per PayPal.me, Admin bestätigt (Auth)
@@ -44,6 +45,10 @@ class StickerController extends _BaseController
         }
         if ($this->id === 'collectors' && $this->sub === null) {
             return $this->db->getStickerCollectors($GLOBALS['auth_manager_id'], $this->isAdmin());
+        }
+        if ($this->id === 'kegeln_preview' && $this->sub === null) {
+            if (!$this->isAdmin()) return $this->forbidden();
+            return $this->db->getKegelnPreview();
         }
         if ($this->id === 'trade' && $this->sub === null) {
             return $this->db->getStickerTrades($GLOBALS['auth_manager_id']);

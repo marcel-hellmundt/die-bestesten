@@ -12,6 +12,17 @@
     <p class="gallery__state">Das Album dieser Saison wurde noch nicht erstellt – ohne Album gibt es keine Karten zum Würfeln.</p>
   } @else {
     <div class="segmented-row">
+      <label class="gallery__kegeln">
+        <span>Kegel-Pack für</span>
+        <select (change)="kegelnManagerId.set($any($event.target).value || null)">
+          <option value="" [selected]="!kegelnManagerId()">Zufällige Karte</option>
+          @for (m of kegelnManagers(); track m.manager_id) {
+            <option [value]="m.manager_id" [selected]="m.manager_id === kegelnManagerId()" [disabled]="!m.player_id">
+              {{ m.manager_name }}{{ !m.player_id ? ' (kein Spieler)' : m.received ? ' (schon bekommen)' : '' }}
+            </option>
+          }
+        </select>
+      </label>
       <div class="segmented" role="tablist" aria-label="Holo-Variante im Kegel-Pack">
         @for (h of kegelnHolos; track h) {
           <button type="button" class="segmented__option" [class.segmented__option--active]="kegelnHolo() === h"

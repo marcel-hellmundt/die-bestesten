@@ -187,7 +187,12 @@ export class StickerAlbumService {
    * Vereins, sonst Holo-Chancen) — nichts wird gespeichert; "Neu"/"Doppelt" relativ zur echten Sammlung `before`.
    */
   randomPackCards(size: number, before: Uint16Array,
-                  opts: { guaranteed: number; holoMin?: number; epicMin?: number; clubId?: string | null; holo?: StickerHolo | null }): PackCard[] {
+                  opts: { guaranteed: number; holoMin?: number; epicMin?: number; clubId?: string | null; holo?: StickerHolo | null; stickerKey?: string | null }): PackCard[] {
+    // feste Karte (Test des Kegel-Packs): genau dieser Sticker
+    if (opts.stickerKey) {
+      const fixed = this.stickers().find(s => s.id === opts.stickerKey);
+      return fixed ? this.toPackCards([{ sticker: fixed, holo: opts.holo ?? null }], before) : [];
+    }
     const all = this.stickers();
     const clubIdx = opts.clubId ? this.clubs().findIndex(c => c.id === opts.clubId) : -1;
     const stickers = clubIdx >= 0 ? all.filter(s => s.clubIdx === clubIdx) : all;

@@ -1462,6 +1462,11 @@ class Routing
                     ],
                     [
                         'method' => 'GET',
+                        'path' => '/sticker/kegeln_preview',
+                        'description' => 'Vorschau des Kegel-Packs für den UI-Test (/verwaltung/ui-tests → Sticker-Packs): je aktivem Mitglied der Kegel-Liga (stickerConfig() → kegeln.league) die Karte, die es jetzt bekäme — gleiche Berechnung wie die Vergabe bei GET /sticker/me → {season_id, league, holo (Variante aus der Konfiguration), managers:[{manager_id,manager_name,player_id (null = kein Team/kein Spieler mit Sticker),received (Kegel-Pack schon bekommen — dann der Spieler daraus)}]} nach Name; schreibt nichts; managers=[] ohne Album/Liga — Admin',
+                    ],
+                    [
+                        'method' => 'GET',
                         'path' => '/sticker/trade',
                         'description' => 'Tauschbörse: eigene Tauschangebote der aktiven Saison → {available (Tabellen vorhanden), incoming:[…offen an mich], outgoing:[…offen von mir], history:[…letzte 20 abgeschlossene]} je {id,status (pending|accepted|declined|cancelled|void),direction (incoming|outgoing),partner{manager_id,manager_name},give:[sticker_key] (was ich abgebe),get:[sticker_key] (was ich bekomme),created_at,responded_at}; offene Angebote, bei denen ein Sticker inzwischen kein Doppelter mehr ist, werden dabei auf void (hinfällig) gesetzt — Auth',
                     ],

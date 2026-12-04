@@ -311,6 +311,38 @@ trait StickerPackTrait
         }
     }
 
+    /**
+     * Vorschau fürs Kegel-Pack (UI-Test der Admins): je aktivem Mitglied der Kegel-Liga mit Album die Karte, die es jetzt
+     * bekäme (gleiche Berechnung wie die Vergabe) → {season_id, league, holo, managers:[{manager_id,manager_name,player_id,received}]};
+     * player_id null = kein Team/kein passender Spieler; received = Kegel-Pack schon bekommen (Spieler darin). Schreibt nichts.
+     */
+    public function getKegelnPreview(): array
+    {
+        $cfg = $this->stickerConfig()['kegeln'] ?? null;
+        $seasonId = $this->getActiveSeasonId();
+        $out = ['season_id' => $seasonId, 'league' => $cfg['league'] ?? null, 'holo' => $cfg['holo'] ?? 'silver', 'managers' => []];
+        if (!$cfg || $seasonId === null || !$this->stickerAlbumReady($seasonId)) return $out;
+
+        $lq = $this->con->prepare("SELECT id, db_name FROM league WHERE slug = ? AND sticker_enabled = 1 AND db_name IS NOT NULL AND db_name != '' LIMIT 1");
+        $lq->execute([$cfg['league']]);
+        $league = $lq->fetch(PDO::FETCH_ASSOC);
+        if (!$league) return $out;
+
+        $mq = $this->con->prepare(
+            "SELECT m.id, m.manager_name FROM manager m JOIN manager_league ml ON ml.manager_id = m.id
+             WHERE ml.league_id = ? AND ml.status = 'active' AND m.status = 'active' ORDER BY m.manager_name"
+        );
+        $mq->execute([$league['id']]);
+        $rq = $this->con->prepare("SELECT source_key FROM sticker_pack WHERE manager_id = ? AND source_key LIKE ? LIMIT 1");
+        foreach ($mq->fetchAll(PDO::FETCH_ASSOC) as $m) {
+            $rq->execute([$m['id'], "kegeln:{$cfg['key']}:%"]);
+            $received = $rq->fetchColumn();
+            $playerId = $received ? (explode(':', (string) $received)[2] ?? null) : $this->kegelnTopPlayer($league, $m['id'], $seasonId);
+            $out['managers'][] = ['manager_id' => $m['id'], 'manager_name' => $m['manager_name'], 'player_id' => $playerId, 'received' => (bool) $received];
+        }
+        return $out;
+    }
+
     /** Bester Spieler (Punkte fürs Team, abgeschlossene Spieltage) des aktuellen Kaders mit Sticker im Album — oder null. */
     private function kegelnTopPlayer(array $league, string $managerId, string $seasonId): ?string
     {

@@ -16,6 +16,7 @@ export interface PackInfo {
   kind?: PackKind | null;        // Shop-Pack: Pack-Art (normal/big/club/special) — bestimmt Design + Inhalt
   clubId?: string | null;        // Vereins-Pack (nur Test-Packs brauchen das im Browser)
   testHolo?: StickerHolo | null; // Test-Pack: alle Karten in dieser Holo-Variante (Kegel-Pack zum Vergleich der Varianten)
+  testStickerKey?: string | null; // Test-Pack: genau diese Karte statt gewürfelt (Kegel-Pack: punktbester Spieler des gewählten Managers)
 }
 
 export interface PackCard {
