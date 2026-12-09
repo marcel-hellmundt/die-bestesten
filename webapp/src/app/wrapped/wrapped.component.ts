@@ -42,7 +42,7 @@ export function gradientTopColor(background: string, w: number, h: number): stri
 const INTRO_BACKGROUND = 'linear-gradient(160deg, #1f3b73 0%, #14163a 50%, #3a0f2e 100%)';
 
 /** Muster über dem Verlauf (.wr__pattern--…), reihum je Slide — benachbarte Slides nie gleich */
-const PATTERNS = ['diamonds', 'zigzag', 'dots', 'waves'] as const;
+const PATTERNS = ['diamonds', 'zigzag', 'pinstripes', 'dots'] as const;
 
 /** Desktop: Grund um die Karte (.wr) */
 const BAR_DESKTOP = '#03070f';

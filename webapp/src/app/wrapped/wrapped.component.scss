@@ -168,18 +168,20 @@ $pattern-svg: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' ";
     background: url("#{$pattern-svg}width='24' height='40'%3E%3Cpath fill='white' d='M12 9L17.5 20L12 31L6.5 20Z M0 -11L5.5 0L0 11L-5.5 0Z M24 -11L29.5 0L24 11L18.5 0Z M0 29L5.5 40L0 51L-5.5 40Z M24 29L29.5 40L24 51L18.5 40Z'/%3E%3C/svg%3E");
     opacity: 0.05;
   }
-  // Zickzack
+  // Zickzack: dicke, durchgezogene Linien mit viel Abstand (Linie über den Rand der Kachel hinaus, damit sie nahtlos anschließt)
   &--zigzag {
-    background: url("#{$pattern-svg}width='24' height='14'%3E%3Cpolyline points='0,10 6,4 12,10 18,4 24,10' fill='none' stroke='white' stroke-width='1.2'/%3E%3C/svg%3E");
+    background: url("#{$pattern-svg}width='32' height='30'%3E%3Cpolyline points='-8,11 0,19 8,11 16,19 24,11 32,19 40,11' fill='none' stroke='white' stroke-width='4'/%3E%3C/svg%3E");
+    opacity: 0.05;
+  }
+  // Nadelstreifen, kräftig
+  &--pinstripes {
+    background: repeating-linear-gradient(90deg, #fff 0 3px, transparent 3px 22px);
+    opacity: 0.05;
   }
   // Punktraster
   &--dots {
     background: radial-gradient(circle, #fff 1.2px, transparent 1.6px) 0 0 / 16px 16px;
     opacity: 0.09;
-  }
-  // Wellen
-  &--waves {
-    background: url("#{$pattern-svg}width='32' height='16'%3E%3Cpath d='M0 8 Q8 2 16 8 T32 8' fill='none' stroke='white' stroke-width='1.2'/%3E%3C/svg%3E");
   }
 }
 
