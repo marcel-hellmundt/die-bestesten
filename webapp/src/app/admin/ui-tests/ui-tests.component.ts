@@ -1,7 +1,7 @@
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { catchError, map, of, switchMap } from 'rxjs';
+import { catchError, map, of } from 'rxjs';
 import { ApiService } from '../../core/api.service';
 import { WrappedService } from '../../core/wrapped.service';
 import { StickerStatusService } from '../../core/sticker-status.service';
@@ -62,7 +62,7 @@ export class UiTestsComponent {
   // ── Wrapped ──
   private api = inject(ApiService);
   readonly wrapped = inject(WrappedService);
-  /** Manager mit Team in der laufenden Saison dieser Liga — undefined = noch nicht geladen */
+  /** Vergleichsgruppe des Wrapped (GET /wrapped/managers, Liga die-bestesten) — undefined = noch nicht geladen */
   wrappedManagers = signal<{ manager_id: string; manager_name: string }[] | undefined>(undefined);
   wrappedManagerId = signal<string | null>(null);
 
@@ -70,11 +70,9 @@ export class UiTestsComponent {
     effect(() => {
       if (this.view() !== 'wrapped' || this.wrappedManagers() !== undefined) return;
       this.wrappedManagers.set([]);
-      this.api.get<{ id: string }>('season/active').pipe(
-        switchMap(season => this.api.get<{ manager_id: string; manager_name: string }[]>(`team?season_id=${season.id}`)),
+      this.api.get<{ manager_id: string; manager_name: string }[]>('wrapped/managers').pipe(
         catchError(() => of([])),
-      ).subscribe(teams => {
-        const managers = [...teams].sort((a, b) => a.manager_name.localeCompare(b.manager_name, 'de'));
+      ).subscribe(managers => {
         this.wrappedManagers.set(managers);
         this.wrappedManagerId.set(managers[0]?.manager_id ?? null);
       });

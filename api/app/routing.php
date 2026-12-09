@@ -254,12 +254,17 @@ class Routing
 
             new Route('wrapped', 'Wrapped', [
                 'title' => 'Wrapped (Jahresrückblick)',
-                'description' => 'Persönlicher Jahresrückblick in der Weihnachtszeit auf /wrapped (WrappedTrait): Slides über das Kalenderjahr (Spieltage mit Anpfiff im Jahr — zweite Hälfte der einen, erste Hälfte der nächsten Saison zusammen), je Kategorie Wert, Durchschnitt und Platz unter den Managern der eigenen Liga (Liga aus dem JWT; Vergleichsgruppe = alle Manager mit mindestens einem gewerteten Spieltag im Jahr). Zeitfenster in wrappedConfig(): 14.12.2026 06:00 bis 04.01.2027 (ganzer Tag, deutsche Zeit). Ein großes Banner bewirbt es genau einmal je Konto (wrapped_view.banner_dismissed_at — gesetzt beim Ansehen wie beim Überspringen), ansehen geht im Zeitfenster beliebig oft (view_count). Titel und Texte der Slides stehen in der Webapp (wrapped/wrapped-slides.ts), die API liefert nur Zahlen. Ohne Migration 2026-12-09_wrapped_view.sql merkt sich die API nichts (ready=false, die Webapp merkt sich das Banner dann je Gerät).',
+                'description' => 'Persönlicher Jahresrückblick in der Weihnachtszeit auf /wrapped (WrappedTrait): Slides über das Kalenderjahr (Spieltage mit Anpfiff im Jahr — zweite Hälfte der einen, erste Hälfte der nächsten Saison zusammen), je Kategorie Wert, Durchschnitt und Platz unter den Managern der Liga. Nur für eine Liga (wrappedConfig() → league = slug die-bestesten), unabhängig davon, in welche Liga der Manager gerade eingeloggt ist (eigene Verbindung zu deren DB); angeboten aktiven Mitgliedern dieser Liga; Vergleichsgruppe = alle Manager mit mindestens einem gewerteten Spieltag im Jahr dort. Zeitfenster in wrappedConfig(): 14.12.2026 06:00 bis 04.01.2027 (ganzer Tag, deutsche Zeit). Ein großes Banner bewirbt es genau einmal je Konto (wrapped_view.banner_dismissed_at — gesetzt beim Ansehen wie beim Überspringen), ansehen geht im Zeitfenster beliebig oft (view_count). Titel und Texte der Slides stehen in der Webapp (wrapped/wrapped-slides.ts), die API liefert nur Zahlen. Ohne Migration 2026-12-09_wrapped_view.sql merkt sich die API nichts (ready=false, die Webapp merkt sich das Banner dann je Gerät).',
                 'endpoints' => [
                     [
                         'method' => 'GET',
                         'path' => '/wrapped/status',
-                        'description' => 'Leichtgewichtig, beim App-Start → {ready (Tabelle wrapped_view vorhanden), year, available (jetzt im Zeitfenster), starts_at, ends_at (ISO 8601), banner_seen, view_count, has_data (im Jahr mindestens ein gewerteter Spieltag in dieser Liga; außerhalb des Zeitfensters immer false)} — Auth',
+                        'description' => 'Leichtgewichtig, beim App-Start → {ready (Tabelle wrapped_view vorhanden), year, available (jetzt im Zeitfenster), starts_at, ends_at (ISO 8601), banner_seen, view_count, has_data (aktives Mitglied der Liga des Wrapped mit mindestens einem gewerteten Spieltag dort im Jahr; außerhalb des Zeitfensters immer false)} — Auth',
+                    ],
+                    [
+                        'method' => 'GET',
+                        'path' => '/wrapped/managers',
+                        'description' => 'Vergleichsgruppe für die Manager-Auswahl im UI-Test → [{manager_id, manager_name}] nach Name — Admin',
                     ],
                     [
                         'method' => 'GET',

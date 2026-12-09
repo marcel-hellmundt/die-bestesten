@@ -3,6 +3,7 @@
 /**
  * Wrapped — persönlicher Jahresrückblick (siehe WrappedTrait):
  *   GET    /wrapped/status  — Zeitfenster, Banner gesehen?, Daten vorhanden? (Auth)
+ *   GET    /wrapped/managers — Vergleichsgruppe für die Manager-Auswahl im UI-Test (Admin)
  *   GET    /wrapped         — das eigene Wrapped, nur im Zeitfenster; Admin jederzeit, ?manager_id = Vorschau (Auth)
  *   PATCH  /wrapped/banner  — Banner gesehen (angesehen oder übersprungen) (Auth)
  *   PATCH  /wrapped/viewed  — Wrapped einmal angesehen (Auth)
@@ -18,6 +19,13 @@ class WrappedController extends _BaseController
         if ($this->id === 'status' && $this->sub === null) {
             return $this->db->getWrappedStatus($managerId);
         }
+        if ($this->id === 'managers' && $this->sub === null) {
+            if (!$this->isAdmin()) {
+                http_response_code(403);
+                return ['status' => false, 'message' => 'Keine Berechtigung'];
+            }
+            return $this->db->getWrappedManagers();
+        }
         if ($this->id !== null) return $this->methodNotAllowed();
 
         $window = $this->db->wrappedWindow();
@@ -27,7 +35,8 @@ class WrappedController extends _BaseController
         }
 
         $previewId = $this->params['manager_id'] ?? null;
-        if ($previewId !== null && $previewId !== '') {
+        $preview   = $previewId !== null && $previewId !== '';
+        if ($preview) {
             if (!$this->isAdmin()) {
                 http_response_code(403);
                 return ['status' => false, 'message' => 'Keine Berechtigung'];
@@ -35,10 +44,10 @@ class WrappedController extends _BaseController
             $managerId = (string) $previewId;
         }
 
-        $wrapped = $this->db->getWrapped($managerId);
+        $wrapped = $this->db->getWrapped($managerId, $preview);
         if ($wrapped === null) {
             http_response_code(404);
-            return ['status' => false, 'message' => 'Für dieses Jahr gibt es in dieser Liga nichts zusammenzufassen'];
+            return ['status' => false, 'message' => 'Für dieses Jahr gibt es nichts zusammenzufassen'];
         }
         return $wrapped;
     }

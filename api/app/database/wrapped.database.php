@@ -3,7 +3,9 @@
 /**
  * Wrapped — der persönliche Jahresrückblick in der Weihnachtszeit: Slides auf /wrapped, die das Kalenderjahr
  * (zweite Hälfte der einen + erste Hälfte der nächsten Saison) zusammenfassen, jeweils im Vergleich zum Durchschnitt
- * der Manager der eigenen Liga (Liga des Requests, aus dem JWT).
+ * der Manager der Liga. Es gibt das Wrapped nur für eine Liga (wrappedConfig() → league, league.slug) — unabhängig
+ * davon, in welche Liga der Manager gerade eingeloggt ist (eigene Verbindung zu deren DB, wie beim Kegel-Pack).
+ * Angeboten wird es aktiven Mitgliedern dieser Liga mit mindestens einem gewerteten Spieltag im Jahr.
  *
  * Verfügbar nur im Zeitfenster aus wrappedConfig(); beworben über ein großes Banner, das jeder Manager genau einmal
  * sieht — egal ob er das Wrapped ansieht oder überspringt (wrapped_view.banner_dismissed_at, je Konto). Ansehen geht
@@ -22,6 +24,7 @@ trait WrappedTrait
             'timezone'  => 'Europe/Berlin',
             'starts_at' => '2026-12-14 06:00:00', // ab dann Banner + Seite
             'ends_at'   => '2027-01-05 00:00:00', // der 4.1. noch ganz
+            'league'    => 'die-bestesten',       // league.slug — nur für diese Liga
         ];
     }
 
@@ -37,6 +40,38 @@ trait WrappedTrait
         } catch (\Throwable $e) {
             return $this->wrappedViewReadyCache = false;
         }
+    }
+
+    private ?array $wrappedLeagueCache = null;
+    private ?\PDO $wrappedConCache = null;
+
+    /** Die Liga des Wrapped ({id, name, db_name, division_id}) — null, wenn es sie nicht gibt. */
+    private function wrappedLeague(): ?array
+    {
+        if ($this->wrappedLeagueCache !== null) return $this->wrappedLeagueCache ?: null;
+        $q = $this->con->prepare(
+            "SELECT id, name, db_name, division_id FROM league WHERE slug = ? AND db_name IS NOT NULL AND db_name != '' LIMIT 1"
+        );
+        $q->execute([$this->wrappedConfig()['league']]);
+        $this->wrappedLeagueCache = $q->fetch(PDO::FETCH_ASSOC) ?: [];
+        return $this->wrappedLeagueCache ?: null;
+    }
+
+    /** Verbindung zur DB dieser Liga — die des Requests, wenn der Manager gerade in ihr eingeloggt ist. */
+    private function wrappedCon(array $league): \PDO
+    {
+        if ($this->wrappedConCache !== null) return $this->wrappedConCache;
+        return $this->wrappedConCache = ($this->con_league && ($GLOBALS['auth_league_id'] ?? null) === $league['id'])
+            ? $this->con_league
+            : $this->createConnection($_ENV['DB_HOST'], $league['db_name'], $_ENV['DB_USER'], $_ENV['DB_PASSWORD']);
+    }
+
+    /** Aktives Mitglied der Liga des Wrapped? */
+    private function wrappedIsMember(string $managerId, array $league): bool
+    {
+        $q = $this->con->prepare("SELECT 1 FROM manager_league WHERE manager_id = ? AND league_id = ? AND status = 'active' LIMIT 1");
+        $q->execute([$managerId, $league['id']]);
+        return (bool) $q->fetchColumn();
     }
 
     /** Zeitfenster → {year, available, starts_at, ends_at} (ISO 8601, deutsche Zeit). */
@@ -57,8 +92,8 @@ trait WrappedTrait
 
     /**
      * GET /wrapped/status — leichtgewichtig, beim App-Start: {ready, year, available, starts_at, ends_at,
-     * banner_seen, view_count, has_data}. has_data = der Manager hat im Jahr in dieser Liga mindestens einen
-     * gewerteten Spieltag (nur im Zeitfenster berechnet, sonst false — dann wird ohnehin nichts angeboten).
+     * banner_seen, view_count, has_data}. has_data = aktives Mitglied der Liga des Wrapped mit mindestens einem
+     * gewerteten Spieltag dort im Jahr (nur im Zeitfenster berechnet, sonst false — dann wird ohnehin nichts angeboten).
      */
     public function getWrappedStatus(string $managerId): array
     {
@@ -67,7 +102,8 @@ trait WrappedTrait
         $view   = $ready ? $this->wrappedViewRow($managerId, $window['year']) : null;
 
         $hasData = false;
-        if ($window['available']) {
+        $league  = $this->wrappedLeague();
+        if ($window['available'] && $league && $this->wrappedIsMember($managerId, $league)) {
             $hasData = isset($this->wrappedRatingTotals()[$managerId]);
         }
 
@@ -82,11 +118,15 @@ trait WrappedTrait
     /**
      * GET /wrapped — das Wrapped eines Managers: {year, league:{id,name}, manager:{id,manager_name},
      * teams:[{id,team_name,color,season_id}], managers_count, matchdays, stats:{key:{value,average,rank,count,min,max}}}.
-     * Liest nur. null, wenn der Manager im Jahr in dieser Liga keinen gewerteten Spieltag hat.
+     * Liest nur. null, wenn der Manager im Jahr in der Liga keinen gewerteten Spieltag hat oder (ohne $preview)
+     * kein aktives Mitglied ist. $preview = Admin-Vorschau eines beliebigen Managers.
      */
-    public function getWrapped(string $managerId): ?array
+    public function getWrapped(string $managerId, bool $preview = false): ?array
     {
         $cfg    = $this->wrappedConfig();
+        $league = $this->wrappedLeague();
+        if (!$league) return null;
+        if (!$preview && !$this->wrappedIsMember($managerId, $league)) return null;
         $totals = $this->wrappedRatingTotals();
         if (!isset($totals[$managerId])) return null;
 
@@ -95,7 +135,7 @@ trait WrappedTrait
         $manager = $mq->fetch(PDO::FETCH_ASSOC) ?: ['id' => $managerId, 'manager_name' => null];
 
         // Teams des Managers in den Saisons des Jahres (älteste zuerst)
-        $tq = $this->con_league->prepare(
+        $tq = $this->wrappedCon($league)->prepare(
             "SELECT t.id, t.team_name, t.color_primary AS color, t.season_id
              FROM team t WHERE t.manager_id = ? ORDER BY t.created_at"
         );
@@ -113,10 +153,9 @@ trait WrappedTrait
             $stats[$key] = $this->wrappedStat($values, $managerId);
         }
 
-        $league = $this->matchdaySummaryLeague();
         return [
             'year'           => $cfg['year'],
-            'league'         => $league,
+            'league'         => ['id' => $league['id'], 'name' => $league['name']],
             'manager'        => $manager,
             'teams'          => $teams,
             'managers_count' => count($totals),
@@ -158,14 +197,14 @@ trait WrappedTrait
         ];
     }
 
-    /** IDs der abgeschlossenen Spieltage der Liga-Division mit Anpfiff im Jahr. */
+    /** IDs der abgeschlossenen Spieltage der Division der Liga mit Anpfiff im Jahr (ohne Division: 1. Bundesliga). */
     private function wrappedMatchdayIds(): array
     {
         $year = $this->wrappedConfig()['year'];
         $from = sprintf('%d-01-01 00:00:00', $year);
         $to   = sprintf('%d-01-01 00:00:00', $year + 1);
 
-        $divisionId = $this->getLeagueDivisionId();
+        $divisionId = $this->wrappedLeague()['division_id'] ?? null;
         if ($divisionId !== null) {
             $q = $this->con->prepare(
                 "SELECT id FROM matchday WHERE division_id = ? AND completed = 1 AND kickoff_date >= ? AND kickoff_date < ?"
@@ -196,18 +235,19 @@ trait WrappedTrait
     private ?array $wrappedRatingTotalsCache = null;
 
     /**
-     * Summen aus team_rating je Manager über alle Spieltage des Jahres (beide Saisons zusammen) in dieser Liga:
+     * Summen aus team_rating je Manager über alle Spieltage des Jahres (beide Saisons zusammen) in der Liga des Wrapped:
      * [manager_id => {matchdays, points, goals, assists, clean_sheets, sds, red_cards, yellow_red_cards}].
      * Vergleichsgruppe = alle Manager mit mindestens einem gewerteten Spieltag im Jahr.
      */
     private function wrappedRatingTotals(): array
     {
         if ($this->wrappedRatingTotalsCache !== null) return $this->wrappedRatingTotalsCache;
-        $ids = $this->wrappedMatchdayIds();
+        $league = $this->wrappedLeague();
+        $ids = $league ? $this->wrappedMatchdayIds() : [];
         if (!$ids) return $this->wrappedRatingTotalsCache = [];
 
         $ph = implode(',', array_fill(0, count($ids), '?'));
-        $q = $this->con_league->prepare(
+        $q = $this->wrappedCon($league)->prepare(
             "SELECT t.manager_id,
                     SUM(tr.invalid = 0)                    AS matchdays,
                     COALESCE(SUM(tr.points), 0)            AS points,
@@ -227,6 +267,17 @@ trait WrappedTrait
         $totals = [];
         foreach ($q->fetchAll(PDO::FETCH_ASSOC) as $r) $totals[$r['manager_id']] = $r;
         return $this->wrappedRatingTotalsCache = $totals;
+    }
+
+    /** GET /wrapped/managers (Admin, UI-Test) — die Vergleichsgruppe: [{manager_id, manager_name}] nach Name. */
+    public function getWrappedManagers(): array
+    {
+        $ids = array_keys($this->wrappedRatingTotals());
+        if (!$ids) return [];
+        $ph = implode(',', array_fill(0, count($ids), '?'));
+        $q = $this->con->prepare("SELECT id AS manager_id, manager_name FROM manager WHERE id IN ($ph) ORDER BY manager_name");
+        $q->execute($ids);
+        return $q->fetchAll(PDO::FETCH_ASSOC);
     }
 
     private function wrappedViewRow(string $managerId, int $year): ?array
