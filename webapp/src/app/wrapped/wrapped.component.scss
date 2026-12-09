@@ -144,6 +144,13 @@ $red: #c0392b;
     text-align: center;
   }
 
+  // letzte Slide: Titel ganz oben, Text + Buttons ganz unten, dazwischen wächst das Foto
+  &--outro {
+    justify-content: flex-start;
+    padding-top: 8px;
+    padding-bottom: 32px;
+  }
+
   // Desktop: Platz für die Pfeile links und rechts
   @media (min-width: calc(#{$mobile-breakpoint} + 1px)) {
     padding-left: 60px;
@@ -503,18 +510,23 @@ $pattern-svg: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' ";
 
 // Gruppenfoto der letzten Slide: wie eingeklebt — weißer Rahmen, leicht schräg, Klebestreifen über den Ecken.
 // rotate/translate statt transform, damit die Eintritts-Animation (transform) nicht die Neigung überschreibt.
+// nimmt den Platz zwischen Titel und Text ein; das Foto richtet sich nach dieser Fläche (cqw/cqh)
+.wr__photo-box {
+  flex: 1;
+  min-height: 0;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  container-type: size;
+}
+
 .wr__photo {
   position: relative;
   flex-shrink: 0;
-  // so groß, wie neben Titel, Text und Buttons Platz ist (Höhe der Karte), höchstens 300px
-  width: clamp(130px, calc(100cqh - 470px), min(84%, 340px));
-  margin: 24px 0 30px;
-
-  // sehr kleine Handys (Browserleisten sichtbar): enger, damit beide Buttons noch zu sehen sind
-  @container (max-height: 600px) {
-    width: 150px;
-    margin: 6px 0 10px;
-  }
+  // so groß wie die Fläche zulässt — quadratisch, Rahmen + überstehende Klebestreifen + Neigung abgezogen
+  width: min(86cqw, 100cqh - 48px, 420px);
+  margin: 0;
   padding: 10px;
   background: #fbfaf5;
   rotate: -4deg;
