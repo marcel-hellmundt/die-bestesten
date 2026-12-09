@@ -198,6 +198,8 @@ trait WrappedTrait
             'top_players'    => $this->wrappedTopPlayers($managerId),
             // und daraus die beste gültige Elf des Jahres
             'best_xi'        => $this->wrappedBestXi($managerId),
+            // Bieterduelle: wen er am häufigsten überboten hat und wer ihn
+            'rivals'         => $this->wrappedRivals($managerId),
         ];
     }
 
@@ -330,6 +332,74 @@ trait WrappedTrait
             ];
         }
         return $this->wrappedBetsCache = $out;
+    }
+
+    /**
+     * Bieterduelle im Jahr: wen ein Manager am häufigsten überboten hat und von wem er am häufigsten überboten wurde →
+     * {overbid: Duell|null, overbid_by: Duell|null}, Duell = {manager_id, manager_name, count, players:[displayname]
+     * (bis zu 3, teuerstes Gebot zuerst)}. Überboten = in einer Transferphase mit Ende im Jahr hat sein Gebot auf einen
+     * Spieler gewonnen (status success) und das des anderen verloren (lost), und seins war mindestens so hoch — wer
+     * nur wegen Positionslimit oder Budget verlor, wurde nicht überboten. Gleich oft → der mit dem höchsten Gebot.
+     * Nur ausgewertete Phasen (offene Gebote zählen nicht).
+     */
+    private function wrappedRivals(string $managerId): array
+    {
+        $out = ['overbid' => null, 'overbid_by' => null];
+        $league = $this->wrappedLeague();
+        if (!$league) return $out;
+        $year = $this->wrappedConfig()['year'];
+        $q = $this->con->prepare("SELECT id FROM transferwindow WHERE end_date >= ? AND end_date < ? AND end_date < NOW()");
+        $q->execute([sprintf('%d-01-01 00:00:00', $year), sprintf('%d-01-01 00:00:00', $year + 1)]);
+        $windows = $q->fetchAll(PDO::FETCH_COLUMN);
+        if (!$windows) return $out;
+        $ph = implode(',', array_fill(0, count($windows), '?'));
+        $q = $this->wrappedCon($league)->prepare(
+            "SELECT tw.manager_id AS winner, tl.manager_id AS loser, w.player_id, w.offer_value
+             FROM offer w
+             JOIN team tw ON tw.id = w.team_id
+             JOIN offer l ON l.transferwindow_id = w.transferwindow_id AND l.player_id = w.player_id
+                         AND l.status = 'lost' AND l.offer_value <= w.offer_value
+             JOIN team tl ON tl.id = l.team_id
+             WHERE w.status = 'success' AND w.transferwindow_id IN ($ph)
+               AND (tw.manager_id = ? OR tl.manager_id = ?) AND tw.manager_id <> tl.manager_id"
+        );
+        $q->execute(array_merge($windows, [$managerId, $managerId]));
+        $pairs = ['overbid' => [], 'overbid_by' => []];
+        foreach ($q->fetchAll(PDO::FETCH_ASSOC) as $r) {
+            [$kind, $other] = $r['winner'] === $managerId ? ['overbid', $r['loser']] : ['overbid_by', $r['winner']];
+            $pairs[$kind][$other]['count'] = ($pairs[$kind][$other]['count'] ?? 0) + 1;
+            $pairs[$kind][$other]['top']   = max($pairs[$kind][$other]['top'] ?? 0, (int) $r['offer_value']);
+            $pairs[$kind][$other]['bids'][] = [$r['player_id'], (int) $r['offer_value']];
+        }
+        $playerIds = [];
+        foreach ($pairs as $kind => $list) {
+            if (!$list) continue;
+            uksort($list, fn($a, $b) => [$list[$b]['count'], $list[$b]['top']] <=> [$list[$a]['count'], $list[$a]['top']]);
+            $other = array_key_first($list);
+            $bids = $list[$other]['bids'];
+            usort($bids, fn($a, $b) => $b[1] <=> $a[1]);
+            $ids = array_slice(array_values(array_unique(array_column($bids, 0))), 0, 3);
+            $playerIds = array_merge($playerIds, $ids);
+            $out[$kind] = ['manager_id' => (string) $other, 'count' => $list[$other]['count'], 'players' => $ids];
+        }
+        if (!$out['overbid'] && !$out['overbid_by']) return $out;
+        $managerIds = array_column(array_filter($out), 'manager_id');
+        $q = $this->con->prepare('SELECT id, manager_name FROM manager WHERE id IN (' . implode(',', array_fill(0, count($managerIds), '?')) . ')');
+        $q->execute($managerIds);
+        $names = $q->fetchAll(PDO::FETCH_KEY_PAIR);
+        $displaynames = [];
+        if ($playerIds) {
+            $q = $this->con->prepare('SELECT id, displayname FROM player WHERE id IN (' . implode(',', array_fill(0, count($playerIds), '?')) . ')');
+            $q->execute($playerIds);
+            $displaynames = $q->fetchAll(PDO::FETCH_KEY_PAIR);
+        }
+        foreach ($out as &$duel) {
+            if (!$duel) continue;
+            $duel['manager_name'] = $names[$duel['manager_id']] ?? null;
+            $duel['players'] = array_values(array_filter(array_map(fn($id) => $displaynames[$id] ?? null, $duel['players'])));
+        }
+        unset($duel);
+        return $out;
     }
 
     private ?array $wrappedTransfersCache = null;

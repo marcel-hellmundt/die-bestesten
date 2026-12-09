@@ -1,4 +1,5 @@
-import { Wrapped, WrappedPlayer, WrappedStat } from '../core/wrapped.service';
+import { Wrapped, WrappedDuel, WrappedPlayer, WrappedStat } from '../core/wrapped.service';
+import { environment } from '../../environments/environment';
 
 /**
  * Inhalt der Slides — die API liefert nur Zahlen (GET /wrapped → stats), Titel und Sätze stehen hier.
@@ -213,9 +214,35 @@ export type WrappedSlide =
       celebrate: boolean }
   /** Beste 11 des Jahres: Spielfeld, Sturm oben, Tor unten */
   | { kind: 'xi'; title: string; year: number; formation: string; stat: WrappedStat | null; total: number; background: string; rows: XiPlayer[][] }
+  /** Bieterduelle: wen du am häufigsten überboten hast, wer dich */
+  | { kind: 'rivals'; title: string; background: string; duels: RivalDuel[] }
   /** die Wrapped-Karte als Bild zum Teilen (share-card.ts) */
   | { kind: 'share' }
   | { kind: 'outro' };
+
+/** ein Bieterduell, fertig für die Anzeige */
+export interface RivalDuel { label: string; name: string; photo: string; initials: string; count: number; players: string }
+
+function duel(label: string, d: WrappedDuel | null): RivalDuel | null {
+  if (!d) return null;
+  const name = d.manager_name ?? '?';
+  return {
+    label, name, count: d.count,
+    photo: `${environment.imageApiUrl}/manager/${d.manager_id}.jpg`,
+    initials: name.split(/\s+/).filter(Boolean).map(s => s[0]).join('').slice(0, 2).toUpperCase(),
+    players: d.players.length ? 'u. a. ' + d.players.join(', ') : '',
+  };
+}
+
+/** Bieterduelle — direkt hinter den Käufen; entfällt ohne überbotene oder verlorene Gebote */
+function rivalsSlide(w: Wrapped): WrappedSlide | null {
+  const duels = [
+    duel('Am häufigsten überboten hast du', w.rivals?.overbid ?? null),
+    duel('Am häufigsten überboten hat dich', w.rivals?.overbid_by ?? null),
+  ].filter((d): d is RivalDuel => !!d);
+  if (!duels.length) return null;
+  return { kind: 'rivals', title: 'Bieterduelle', duels, background: 'linear-gradient(180deg, #a3471b 0%, #2a1006 100%)' };
+}
 
 /** ein Spieler der Besten 11 */
 export interface XiPlayer { id: string; name: string; points: number; photo: string | null; initials: string;
@@ -331,6 +358,12 @@ export function buildSlides(w: Wrapped): WrappedSlide[] {
       const xi = xiSlide(w);
       if (xi) slides.push(xi);
     }
+  }
+  // Bieterduelle hinter die Käufe (ohne Käufe-Slide vor die übrigen, sonst vor die Karte zum Teilen)
+  const rivals = rivalsSlide(w);
+  if (rivals) {
+    const after = slides.findIndex(s => s.kind === 'stat' && s.key === 'purchases');
+    slides.splice(after >= 0 ? after + 1 : slides.length, 0, rivals);
   }
   slides.push({ kind: 'share' }, { kind: 'outro' });
   return slides;
