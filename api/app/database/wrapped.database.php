@@ -213,16 +213,21 @@ trait WrappedTrait
             'bench_goals'      => $data['bench_goals'],
             // gekaufte Spieler (Gebot, Sofortkauf, Direktangebot — ohne Zulosung und Tausch)
             'purchases'        => array_map(fn($t) => (float) $t['purchases'], $this->wrappedTransfers()),
-            // richtige Tipps im Bestico — nur Manager mit mindestens einem Tipp (Vergleich auch nur unter ihnen)
-            'bets'             => array_map(fn($b) => (float) $b['correct'], $this->wrappedBets()),
+            // Trefferquote im Bestico (richtige Tipps in % der ausgewerteten) — nur Manager mit mindestens einem
+            // ausgewerteten Tipp, verglichen auch nur unter ihnen
+            'bets'             => array_map(
+                fn($b) => round(100 * $b['correct'] / $b['evaluated'], 1),
+                array_filter($this->wrappedBets(), fn($b) => $b['evaluated'] > 0)
+            ),
         ];
     }
 
     private ?array $wrappedBetsCache = null;
 
     /**
-     * Tipps im Bestico auf H2H-Matches der Spieltage des Jahres → [manager_id => {tips, correct, stakes, payouts}],
-     * nur Manager der Vergleichsgruppe mit mindestens einem Tipp. payouts = Einsatz × Quote der gewonnenen Tipps.
+     * Tipps im Bestico auf H2H-Matches der Spieltage des Jahres → [manager_id => {tips, correct, evaluated, stakes,
+     * payouts}], nur Manager der Vergleichsgruppe mit mindestens einem Tipp. evaluated = ausgewertet (gewonnen oder
+     * verloren), payouts = Einsatz × Quote der gewonnenen Tipps.
      */
     private function wrappedBets(): array
     {
@@ -237,6 +242,7 @@ trait WrappedTrait
             "SELECT hp.manager_id,
                     COUNT(*)                         AS tips,
                     SUM(hp.result = 'won')           AS correct,
+                    SUM(hp.result IN ('won', 'lost')) AS evaluated,
                     SUM(COALESCE(hp.stake, 0))       AS stakes,
                     SUM(CASE WHEN hp.result = 'won' THEN COALESCE(hp.stake, 0) * hp.odds ELSE 0 END) AS payouts
              FROM h2h_prediction hp
@@ -250,7 +256,8 @@ trait WrappedTrait
             if (!isset($totals[$r['manager_id']])) continue;
             $out[$r['manager_id']] = [
                 'tips'    => (int) $r['tips'],
-                'correct' => (int) $r['correct'],
+                'correct'   => (int) $r['correct'],
+                'evaluated' => (int) $r['evaluated'],
                 'stakes'  => (float) $r['stakes'],
                 'payouts' => round((float) $r['payouts'], 2),
             ];

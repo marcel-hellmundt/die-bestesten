@@ -32,10 +32,12 @@ export interface StatSlideConfig {
   /**
    * kleine Zeile unter dem Satz — {matchday} = Nummer, {season} = "2025/26" (bester/schlechtester Spieltag),
    * {matchdays} = so oft war der beste Spieler aufgestellt, {top_buy}/{top_buy_price}/{sales}/{spent}/{earned} =
-   * teuerster Kauf, Verkäufe und Summen (Käufe), {tips} = "12 Tipps", {saldo} = "Saldo +550 Lukaten" bzw. "ohne
+   * teuerster Kauf, Verkäufe und Summen (Käufe), {correct}/{evaluated} = richtige/ausgewertete Tipps, {saldo} = "Saldo +550 Lukaten" bzw. "ohne
    * Einsatz" (Bestico); fehlt ein Wert, entfällt die Zeile
    */
   detail?: string;
+  /** Einheit im Vergleichssatz ("8 Prozentpunkte mehr als …") — ohne: nur die Zahl */
+  unit?: string;
   /** Mehr ist besser? (bei Karten z.B. nicht) — steuert den Vergleichssatz */
   higherIsBetter?: boolean;
   /** Nachkommastellen des Werts (Standard 0) */
@@ -170,14 +172,14 @@ export const STAT_SLIDES: StatSlideConfig[] = [
     background: 'linear-gradient(160deg, #117a8b 0%, #04242a 100%)',
   },
   {
-    // richtige Tipps im Bestico — nur für Manager mit mindestens einem Tipp, Vergleich nur unter ihnen
-    // — Titel vorläufig
+    // Trefferquote im Bestico (richtige in % der ausgewerteten Tipps) — nur für Manager mit mindestens einem
+    // Tipp, Vergleich nur unter ihnen — Titel vorläufig
     key: 'bets',
     label: 'Bestico',
     titles: ['Orakel', 'Treffsicher', 'Mal so, mal so', 'Glaskugel beschlagen'],
-    text: 'Du hast {year} {value} H2H-Spiele richtig getippt',
-    textOne: 'Du hast {year} {value} H2H-Spiel richtig getippt',
-    detail: '{tips} · {saldo}',
+    text: '{value} % deiner Tipps lagen {year} richtig',
+    unit: 'Prozentpunkte',
+    detail: '{correct} von {evaluated} richtig · {saldo}',
     background: 'linear-gradient(160deg, #3d3d9e 0%, #0e0f2b 100%)',
   },
 ];
@@ -219,7 +221,8 @@ function detailValues(stat: WrappedStat): Record<string, string> {
   }
   const b = stat.betting;
   if (b) {
-    v['tips'] = b.tips === 1 ? '1 Tipp' : `${fmt(b.tips, 0)} Tipps`;
+    v['correct'] = fmt(b.correct, 0);
+    v['evaluated'] = fmt(b.evaluated, 0);
     const saldo = Math.round(b.payouts - b.stakes);
     v['saldo'] = b.stakes <= 0 ? 'ohne Einsatz'
       : `Saldo ${saldo > 0 ? '+' : saldo < 0 ? '−' : '±'}${fmt(Math.abs(saldo), 0)} Lukaten`;
@@ -228,7 +231,7 @@ function detailValues(stat: WrappedStat): Record<string, string> {
 }
 
 /** Vergleich mit dem Durchschnitt der Liga, z.B. "Das sind 8,5 mehr als beim durchschnittlichen Manager." */
-export function comparisonText(s: WrappedStat, higherIsBetter = true): string {
+export function comparisonText(s: WrappedStat, higherIsBetter = true, unit = ''): string {
   if (s.count <= 1) return '';
   if (s.value > 0 && s.rank === 1) {
     return higherIsBetter ? 'Das ist absoluter Spitzenwert.' : 'Davon hatte niemand mehr als du.';
@@ -236,7 +239,7 @@ export function comparisonText(s: WrappedStat, higherIsBetter = true): string {
   const diff = s.value - s.average;
   // bis ±0,5 kein "0,1 mehr als …" — das wäre kleinlich
   if (Math.abs(diff) <= 0.5) return 'Das ist ziemlich genau der Durchschnitt.';
-  return `Das sind ${fmt(Math.abs(diff))} ${diff > 0 ? 'mehr' : 'weniger'} als beim durchschnittlichen Manager.`;
+  return `Das sind ${fmt(Math.abs(diff))}${unit ? ' ' + unit : ''} ${diff > 0 ? 'mehr' : 'weniger'} als beim durchschnittlichen Manager.`;
 }
 
 /**
@@ -274,7 +277,7 @@ export function buildSlides(w: Wrapped): WrappedSlide[] {
     const runnersUp = (stat.players ?? []).slice(1).map(p => `${p.displayname} ${fmt(p.points, 0)}`).join(' · ');
     slides.push({
       kind: 'stat', key: cfg.key, title, before, after, stat, decimals: cfg.decimals ?? 0,
-      comparison: comparisonText(stat, cfg.higherIsBetter ?? true), background: cfg.background, detail, player, runnersUp,
+      comparison: comparisonText(stat, cfg.higherIsBetter ?? true, cfg.unit), background: cfg.background, detail, player, runnersUp,
       celebrate: stat.rank === 1 && stat.value > 0 && (cfg.higherIsBetter ?? true),
     });
   }

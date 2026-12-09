@@ -34,8 +34,8 @@ export interface WrappedStat {
   players?: WrappedPlayer[];
   /** nur purchases: Verkäufe, Summen in Euro und der teuerste Kauf */
   market?: { sales: number; spent: number; earned: number; top_buy: { displayname: string | null; price: number } | null };
-  /** nur bets: Tipps im Bestico — Anzahl, davon richtig, Einsätze und Gewinne (Einsatz × Quote) in Lukaten */
-  betting?: { tips: number; correct: number; stakes: number; payouts: number };
+  /** nur bets: Tipps im Bestico — Anzahl, davon richtig, ausgewertet, Einsätze und Gewinne (Einsatz × Quote) in Lukaten */
+  betting?: { tips: number; correct: number; evaluated: number; stakes: number; payouts: number };
 }
 
 /** ein Spieler im persönlichen Best-of (GET /wrapped → top_players) */
