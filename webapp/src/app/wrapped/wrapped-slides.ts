@@ -236,7 +236,7 @@ function xiSlide(w: Wrapped): WrappedSlide | null {
     initials: p.displayname.split(/[\s.-]+/).filter(Boolean).map(s => s[0]).join('').slice(0, 2).toUpperCase(),
   }))).reverse();
   return {
-    kind: 'xi', title: 'Beste 11', year: w.year, formation: xi.formation, total: xi.points, rows,
+    kind: 'xi', title: 'Was wäre, wenn …', year: w.year, formation: xi.formation, total: xi.points, rows,
     background: 'linear-gradient(160deg, #1d7a46 0%, #06200f 100%)',
   };
 }

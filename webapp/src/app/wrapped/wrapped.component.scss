@@ -269,6 +269,12 @@ $red: #c0392b;
 // Beste 11: Spielfeld (eigenes Motiv, feste Farben), Sturm oben, Tor unten
 .wr__slide--xi { gap: 12px; }
 
+.wr__xi-question {
+  font-size: $font-md;
+  line-height: 1.35;
+  opacity: 0.9;
+}
+
 .wr__pitch {
   position: relative;
   align-self: stretch;
