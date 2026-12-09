@@ -156,6 +156,16 @@ trait WrappedTrait
         foreach ($this->wrappedExtremeMatchdays($managerId, $league) as $key => $md) {
             if (isset($stats[$key])) $stats[$key]['matchday'] = $md;
         }
+        // Käufe: dazu Verkäufe, Summen und der teuerste Kauf
+        $market = $this->wrappedTransfers()[$managerId] ?? null;
+        if (isset($stats['purchases']) && $market) {
+            $stats['purchases']['market'] = [
+                'sales'   => $market['sales'],
+                'spent'   => $market['spent'],
+                'earned'  => $market['earned'],
+                'top_buy' => $market['top_buy'],
+            ];
+        }
         return [
             'year'           => $cfg['year'],
             'league'         => ['id' => $league['id'], 'name' => $league['name']],
@@ -197,7 +207,59 @@ trait WrappedTrait
             // Bank = im Kader, an dem Spieltag aber nicht aufgestellt
             'bench_points'     => $data['bench_points'],
             'bench_goals'      => $data['bench_goals'],
+            // gekaufte Spieler (Gebot, Sofortkauf, Direktangebot — ohne Zulosung und Tausch)
+            'purchases'        => array_map(fn($t) => (float) $t['purchases'], $this->wrappedTransfers()),
         ];
+    }
+
+    private ?array $wrappedTransfersCache = null;
+
+    /**
+     * Transfermarkt des Jahres je Manager, aus den Buchungen mit Datum im Jahr (beide Saisons zusammen) →
+     * [manager_id => {purchases, sales, spent, earned, top_buy:{displayname, price}|null}]. Käufe = "Spielerkauf…"
+     * (Gebot, Sofortkauf, Direktangebot), Verkäufe = "Spielerverkauf…" — Zulosungen und Tausch zählen nicht.
+     * top_buy = teuerster Kauf (bei Gleichstand der frühere), der Name steht in der Buchung hinter dem Doppelpunkt.
+     */
+    private function wrappedTransfers(): array
+    {
+        if ($this->wrappedTransfersCache !== null) return $this->wrappedTransfersCache;
+        $out = [];
+        foreach (array_keys($this->wrappedRatingTotals()) as $id) {
+            $out[$id] = ['purchases' => 0, 'sales' => 0, 'spent' => 0.0, 'earned' => 0.0, 'top_buy' => null];
+        }
+        $league = $this->wrappedLeague();
+        if (!$league || !$out) return $this->wrappedTransfersCache = $out;
+
+        $year = $this->wrappedConfig()['year'];
+        $q = $this->wrappedCon($league)->prepare(
+            "SELECT t.manager_id, tx.amount, tx.reason
+             FROM `transaction` tx JOIN team t ON t.id = tx.team_id
+             WHERE tx.created_at >= ? AND tx.created_at < ?
+               AND (tx.reason LIKE 'Spielerkauf%' OR tx.reason LIKE 'Spielerverkauf%')
+             ORDER BY tx.created_at"
+        );
+        $q->execute([sprintf('%d-01-01 00:00:00', $year), sprintf('%d-01-01 00:00:00', $year + 1)]);
+        foreach ($q->fetchAll(PDO::FETCH_ASSOC) as $r) {
+            $m = $r['manager_id'];
+            if (!isset($out[$m])) continue;
+            $amount = (float) $r['amount'];
+            if (strncmp($r['reason'], 'Spielerkauf', 11) === 0) {
+                $price = -$amount;
+                $out[$m]['purchases']++;
+                $out[$m]['spent'] += $price;
+                if ($out[$m]['top_buy'] === null || $price > $out[$m]['top_buy']['price']) {
+                    $pos = strpos($r['reason'], ': ');
+                    $out[$m]['top_buy'] = [
+                        'displayname' => $pos === false ? null : substr($r['reason'], $pos + 2),
+                        'price'       => $price,
+                    ];
+                }
+            } else {
+                $out[$m]['sales']++;
+                $out[$m]['earned'] += $amount;
+            }
+        }
+        return $this->wrappedTransfersCache = $out;
     }
 
     /**

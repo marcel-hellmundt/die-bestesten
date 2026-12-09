@@ -32,6 +32,8 @@ export interface WrappedStat {
   matchday?: { number: number; season_id: string; season: string };
   /** nur bei Slides ohne Vergleich (Best-of): die punktbesten Spieler, bester zuerst */
   players?: WrappedPlayer[];
+  /** nur purchases: Verkäufe, Summen in Euro und der teuerste Kauf */
+  market?: { sales: number; spent: number; earned: number; top_buy: { displayname: string | null; price: number } | null };
 }
 
 /** ein Spieler im persönlichen Best-of (GET /wrapped → top_players) */

@@ -31,7 +31,8 @@ export interface StatSlideConfig {
   textOne?: string;
   /**
    * kleine Zeile unter dem Satz — {matchday} = Nummer, {season} = "2025/26" (bester/schlechtester Spieltag),
-   * {matchdays} = so oft war der beste Spieler aufgestellt; fehlen die Daten, entfällt die Zeile
+   * {matchdays} = so oft war der beste Spieler aufgestellt, {top_buy}/{top_buy_price}/{sales}/{spent}/{earned} =
+   * teuerster Kauf, Verkäufe und Summen (Käufe); fehlt ein Wert, entfällt die Zeile
    */
   detail?: string;
   /** Mehr ist besser? (bei Karten z.B. nicht) — steuert den Vergleichssatz */
@@ -158,6 +159,16 @@ export const STAT_SLIDES: StatSlideConfig[] = [
     detail: 'an {matchdays} Spieltagen aufgestellt',
     background: 'linear-gradient(160deg, #922b5e 0%, #2a0b1b 100%)',
   },
+  {
+    // gekaufte Spieler (Gebot, Sofortkauf, Direktangebot — ohne Zulosung und Tausch), dazu der teuerste Kauf
+    // — Titel vorläufig
+    key: 'purchases',
+    label: 'Käufe',
+    titles: ['Transferkönig', 'Fleißiger Händler', 'Wählerisch', 'Treue Seele'],
+    text: 'Du hast {year} {value} Spieler gekauft',
+    detail: 'Teuerster Kauf: {top_buy} für {top_buy_price}',
+    background: 'linear-gradient(160deg, #117a8b 0%, #04242a 100%)',
+  },
 ];
 
 /** Eine Slide, fertig für die Anzeige */
@@ -177,6 +188,26 @@ export type WrappedSlide =
 
 const fmt = (n: number, decimals = 1) =>
   new Intl.NumberFormat('de-DE', { maximumFractionDigits: decimals }).format(n);
+
+/** Euro, z.B. "15,3 Mio. €" bzw. "800.000 €" */
+const money = (n: number) => n >= 1_000_000 ? `${fmt(n / 1_000_000)} Mio. €` : `${fmt(n, 0)} €`;
+
+/** Platzhalter der Detail-Zeile ({matchday}, {top_buy} …) — welche es gibt, hängt an den Daten der Slide */
+function detailValues(stat: WrappedStat): Record<string, string> {
+  const v: Record<string, string> = {};
+  const md = stat.matchday;
+  if (md) { v['matchday'] = String(md.number); v['season'] = md.season; }
+  const top = stat.players?.[0];
+  if (top) v['matchdays'] = String(top.matchdays);
+  const m = stat.market;
+  if (m) {
+    v['sales'] = fmt(m.sales, 0);
+    v['spent'] = money(m.spent);
+    v['earned'] = money(m.earned);
+    if (m.top_buy?.displayname) { v['top_buy'] = m.top_buy.displayname; v['top_buy_price'] = money(m.top_buy.price); }
+  }
+  return v;
+}
 
 /** Vergleich mit dem Durchschnitt der Liga, z.B. "Das sind 8,5 mehr als beim durchschnittlichen Manager." */
 export function comparisonText(s: WrappedStat, higherIsBetter = true): string {
@@ -214,12 +245,10 @@ export function buildSlides(w: Wrapped): WrappedSlide[] {
     if (text.includes('{player}') && !top) continue;
     const [before, after = ''] = text.replaceAll('{year}', String(w.year))
       .replaceAll('{player}', top?.displayname ?? '').split('{value}');
-    const md = stat.matchday;
-    let detail = cfg.detail ?? '';
-    if (/\{(matchday|season)\}/.test(detail)) {
-      detail = md ? detail.replaceAll('{matchday}', String(md.number)).replaceAll('{season}', md.season) : '';
-    }
-    if (detail.includes('{matchdays}')) detail = top ? detail.replaceAll('{matchdays}', String(top.matchdays)) : '';
+    const values = detailValues(stat);
+    let missing = false;
+    let detail = (cfg.detail ?? '').replace(/\{(\w+)\}/g, (_, k: string) => values[k] ?? ((missing = true), ''));
+    if (missing) detail = '';
     const player = top ? {
       name: top.displayname,
       photo: top.photo_season_id ? `https://img.die-bestesten.de/player/${top.photo_season_id}/${top.player_id}.png` : null,
