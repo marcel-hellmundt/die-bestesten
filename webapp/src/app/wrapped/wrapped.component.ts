@@ -1,13 +1,24 @@
-import { Component, DestroyRef, HostListener, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, HostListener, computed, effect, inject, signal } from '@angular/core';
 import { Location } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ApiService } from '../core/api.service';
 import { AuthService } from '../auth/auth.service';
+import { ThemeService } from '../core/theme.service';
 import { Wrapped, WrappedService } from '../core/wrapped.service';
 import { WrappedSlide, buildSlides } from './wrapped-slides';
 import { renderShareCard } from './share-card';
 import { environment } from '../../environments/environment';
+
+/**
+ * Farbe der Browser-Leiste (meta theme-color) je Slide = Farbe der Karte ganz oben, damit die Story auf dem Handy
+ * bis in die Leiste reicht. Stat-Slides: erste Farbe ihres Verlaufs; sonst der Grund der Karte (SCSS: $night mit
+ * Tannen-Schein bzw. Outro rot mit Gold-Schein), oben gemittelt.
+ */
+const BAR_DEFAULT = '#123a33';
+const BAR_OUTRO = '#a5452a';
+/** Desktop: Grund um die Karte (.wr) */
+const BAR_DESKTOP = '#03070f';
 
 /** Ab so vielen Pixeln waagerecht gilt eine Bewegung als Wischen statt Tippen */
 const SWIPE_PX = 50;
@@ -104,9 +115,25 @@ export class WrappedComponent {
     this.previewManagerId.set(managerId);
     this.load(managerId);
 
+    // Browser-Leiste in der Farbe der Slide (Handy: Karte füllt den Bildschirm; Desktop: dunkler Grund)
+    const theme = inject(ThemeService);
+    const phone = window.matchMedia('(max-width: 768px)');
+    const isPhone = signal(phone.matches);
+    const onPhone = (e: MediaQueryListEvent) => isPhone.set(e.matches);
+    phone.addEventListener('change', onPhone);
+    effect(() => {
+      const s = this.current();
+      const top = !isPhone() ? BAR_DESKTOP
+        : s?.kind === 'stat' || s?.kind === 'xi' ? s.background.match(/#[0-9a-f]{6}/i)?.[0] ?? BAR_DEFAULT
+        : s?.kind === 'outro' ? BAR_OUTRO : BAR_DEFAULT;
+      theme.barColor.set(top);
+    });
+
     // Seite im Hintergrund nicht scrollen lassen, solange die Story offen ist
     document.body.style.overflow = 'hidden';
     inject(DestroyRef).onDestroy(() => {
+      theme.barColor.set(null);
+      phone.removeEventListener('change', onPhone);
       document.body.style.overflow = '';
       const url = this.shareUrl();
       if (url) URL.revokeObjectURL(url);

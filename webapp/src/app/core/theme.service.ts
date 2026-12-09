@@ -19,6 +19,8 @@ const THEME_COLOR: Record<Theme, string> = { light: '#ffffff', dark: '#181b21' }
 @Injectable({ providedIn: 'root' })
 export class ThemeService {
   readonly preference = signal<ThemePreference>(readStored());
+  /** Farbe der Browser-Leiste vorübergehend überschreiben (z.B. Wrapped: Farbe der Slide oben) — null = je Theme */
+  readonly barColor = signal<string | null>(null);
 
   private readonly media = window.matchMedia('(prefers-color-scheme: dark)');
   /** Aktuelle Einstellung des Geräts */
@@ -37,7 +39,7 @@ export class ThemeService {
     effect(() => {
       const theme = this.theme();
       document.documentElement.dataset['theme'] = theme;
-      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', THEME_COLOR[theme]);
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', this.barColor() ?? THEME_COLOR[theme]);
     });
   }
 
