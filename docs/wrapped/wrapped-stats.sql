@@ -8,8 +8,8 @@
 --
 -- So ausführen:
 --   1. In der LIGA-DB der Hauptliga ausführen (USE <liga_db>).
---   2. `global_db` überall durch den Namen der globalen DB ersetzen (Suchen & Ersetzen).
---   3. Erst den Block "Vorbereitung" ausführen (legt zwei temporäre Tabellen für diese Sitzung an),
+--      Die globale DB ist überall schon eingesetzt (usr_ud16_151_1).
+--   2. Erst den Block "Vorbereitung" ausführen (legt zwei temporäre Tabellen für diese Sitzung an),
 --      dann beliebige Abfragen darunter — in derselben Verbindung.
 --
 -- Jede Abfrage liefert je Manager: wert, liga_schnitt (Durchschnitt aller Manager der Vergleichsgruppe) und
@@ -24,15 +24,15 @@ SET @von = '2026-01-01 00:00:00', @bis = '2027-01-01 00:00:00';
 
 -- Division der Liga (Fallback wie in der API: 1. Bundesliga)
 SET @division = COALESCE(
-  (SELECT division_id FROM global_db.league WHERE db_name = DATABASE()),
-  (SELECT id FROM global_db.division WHERE level = 1 AND LOWER(country_id) = 'de' LIMIT 1)
+  (SELECT division_id FROM usr_ud16_151_1.league WHERE db_name = DATABASE()),
+  (SELECT id FROM usr_ud16_151_1.division WHERE level = 1 AND LOWER(country_id) = 'de' LIMIT 1)
 );
 
 -- abgeschlossene Spieltage des Jahres
 DROP TEMPORARY TABLE IF EXISTS wr_md;
 CREATE TEMPORARY TABLE wr_md AS
 SELECT id, season_id, number, kickoff_date
-FROM global_db.matchday
+FROM usr_ud16_151_1.matchday
 WHERE division_id = @division AND completed = 1 AND kickoff_date >= @von AND kickoff_date < @bis;
 
 -- Vergleichsgruppe
@@ -42,7 +42,7 @@ SELECT t.manager_id, m.manager_name
 FROM team_rating tr
 JOIN team t ON t.id = tr.team_id
 JOIN wr_md md ON md.id = tr.matchday_id
-JOIN global_db.manager m ON m.id = t.manager_id
+JOIN usr_ud16_151_1.manager m ON m.id = t.manager_id
 WHERE tr.invalid = 0
 GROUP BY t.manager_id, m.manager_name;
 
@@ -120,11 +120,48 @@ LEFT JOIN (
   FROM team_lineup tl
   JOIN team t ON t.id = tl.team_id
   JOIN wr_md md ON md.id = tl.matchday_id
-  JOIN global_db.player_rating pr ON pr.player_id = tl.player_id AND pr.matchday_id = tl.matchday_id
+  JOIN usr_ud16_151_1.player_rating pr ON pr.player_id = tl.player_id AND pr.matchday_id = tl.matchday_id
   WHERE tl.nominated = 0
   GROUP BY t.manager_id
 ) x ON x.manager_id = g.manager_id
 ORDER BY bankpunkte DESC;
+
+
+-- ── 4b. Banktore: Tore von Kaderspielern, die an dem Spieltag nicht aufgestellt waren ───────────────────
+-- (in der API: bench_goals) — dazu je Manager der Spieler mit den meisten Banktoren
+
+SELECT g.manager_name, COALESCE(x.banktore, 0) AS banktore,
+       ROUND(AVG(COALESCE(x.banktore, 0)) OVER (), 1) AS schnitt,
+       MIN(COALESCE(x.banktore, 0)) OVER () AS min_wert,
+       MAX(COALESCE(x.banktore, 0)) OVER () AS max_wert,
+       RANK() OVER (ORDER BY COALESCE(x.banktore, 0) DESC) AS platz,
+       top.displayname AS meiste_banktore, top.tore AS dessen_banktore
+FROM wr_mgr g
+LEFT JOIN (
+  SELECT t.manager_id, SUM(pr.goals) AS banktore
+  FROM team_lineup tl
+  JOIN team t ON t.id = tl.team_id
+  JOIN wr_md md ON md.id = tl.matchday_id
+  JOIN usr_ud16_151_1.player_rating pr ON pr.player_id = tl.player_id AND pr.matchday_id = tl.matchday_id
+  WHERE tl.nominated = 0 AND pr.goals > 0
+  GROUP BY t.manager_id
+) x ON x.manager_id = g.manager_id
+LEFT JOIN (
+  SELECT manager_id, displayname, tore
+  FROM (
+    SELECT t.manager_id, p.displayname, SUM(pr.goals) AS tore,
+           ROW_NUMBER() OVER (PARTITION BY t.manager_id ORDER BY SUM(pr.goals) DESC) AS r
+    FROM team_lineup tl
+    JOIN team t ON t.id = tl.team_id
+    JOIN usr_ud16_151_1.matchday md ON md.id = tl.matchday_id
+    JOIN usr_ud16_151_1.player_rating pr ON pr.player_id = tl.player_id AND pr.matchday_id = tl.matchday_id
+    JOIN usr_ud16_151_1.player p ON p.id = tl.player_id
+    WHERE tl.nominated = 0 AND pr.goals > 0
+      AND md.division_id = @division AND md.completed = 1 AND md.kickoff_date >= @von AND md.kickoff_date < @bis
+    GROUP BY t.manager_id, p.id, p.displayname
+  ) s WHERE r = 1
+) top ON top.manager_id = g.manager_id
+ORDER BY banktore DESC;
 
 
 -- ── 5. Dein punktbester Spieler (nur Punkte, die er aufgestellt für dich geholt hat) — Top 3 je Manager ──
@@ -137,8 +174,8 @@ FROM (
   JOIN team t ON t.id = tl.team_id
   JOIN wr_mgr g ON g.manager_id = t.manager_id
   JOIN wr_md md ON md.id = tl.matchday_id
-  JOIN global_db.player_rating pr ON pr.player_id = tl.player_id AND pr.matchday_id = tl.matchday_id
-  JOIN global_db.player p ON p.id = tl.player_id
+  JOIN usr_ud16_151_1.player_rating pr ON pr.player_id = tl.player_id AND pr.matchday_id = tl.matchday_id
+  JOIN usr_ud16_151_1.player p ON p.id = tl.player_id
   WHERE tl.nominated = 1
   GROUP BY g.manager_id, g.manager_name, p.id, p.displayname
 ) x
@@ -156,7 +193,7 @@ FROM (
   JOIN team t ON t.id = tl.team_id
   JOIN wr_mgr g ON g.manager_id = t.manager_id
   JOIN wr_md md ON md.id = tl.matchday_id
-  JOIN global_db.player p ON p.id = tl.player_id
+  JOIN usr_ud16_151_1.player p ON p.id = tl.player_id
   WHERE tl.nominated = 1
   GROUP BY g.manager_id, g.manager_name, p.id, p.displayname
 ) x
@@ -243,9 +280,9 @@ LEFT JOIN (
          SUM(mc.contribution_type = 'participation') AS einsatz,
          SUM(mc.contribution_type = 'note') AS note,
          SUM(mc.contribution_type = 'stats') AS statistik
-  FROM global_db.maintainer_contribution mc
-  JOIN global_db.player_rating pr ON pr.id = mc.player_rating_id
-  JOIN global_db.matchday m ON m.id = pr.matchday_id
+  FROM usr_ud16_151_1.maintainer_contribution mc
+  JOIN usr_ud16_151_1.player_rating pr ON pr.id = mc.player_rating_id
+  JOIN usr_ud16_151_1.matchday m ON m.id = pr.matchday_id
   WHERE m.kickoff_date >= @von AND m.kickoff_date < @bis
   GROUP BY mc.manager_id
 ) x ON x.manager_id = g.manager_id
@@ -261,13 +298,13 @@ SELECT g.manager_name,
 FROM wr_mgr g
 LEFT JOIN (
   SELECT manager_id, COUNT(*) AS packs
-  FROM global_db.sticker_pack
+  FROM usr_ud16_151_1.sticker_pack
   WHERE opened_at >= @von AND opened_at < @bis
   GROUP BY manager_id
 ) x ON x.manager_id = g.manager_id
 LEFT JOIN (
   SELECT manager_id, COUNT(*) AS karten, SUM(holo IS NOT NULL) AS holos, COUNT(DISTINCT sticker_id) AS verschiedene
-  FROM global_db.sticker_pull
+  FROM usr_ud16_151_1.sticker_pull
   WHERE created_at >= @von AND created_at < @bis
   GROUP BY manager_id
 ) y ON y.manager_id = g.manager_id
@@ -283,7 +320,7 @@ SELECT g.manager_name,
 FROM wr_mgr g
 LEFT JOIN (
   SELECT manager_id, COUNT(*) AS drehs, SUM(stake) AS einsatz, SUM(payout) AS gewinn, MAX(payout) AS groesster
-  FROM global_db.slot_spin
+  FROM usr_ud16_151_1.slot_spin
   WHERE created_at >= @von AND created_at < @bis
   GROUP BY manager_id
 ) x ON x.manager_id = g.manager_id
@@ -304,7 +341,7 @@ LEFT JOIN (
          COUNT(DISTINCT DATE(started_at)) AS tage,
          ROUND(100 * SUM(CASE WHEN device_type IN ('mobile', 'tablet') THEN TIMESTAMPDIFF(SECOND, started_at, ended_at) ELSE 0 END)
                / NULLIF(SUM(TIMESTAMPDIFF(SECOND, started_at, ended_at)), 0)) AS mobil_pct
-  FROM global_db.manager_session
+  FROM usr_ud16_151_1.manager_session
   WHERE started_at >= @von AND started_at < @bis
   GROUP BY manager_id
 ) x ON x.manager_id = g.manager_id
@@ -313,7 +350,7 @@ LEFT JOIN (
   FROM (
     SELECT manager_id, HOUR(started_at) AS stunde,
            ROW_NUMBER() OVER (PARTITION BY manager_id ORDER BY SUM(TIMESTAMPDIFF(SECOND, started_at, ended_at)) DESC) AS r
-    FROM global_db.manager_session
+    FROM usr_ud16_151_1.manager_session
     WHERE started_at >= @von AND started_at < @bis
     GROUP BY manager_id, HOUR(started_at)
   ) s WHERE r = 1
@@ -328,8 +365,8 @@ SELECT g.manager_name, COALESCE(x.anzahl, 0) AS achievements, x.namen,
 FROM wr_mgr g
 LEFT JOIN (
   SELECT ma.manager_id, COUNT(*) AS anzahl, GROUP_CONCAT(a.name ORDER BY ma.earned_at SEPARATOR ', ') AS namen
-  FROM global_db.manager_achievement ma
-  JOIN global_db.achievement a ON a.id = ma.achievement_id
+  FROM usr_ud16_151_1.manager_achievement ma
+  JOIN usr_ud16_151_1.achievement a ON a.id = ma.achievement_id
   WHERE ma.earned_at >= @von AND ma.earned_at < @bis
   GROUP BY ma.manager_id
 ) x ON x.manager_id = g.manager_id

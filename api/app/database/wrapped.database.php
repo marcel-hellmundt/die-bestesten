@@ -179,7 +179,43 @@ trait WrappedTrait
             'sds'              => $pick('sds'),
             'red_cards'        => $pick('red_cards'),
             'yellow_red_cards' => $pick('yellow_red_cards'),
+            'bench_goals'      => $this->wrappedBenchGoals(array_keys($totals)),
         ];
+    }
+
+    /**
+     * Banktore: Tore von Kaderspielern, die an dem Spieltag nicht aufgestellt waren (team_lineup nominated = 0), je
+     * Manager über alle Spieltage des Jahres — [manager_id => Tore], 0 für Manager ohne. Tore aus player_rating (global),
+     * Kader aus team_lineup (Liga-DB), deshalb in zwei Abfragen.
+     */
+    private function wrappedBenchGoals(array $managerIds): array
+    {
+        $result = array_fill_keys($managerIds, 0.0);
+        $league = $this->wrappedLeague();
+        $ids = $league ? $this->wrappedMatchdayIds() : [];
+        if (!$ids || !$managerIds) return $result;
+        $ph = implode(',', array_fill(0, count($ids), '?'));
+
+        $q = $this->con->prepare(
+            "SELECT player_id, matchday_id, goals FROM player_rating WHERE matchday_id IN ($ph) AND goals > 0"
+        );
+        $q->execute($ids);
+        $goals = [];
+        foreach ($q->fetchAll(PDO::FETCH_ASSOC) as $r) $goals[$r['matchday_id'] . '|' . $r['player_id']] = (int) $r['goals'];
+        if (!$goals) return $result;
+
+        $q = $this->wrappedCon($league)->prepare(
+            "SELECT t.manager_id, tl.player_id, tl.matchday_id
+             FROM team_lineup tl
+             JOIN team t ON t.id = tl.team_id
+             WHERE tl.nominated = 0 AND tl.matchday_id IN ($ph)"
+        );
+        $q->execute($ids);
+        foreach ($q->fetchAll(PDO::FETCH_ASSOC) as $r) {
+            $g = $goals[$r['matchday_id'] . '|' . $r['player_id']] ?? 0;
+            if ($g && array_key_exists($r['manager_id'], $result)) $result[$r['manager_id']] += $g;
+        }
+        return $result;
     }
 
     /**

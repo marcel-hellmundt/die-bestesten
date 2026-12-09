@@ -37,6 +37,14 @@ export const STAT_SLIDES: StatSlideConfig[] = [
     text: 'Du konntest dich {year} über {value} Tore freuen',
     background: 'linear-gradient(160deg, #1e8449 0%, #0b2e1a 100%)',
   },
+  {
+    // Tore von Kaderspielern, die an dem Spieltag nicht aufgestellt waren — vorläufige Titel
+    key: 'bench_goals',
+    titles: ['Tore für die Tribüne', 'Pech gehabt', 'Gutes Händchen', 'Goldenes Händchen'],
+    text: '{value} Tore schossen deine Spieler {year}, während sie bei dir auf der Bank saßen',
+    higherIsBetter: false,
+    background: 'linear-gradient(160deg, #7a4a24 0%, #2a170b 100%)',
+  },
 ];
 
 /** Eine Slide, fertig für die Anzeige */
