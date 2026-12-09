@@ -15,6 +15,7 @@ import { SessionDevicesComponent } from './session/session-devices.component';
 import { LukatenOverviewComponent } from './lukaten/lukaten-overview.component';
 import { MatchdaySummaryPreviewComponent } from './matchday-summary/matchday-summary-preview.component';
 import { UiTestsComponent } from './ui-tests/ui-tests.component';
+import { WrappedOverviewComponent } from './ui-tests/wrapped-overview.component';
 import { PriceTriangleComponent } from './price-triangle/price-triangle.component';
 import { PackGalleryModule } from '../stickers/packs/pack-gallery.module';
 
@@ -50,6 +51,7 @@ const routes: Routes = [
     LukatenOverviewComponent,
     MatchdaySummaryPreviewComponent,
     UiTestsComponent,
+    WrappedOverviewComponent,
     PriceTriangleComponent,
   ],
   imports: [

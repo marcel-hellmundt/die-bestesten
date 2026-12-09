@@ -2,6 +2,7 @@ import { Component, HostListener, computed, inject, signal } from '@angular/core
 import { Router } from '@angular/router';
 import { StickerSale, StickerStatusService } from '../../core/sticker-status.service';
 import { MatchdaySummaryService } from '../../core/matchday-summary.service';
+import { WrappedService } from '../../core/wrapped.service';
 
 const DISMISSED_KEY = 'sale_banner_dismissed';
 
@@ -31,6 +32,7 @@ export function resetSaleBannerDismissed(): void {
 export class SaleBannerComponent {
   private stickers = inject(StickerStatusService);
   private summary = inject(MatchdaySummaryService);
+  private wrapped = inject(WrappedService);
   private router = inject(Router);
 
   private dismissed = signal(isSaleBannerDismissed());
@@ -52,7 +54,8 @@ export class SaleBannerComponent {
     && !this.stickers.salePreview() // Shop-Vorschau der Admins löst das echte Banner nicht aus
     && this.stickers.tabVisible()
     && !this.stickers.announcing()
-    && !this.summary.blocking()));
+    && !this.summary.blocking()
+    && !this.wrapped.bannerDue())); // das Wrapped-Banner kommt zuerst
 
   @HostListener('document:keydown.escape')
   onEscape(): void { if (this.visible()) this.dismiss(); }

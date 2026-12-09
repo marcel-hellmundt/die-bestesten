@@ -1,0 +1,177 @@
+<div class="wr">
+  <div class="wr__card" [style.background]="statSlide()?.background ?? null"
+       [class.wr__card--outro]="current()?.kind === 'outro'"
+       (pointerdown)="onPointerDown($event)" (pointerup)="onPointerUp($event)" (pointercancel)="onPointerCancel()">
+
+    <header class="wr__top">
+      @if (slides().length > 1) {
+        <div class="wr__progress" aria-hidden="true">
+          @for (s of slides(); track $index) {
+            <span class="wr__bar" [class.wr__bar--done]="$index < index()" [class.wr__bar--active]="$index === index()"></span>
+          }
+        </div>
+      }
+      <div class="wr__top-row">
+        <span class="wr__brand">Die Bestesten Wrapped</span>
+        @if (preview()) {
+          <span class="wr__tag">Vorschau{{ data()?.manager?.manager_name ? ' · ' + data()!.manager.manager_name : '' }}</span>
+        }
+        <button type="button" class="wr__close" (click)="close()" aria-label="Schließen">✕</button>
+      </div>
+    </header>
+
+    @if (loading()) {
+      <div class="wr__slide wr__slide--center">
+        <p class="wr__text wr-in">Dein Jahr wird ausgepackt …</p>
+      </div>
+    } @else if (error(); as err) {
+      <div class="wr__slide wr__slide--center">
+        <span class="wr__emoji wr-in" aria-hidden="true">🎁</span>
+        @switch (err) {
+          @case ('unavailable') {
+            <h1 appFitWords class="wr__title wr-in">Noch eingepackt</h1>
+            <p class="wr__text wr-in">
+              Dein Wrapped gibt es vom {{ formatDate(svc.status()?.starts_at) || '14. Dezember' }}
+              bis zum {{ lastDay(svc.status()?.ends_at) || '4. Januar' }}.
+            </p>
+          }
+          @case ('empty') {
+            <h1 appFitWords class="wr__title wr-in">Nichts zum Auspacken</h1>
+            <p class="wr__text wr-in">Das Wrapped gibt es nur für die Liga „Die Bestesten“ – dort hast du dieses Jahr keine gewerteten Spieltage.</p>
+          }
+          @default {
+            <h1 appFitWords class="wr__title wr-in">Da klemmt was</h1>
+            <p class="wr__text wr-in">Dein Wrapped konnte nicht geladen werden. Versuch es gleich noch einmal.</p>
+          }
+        }
+        <button type="button" class="wr__btn wr-in" (click)="close()">Zurück</button>
+      </div>
+    } @else if (data(); as d) {
+      @for (s of [current()]; track index()) {
+        @switch (s?.kind) {
+          @case ('intro') {
+            <div class="wr__slide wr__slide--center">
+              <span class="wr__kicker wr-in">{{ d.league.name }}</span>
+              <h1 class="wr__hero wr-in">
+                <span class="wr__hero-small">Dein</span>
+                <span class="wr__year">{{ d.year }}</span>
+              </h1>
+              <p class="wr__text wr-in">
+                {{ d.manager.manager_name }}, {{ d.matchdays }} Spieltage – und ziemlich viele Geschichten.
+              </p>
+              <!-- das neuere Team (Teams nach Anlage sortiert): Logo groß, Name darunter -->
+              @if (d.teams[d.teams.length - 1]; as t) {
+                <div class="wr__team wr-in">
+                  <img [src]="teamLogoUrl(t)" alt="" (error)="hide($event)" />
+                  <span>{{ t.team_name }}</span>
+                </div>
+              }
+              <p class="wr__hint wr-in">Tippen oder wischen zum Weiterblättern</p>
+            </div>
+          }
+          @case ('stat') {
+            @if (statSlide(); as st) {
+              <div class="wr__slide">
+                <h1 appFitWords class="wr__title wr__title--big wr-in">{{ st.title }}</h1>
+                @if (st.player) {
+                  <div class="wr__player wr-in">
+                    @if (st.player.photo) {
+                      <img [src]="st.player.photo" [alt]="st.player.name" (error)="$any($event.target).hidden = true" />
+                    }
+                  </div>
+                }
+                <p class="wr__text wr__text--lead wr-in">
+                  {{ st.before }}<b class="wr__value" [appCountUp]="st.stat.value" [decimals]="st.decimals" [delay]="450"></b>{{ st.after }}
+                </p>
+                @if (st.detail) {
+                  <p class="wr__kicker wr__detail wr-in">{{ st.detail }}</p>
+                }
+                @if (st.comparison) {
+                  <p class="wr__compare wr-in">{{ st.comparison }}</p>
+                }
+                @if (st.stat.count > 1) {
+                  <div class="wr__scale wr-in" aria-hidden="true">
+                    <div class="wr__track">
+                      <span class="wr__mark wr__mark--avg" [style.left.%]="scalePos(st.stat.average, st.stat.min, st.stat.max)">
+                        <span class="wr__mark-label">Ø {{ st.stat.average | number:'1.0-1' }}</span>
+                      </span>
+                      <span class="wr__mark wr__mark--you" [style.left.%]="scalePos(st.stat.value, st.stat.min, st.stat.max)">
+                        <span class="wr__mark-label">Du</span>
+                      </span>
+                    </div>
+                    <div class="wr__scale-ends">
+                      <span>{{ st.stat.min | number:'1.0-1' }}</span>
+                      <span>Platz {{ st.stat.rank }} von {{ st.stat.count }}</span>
+                      <span>{{ st.stat.max | number:'1.0-1' }}</span>
+                    </div>
+                  </div>
+                }
+                @if (st.runnersUp) {
+                  <p class="wr__runners wr-in">Dahinter: {{ st.runnersUp }}</p>
+                }
+              </div>
+              <!-- Platz 1: Konfetti, sobald die Zahl fertig hochgezählt hat -->
+              @if (st.celebrate) {
+                <div class="wr__confetti" aria-hidden="true">
+                  @for (c of confetti; track $index) {
+                    <span class="wr__confetti-piece"
+                          [style.left.%]="c.left" [style.width.px]="c.w" [style.height.px]="c.h" [style.background]="c.color"
+                          [style.--dx]="c.dx + 'px'" [style.--rot]="c.rot + 'deg'"
+                          [style.animation-delay.s]="c.delay" [style.animation-duration.s]="c.duration"></span>
+                  }
+                </div>
+              }
+            }
+          }
+          @case ('share') {
+            <div class="wr__slide wr__slide--center">
+              <h1 appFitWords class="wr__title wr-in">Dein Jahr in einem Bild</h1>
+              <div class="wr__share wr-in">
+                @if (shareUrl(); as url) {
+                  <img [src]="url" alt="Deine Wrapped-Karte" />
+                } @else {
+                  <p class="wr__hint">{{ shareFailed() ? 'Die Karte ließ sich nicht malen.' : 'Deine Karte wird gemalt …' }}</p>
+                }
+              </div>
+              <div class="wr__actions wr-in">
+                @if (canShareFiles) {
+                  <button type="button" class="wr__btn" [disabled]="!shareFile()" (click)="shareCard()">Teilen</button>
+                }
+                <button type="button" class="wr__btn" [class.wr__btn--ghost]="canShareFiles" [disabled]="!shareFile()"
+                        (click)="saveCard()">Bild speichern</button>
+              </div>
+              <p class="wr__hint wr-in">Zum Beispiel in die WhatsApp-Gruppe</p>
+            </div>
+          }
+          @case ('outro') {
+            <div class="wr__slide wr__slide--center">
+              <h1 appFitWords class="wr__title wr__title--big wr-in">Frohe Weihnachten!</h1>
+              @if (!photoFailed()) {
+                <!-- eingeklebt: weißer Rahmen, leicht schräg, Klebestreifen an den Ecken -->
+                <figure class="wr__photo wr-in">
+                  <img [src]="'img/wrapped/' + d.year + '/gruppenfoto.jpg'" [alt]="'Gruppenfoto ' + d.year"
+                       draggable="false" (error)="photoFailed.set(true)">
+                  <span class="wr__tape wr__tape--tl" aria-hidden="true"></span>
+                  <span class="wr__tape wr__tape--tr" aria-hidden="true"></span>
+                  <span class="wr__tape wr__tape--bl" aria-hidden="true"></span>
+                  <span class="wr__tape wr__tape--br" aria-hidden="true"></span>
+                </figure>
+              } @else {
+                <span class="wr__emoji wr-in" aria-hidden="true">🎄</span>
+              }
+              <p class="wr__text wr__text--outro wr-in">Danke für ein Jahr voller Managerspaß – und einen guten Rutsch in die Rückrunde!</p>
+              <div class="wr__actions wr-in">
+                <button type="button" class="wr__btn" (click)="restart()">Nochmal ansehen</button>
+                <button type="button" class="wr__btn wr__btn--ghost" (click)="close()">Schließen</button>
+              </div>
+            </div>
+          }
+        }
+      }
+
+      <!-- Desktop: Pfeile neben der Karte -->
+      <button type="button" class="wr__arrow wr__arrow--prev" [disabled]="isFirst()" (click)="prev()" aria-label="Zurück">‹</button>
+      <button type="button" class="wr__arrow wr__arrow--next" [disabled]="isLast()" (click)="next()" aria-label="Weiter">›</button>
+    }
+  </div>
+</div>

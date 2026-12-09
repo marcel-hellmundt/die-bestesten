@@ -38,3 +38,13 @@
     small { display: block; margin-top: 2px; font-size: $font-xs; color: $color-text-muted; }
   }
 }
+
+// Wrapped: Gruppen-Übersicht über die volle Breite, darunter Ansehen + Manager-Auswahl
+.wrapped-test {
+  display: flex;
+  flex-direction: column;
+  gap: $space-3;
+  margin-bottom: $space-4;
+}
+
+.wrapped-test__select { min-width: 200px; }

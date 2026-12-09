@@ -60,6 +60,45 @@
       </div>
     </section>
   }
+  @case ('wrapped') {
+    <!-- Wrapped (Jahresrückblick): wer welchen Titel bekommt + ansehen, bevor das Zeitfenster aufgeht -->
+    <section class="wrapped-test">
+      <h2 class="sale-test__title">Wrapped {{ wrapped.status()?.year }} — Gruppen je Slide</h2>
+      <app-wrapped-overview [selectedId]="wrappedManagerId()" (pick)="wrappedManagerId.set($event)" />
+    </section>
+
+    <section class="card sale-test">
+      <p class="sale-test__text">
+        Für alle sichtbar vom {{ wrapped.status()?.starts_at | date:'dd.MM.yyyy, HH:mm' }} Uhr
+        bis {{ wrapped.status()?.ends_at | date:'dd.MM.yyyy, HH:mm' }} Uhr.
+        @if (wrapped.available()) { <b>Läuft gerade.</b> }
+        Nur für die Liga „die-bestesten“, verglichen wird mit deren Managern.
+      </p>
+
+      <div class="sale-test__row">
+        <button type="button" class="btn btn-primary" [disabled]="!wrappedManagerId()" (click)="openWrapped()">Wrapped ansehen</button>
+        <select class="wrapped-test__select" aria-label="Manager" (change)="wrappedManagerId.set($any($event.target).value)">
+          @for (m of wrappedManagers() ?? []; track m.manager_id) {
+            <option [value]="m.manager_id" [selected]="m.manager_id === wrappedManagerId()">{{ m.manager_name }}</option>
+          }
+        </select>
+        <span class="sale-test__note">Mit den echten Zahlen des Managers; zählt nicht als angesehen.</span>
+      </div>
+
+      <div class="sale-test__row">
+        <button type="button" class="btn btn-ghost" (click)="wrapped.bannerPreview.set(true)">Banner zeigen</button>
+        <span class="sale-test__note">Erscheint auch, wenn du es schon gesehen hast; Schließen merkt sich hier nichts.</span>
+      </div>
+
+      <div class="sale-test__row">
+        <button type="button" class="btn btn-ghost" [disabled]="!wrapped.bannerSeen()" (click)="wrapped.resetBanner()">Banner wieder scharf schalten</button>
+        <span class="sale-test__note">
+          {{ wrapped.bannerSeen() ? 'Du hast es schon gesehen — zurücksetzen (Konto + dieses Gerät), um den echten Ablauf zu sehen.' : 'Du hast es noch nicht gesehen.' }}
+          @if (wrapped.status() && !wrapped.status()!.ready) { Ohne Migration merkt es sich nur dieses Gerät. }
+        </span>
+      </div>
+    </section>
+  }
   @default {
     <app-matchday-summary-preview />
   }

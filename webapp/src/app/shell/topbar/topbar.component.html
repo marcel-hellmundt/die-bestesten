@@ -375,6 +375,14 @@
               }
             </a>
           }
+          <!-- Wrapped (Jahresrückblick) nur im Zeitfenster — am Desktop steht es oben in der Sidebar -->
+          @if (wrapped.showEntry()) {
+            <a class="dropdown-item tb-hide-desktop" [class.dropdown-item--active]="currentUrl().startsWith('/wrapped')"
+               routerLink="/wrapped" (click)="closeDropdown()">
+              <app-icon name="gift"></app-icon>
+              Dein {{ wrapped.status()?.year }} Wrapped
+            </a>
+          }
           <!-- nur auf dem Handy: die untere Leiste zeigt nur Liga/Team/Markt, am Desktop steht Spielo in der Sidebar -->
           <a class="dropdown-item tb-hide-desktop" [class.dropdown-item--active]="currentUrl().startsWith('/spielo')"
              routerLink="/spielo" (click)="closeDropdown()">

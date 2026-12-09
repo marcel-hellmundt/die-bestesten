@@ -26,6 +26,18 @@
   </ul>
 
   <div class="nav-groups-top">
+    @for (group of wrappedGroup(); track group.label) {
+      <ul class="nav-items nav-wrapped">
+        @for (item of group.items; track item.label) {
+          <li>
+            <a class="nav-item nav-item--wrapped" [routerLink]="item.route" routerLinkActive="nav-item--active">
+              <app-icon [name]="item.icon" class="nav-icon"></app-icon>
+              <span class="nav-label">{{ item.label }}</span>
+            </a>
+          </li>
+        }
+      </ul>
+    }
     @for (group of topGroups(); track group.label) {
       <div class="nav-group">
         @if (group.label) {

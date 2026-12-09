@@ -655,6 +655,19 @@ CREATE TABLE IF NOT EXISTS matchday_summary (
     KEY idx_matchday_summary_matchday (matchday_id)
 ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
+-- Tabelle: wrapped_view (Wrapped = Jahresrückblick in der Weihnachtszeit, siehe WrappedTrait: je Manager und Jahr,
+-- ob das Banner gesehen wurde und wie oft das Wrapped angesehen wurde — Migration: 2026-12-09_wrapped_view.sql)
+CREATE TABLE IF NOT EXISTS wrapped_view (
+    manager_id          CHAR(36) NOT NULL,
+    year                SMALLINT NOT NULL,
+    banner_dismissed_at DATETIME NULL DEFAULT NULL,  -- Banner gesehen (angesehen oder übersprungen), NULL = noch zeigen
+    first_viewed_at     DATETIME NULL DEFAULT NULL,
+    last_viewed_at      DATETIME NULL DEFAULT NULL,
+    view_count          INT      NOT NULL DEFAULT 0,
+    PRIMARY KEY (manager_id, year),
+    FOREIGN KEY (manager_id) REFERENCES manager(id) ON DELETE CASCADE
+) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
 -- Achievements (v2)
 -- Spaltenreihenfolge: id, condition_key, name, description, icon, threshold_bronze, threshold_silver, threshold_gold
 INSERT IGNORE INTO achievement (id, condition_key, name, description, icon, threshold_bronze, threshold_silver, threshold_gold) VALUES
