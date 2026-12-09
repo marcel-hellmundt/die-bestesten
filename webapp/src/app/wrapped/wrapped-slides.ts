@@ -27,7 +27,7 @@ export interface StatSlideConfig {
 export const STAT_SLIDES: StatSlideConfig[] = [
   {
     key: 'points',
-    titles: ['Punktemaschine', 'Grundsolide', 'Luft nach oben', 'Mit angezogener Handbremse'], // 3: Platzhalter
+    titles: ['Punktemaschine', 'Grundsolide', 'Luft nach oben', 'Mit angezogener Handbremse'],
     text: 'Deine Teams haben {year} {value} Punkte geholt',
     background: 'linear-gradient(160deg, #1b2a6b 0%, #0b1a2e 100%)',
   },
