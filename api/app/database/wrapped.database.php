@@ -156,9 +156,6 @@ trait WrappedTrait
         foreach ($this->wrappedExtremeMatchdays($managerId, $league) as $key => $md) {
             if (isset($stats[$key])) $stats[$key]['matchday'] = $md;
         }
-        // wer der beste Spieler war (+ die zwei dahinter)
-        if (isset($stats['top_player'])) $stats['top_player']['players'] = $this->wrappedTopPlayers($managerId);
-
         return [
             'year'           => $cfg['year'],
             'league'         => ['id' => $league['id'], 'name' => $league['name']],
@@ -167,6 +164,8 @@ trait WrappedTrait
             'managers_count' => count($totals),
             'matchdays'      => (int) $totals[$managerId]['matchdays'],
             'stats'          => $stats,
+            // persönliches Best-of, ohne Vergleich: die punktbesten Spieler (aufgestellt, für ihn)
+            'top_players'    => $this->wrappedTopPlayers($managerId),
         ];
     }
 
@@ -179,12 +178,6 @@ trait WrappedTrait
         $pick   = fn(string $field) => array_map(fn($t) => (float) $t[$field], $totals);
         $places = $this->wrappedMatchdayPlaces(array_keys($totals));
         $data   = $this->wrappedPlayerData();
-        // Punkte des besten Spielers je Manager (aufgestellt, für sein Team)
-        $top = [];
-        foreach (array_keys($totals) as $m) {
-            $ps = $data['players'][$m] ?? [];
-            $top[$m] = $ps ? (float) max(array_column($ps, 'points')) : 0.0;
-        }
         return [
             'points'           => $pick('points'),
             // bester / schlechtester gewerteter Spieltag (Punkte)
@@ -204,7 +197,6 @@ trait WrappedTrait
             // Bank = im Kader, an dem Spieltag aber nicht aufgestellt
             'bench_points'     => $data['bench_points'],
             'bench_goals'      => $data['bench_goals'],
-            'top_player'       => $top,
         ];
     }
 

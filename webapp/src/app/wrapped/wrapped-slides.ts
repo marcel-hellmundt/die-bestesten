@@ -14,8 +14,14 @@ export interface StatSlideConfig {
    * Vier Titel, einer je Gruppe (tier aus der API), von den höchsten zu den niedrigsten Werten:
    * [über dem Schnitt, obere Hälfte · über dem Schnitt, untere Hälfte · unter dem Schnitt, obere Hälfte · unter dem
    * Schnitt, untere Hälfte]. Bei Kategorien, wo weniger besser ist (Karten), entsprechend umgekehrt formulieren.
+   * Nur bei Slides mit Vergleich — sonst title.
    */
-  titles: [string, string, string, string];
+  titles?: [string, string, string, string];
+  /**
+   * Fester Titel = persönliches Best-of ohne Vergleich (kein Vergleichssatz, keine Skala, kein Konfetti); die Werte
+   * kommen dann nicht aus stats, sondern aus personalStat()
+   */
+  title?: string;
   /**
    * Satz zum Wert — {value} wird groß und hochzählend eingesetzt, {year} = Jahr, {player} = bester Spieler (nur
    * top_player; fehlt er, entfällt die Slide)
@@ -143,11 +149,11 @@ export const STAT_SLIDES: StatSlideConfig[] = [
     background: 'linear-gradient(160deg, #7a4a24 0%, #2a170b 100%)',
   },
   {
-    // Punkte des besten Spielers (nur aufgestellt, für dich) — verglichen mit den besten Spielern der anderen
-    // Manager; Foto + die zwei dahinter; vorläufige Titel
+    // persönliches Best-of ohne Vergleich: dein punktbester Spieler (nur aufgestellt, für dich), Foto + die zwei
+    // dahinter — Werte aus GET /wrapped → top_players
     key: 'top_player',
     label: 'Bester Spieler',
-    titles: ['Dein Superstar', 'Verlässliche Größe', 'Solider Leistungsträger', 'Teamwork statt Superstar'],
+    title: 'Dein MVP',
     text: '{player} holte {year} {value} Punkte für dich',
     detail: 'an {matchdays} Spieltagen aufgestellt',
     background: 'linear-gradient(160deg, #922b5e 0%, #2a0b1b 100%)',
@@ -184,12 +190,25 @@ export function comparisonText(s: WrappedStat, higherIsBetter = true): string {
   return `Das sind ${fmt(Math.abs(diff))} ${diff > 0 ? 'mehr' : 'weniger'} als beim durchschnittlichen Manager.`;
 }
 
+/**
+ * Werte der Best-of-Slides (fester Titel, kein Vergleich) — als WrappedStat mit count 0, dann entfallen
+ * Vergleichssatz, Skala und Konfetti von selbst. undefined = nichts zu zeigen.
+ */
+function personalStat(w: Wrapped, key: string): WrappedStat | undefined {
+  if (key === 'top_player') {
+    const top = w.top_players?.[0];
+    if (!top) return undefined;
+    return { value: top.points, average: 0, rank: 0, count: 0, min: 0, max: 0, above: 0, tier: 1, players: w.top_players };
+  }
+  return undefined;
+}
+
 export function buildSlides(w: Wrapped): WrappedSlide[] {
   const slides: WrappedSlide[] = [{ kind: 'intro' }];
   for (const cfg of STAT_SLIDES) {
-    const stat = w.stats[cfg.key];
+    const stat = cfg.title ? personalStat(w, cfg.key) : w.stats[cfg.key];
     if (!stat) continue;
-    const title = cfg.titles[(stat.tier ?? 1) - 1] ?? cfg.titles[0];
+    const title = cfg.title ?? cfg.titles?.[(stat.tier ?? 1) - 1] ?? cfg.titles?.[0] ?? '';
     const text = Math.abs(stat.value) === 1 && cfg.textOne ? cfg.textOne : cfg.text;
     const top = stat.players?.[0];
     if (text.includes('{player}') && !top) continue;

@@ -30,8 +30,20 @@ export interface WrappedStat {
   tier: 1 | 2 | 3 | 4;
   /** nur best_matchday / worst_matchday: welcher Spieltag (season = "2025/26") */
   matchday?: { number: number; season_id: string; season: string };
-  /** nur top_player: die punktbesten Spieler (aufgestellt, für dich), bester zuerst */
-  players?: { player_id: string; displayname: string; points: number; matchdays: number; photo_season_id: string | null }[];
+  /** nur bei Slides ohne Vergleich (Best-of): die punktbesten Spieler, bester zuerst */
+  players?: WrappedPlayer[];
+}
+
+/** ein Spieler im persönlichen Best-of (GET /wrapped → top_players) */
+export interface WrappedPlayer {
+  player_id: string;
+  displayname: string;
+  /** Punkte, die er aufgestellt für dich geholt hat */
+  points: number;
+  /** so oft aufgestellt (mit Bewertung) */
+  matchdays: number;
+  /** Saison des Fotos, null ohne */
+  photo_season_id: string | null;
 }
 
 /** GET /wrapped */
@@ -43,6 +55,8 @@ export interface Wrapped {
   managers_count: number;
   matchdays: number;
   stats: Record<string, WrappedStat>;
+  /** persönliches Best-of ohne Vergleich: die drei punktbesten Spieler (fehlt bei älterer API) */
+  top_players?: WrappedPlayer[];
 }
 
 /**

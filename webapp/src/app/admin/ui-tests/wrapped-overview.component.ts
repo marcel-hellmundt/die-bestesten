@@ -30,6 +30,8 @@ interface Marker {
 
 interface CategoryView {
   cfg: StatSlideConfig;
+  /** die vier Titel je Gruppe */
+  titles: [string, string, string, string];
   average: number;
   /** Anfang der Leiste: niedrigster Wert der Liga bzw. 0 */
   from: number;
@@ -86,8 +88,10 @@ export class WrappedOverviewComponent implements OnDestroy {
     const minGap = ((PHOTO + 2) / width) * 100;
     const fromZero = this.scale() === 'zero';
 
-    return STAT_SLIDES.filter(cfg => d.stats[cfg.key]).map(cfg => {
+    // nur Slides mit Vergleich (vier Titel) — Best-of-Slides haben keine Gruppen
+    return STAT_SLIDES.filter(cfg => cfg.titles && d.stats[cfg.key]).map(cfg => {
       const s = d.stats[cfg.key];
+      const titles = cfg.titles!;
       // Anfang … max der Liga; keine Spanne (alle gleich) → alle in die Mitte
       const from = fromZero ? 0 : s.min;
       const span = s.max - from;
@@ -110,12 +114,12 @@ export class WrappedOverviewComponent implements OnDestroy {
       const better = cfg.higherIsBetter ?? true;
       const tiers = better ? ([1, 2, 3, 4] as const) : ([4, 3, 2, 1] as const);
       const groups = tiers.map(tier => ({
-        tier, title: cfg.titles[tier - 1],
+        tier, title: titles[tier - 1],
         members: markers.filter(m => m.tier === tier)
           .sort((a, b) => (better ? b.value - a.value : a.value - b.value) || a.name.localeCompare(b.name)),
       }));
       return {
-        cfg, average: s.average, from, max: s.max, avgX: pos(s.average),
+        cfg, titles, average: s.average, from, max: s.max, avgX: pos(s.average),
         lanes: Math.max(1, lastX.length), markers, groups,
       };
     });

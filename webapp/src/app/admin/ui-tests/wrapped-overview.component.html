@@ -37,8 +37,8 @@
               [class.wo__photo--dim]="selectedId() && m.id !== selectedId()"
               [style.left.%]="m.x"
               [style.bottom.px]="laneBottom(m.lane)"
-              [title]="m.name + ': ' + fmt(m.value) + ' · Platz ' + m.rank + ' · ' + c.cfg.titles[m.tier - 1]"
-              [attr.aria-label]="m.name + ', ' + fmt(m.value) + ', ' + c.cfg.titles[m.tier - 1]"
+              [title]="m.name + ': ' + fmt(m.value) + ' · Platz ' + m.rank + ' · ' + c.titles[m.tier - 1]"
+              [attr.aria-label]="m.name + ', ' + fmt(m.value) + ', ' + c.titles[m.tier - 1]"
               (click)="pick.emit(m.id)"
             >
               @if (failedPhotos().has(m.id)) {
