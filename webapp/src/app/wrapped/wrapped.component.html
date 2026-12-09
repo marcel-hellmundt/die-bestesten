@@ -29,18 +29,18 @@
         <span class="wr__emoji wr-in" aria-hidden="true">🎁</span>
         @switch (err) {
           @case ('unavailable') {
-            <h1 class="wr__title wr-in">Noch eingepackt</h1>
+            <h1 appFitWords class="wr__title wr-in">Noch eingepackt</h1>
             <p class="wr__text wr-in">
               Dein Wrapped gibt es vom {{ formatDate(svc.status()?.starts_at) || '14. Dezember' }}
               bis zum {{ lastDay(svc.status()?.ends_at) || '4. Januar' }}.
             </p>
           }
           @case ('empty') {
-            <h1 class="wr__title wr-in">Nichts zum Auspacken</h1>
+            <h1 appFitWords class="wr__title wr-in">Nichts zum Auspacken</h1>
             <p class="wr__text wr-in">Das Wrapped gibt es nur für die Liga „Die Bestesten“ – dort hast du dieses Jahr keine gewerteten Spieltage.</p>
           }
           @default {
-            <h1 class="wr__title wr-in">Da klemmt was</h1>
+            <h1 appFitWords class="wr__title wr-in">Da klemmt was</h1>
             <p class="wr__text wr-in">Dein Wrapped konnte nicht geladen werden. Versuch es gleich noch einmal.</p>
           }
         }
@@ -76,7 +76,7 @@
           @case ('stat') {
             @if (statSlide(); as st) {
               <div class="wr__slide">
-                <h1 class="wr__title wr__title--big wr-in">{{ st.title }}</h1>
+                <h1 appFitWords class="wr__title wr__title--big wr-in">{{ st.title }}</h1>
                 <p class="wr__text wr__text--lead wr-in">
                   {{ st.before }}<b class="wr__value" [appCountUp]="st.stat.value" [decimals]="st.decimals" [delay]="450"></b>{{ st.after }}
                 </p>
@@ -106,7 +106,7 @@
           @case ('outro') {
             <div class="wr__slide wr__slide--center">
               <span class="wr__emoji wr-in" aria-hidden="true">🎄</span>
-              <h1 class="wr__title wr__title--big wr-in">Frohe Weihnachten!</h1>
+              <h1 appFitWords class="wr__title wr__title--big wr-in">Frohe Weihnachten!</h1>
               <p class="wr__text wr-in">Danke für ein bestestes {{ d.year }} – und einen guten Rutsch in die Rückrunde.</p>
               <div class="wr__actions wr-in">
                 <button type="button" class="wr__btn" (click)="restart()">Nochmal ansehen</button>

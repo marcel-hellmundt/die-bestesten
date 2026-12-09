@@ -33,7 +33,7 @@ export const STAT_SLIDES: StatSlideConfig[] = [
   },
   {
     key: 'goals',
-    titles: ['Torfieber', 'Zug zum Tor', 'Ladehemmung', 'Torflaute'], // Platzhalter — Titel kommen noch
+    titles: ['Torfieber', 'Zug zum Tor', 'Ladehemmung', 'Torflaute'],
     text: 'Du konntest dich {year} über {value} Tore freuen',
     background: 'linear-gradient(160deg, #1e8449 0%, #0b2e1a 100%)',
   },

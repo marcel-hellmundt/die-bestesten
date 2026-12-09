@@ -193,6 +193,8 @@ $red: #c0392b;
 }
 
 .wr__title {
+  // volle Breite, damit appFitWords messen kann, ob ein Wort übersteht (Ausrichtung bleibt über text-align)
+  align-self: stretch;
   margin: 0;
   font-family: $font-display;
   font-size: 32px;
