@@ -20,22 +20,31 @@ export interface StatSlideConfig {
   background: string;
 }
 
+/**
+ * Titel-Stufen nach Platz (nicht nach Durchschnitt — so bekommt jede Stufe etwa gleich viele Manager):
+ * top = Platz 1–3, bottom = die letzten 3 (bei 12 Managern Platz 10–12), dazwischen der Rückfall ohne when.
+ * Gleichstand = gleicher Platz, kann eine Stufe also etwas größer machen. Bei weniger als 7 Managern gewinnt top.
+ */
+const top = (s: WrappedStat) => s.rank <= 3;
+const bottom = (s: WrappedStat) => s.rank > s.count - 3;
+
 export const STAT_SLIDES: StatSlideConfig[] = [
   {
     key: 'points',
     titles: [
-      { when: s => s.rank === 1, title: 'Punktekönig' },
-      { when: s => s.value >= s.average, title: 'Punktesammler' },
-      { title: 'Luft nach oben' },
+      { when: top, title: 'Punktemaschine' },
+      { when: bottom, title: 'Mit angezogener Handbremse' },
+      { title: 'Grundsolide' },
     ],
     text: 'Deine Teams haben {year} {value} Punkte geholt',
     background: 'linear-gradient(160deg, #1b2a6b 0%, #0b1a2e 100%)',
   },
   {
     key: 'goals',
+    // Platzhalter — Titel kommen noch
     titles: [
-      { when: s => s.rank <= 3, title: 'Torfieber' },
-      { when: s => s.value < s.average, title: 'Torflaute' },
+      { when: top, title: 'Torfieber' },
+      { when: bottom, title: 'Torflaute' },
       { title: 'Zug zum Tor' },
     ],
     text: 'Du konntest dich {year} über {value} Tore freuen',
@@ -60,7 +69,8 @@ export function comparisonText(s: WrappedStat, higherIsBetter = true): string {
     return higherIsBetter ? 'Das ist absoluter Spitzenwert.' : 'Davon hatte niemand mehr als du.';
   }
   const diff = s.value - s.average;
-  if (Math.abs(diff) < 0.05) return 'Das ist ziemlich genau der Durchschnitt.';
+  // bis ±0,5 kein "0,1 mehr als …" — das wäre kleinlich
+  if (Math.abs(diff) <= 0.5) return 'Das ist ziemlich genau der Durchschnitt.';
   return `Das sind ${fmt(Math.abs(diff))} ${diff > 0 ? 'mehr' : 'weniger'} als beim durchschnittlichen Manager.`;
 }
 
