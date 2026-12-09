@@ -54,6 +54,13 @@ export const STAT_SLIDES: StatSlideConfig[] = [
     background: 'linear-gradient(160deg, #5d6d7e 0%, #1c2329 100%)',
   },
   {
+    // SdS der aufgestellten Spieler — vorläufige Titel
+    key: 'sds',
+    titles: ['Sternstunden', 'Glanzmomente', 'Wenig Glanz', 'Graue Mäuse'],
+    text: 'Deine Spieler holten {year} {value} SdS',
+    background: 'linear-gradient(160deg, #c27c0e 0%, #2e1c03 100%)',
+  },
+  {
     // Tore von Kaderspielern, die an dem Spieltag nicht aufgestellt waren
     key: 'bench_goals',
     titles: ['Tore für die Tribüne', 'Pech gehabt', 'Richtiger Riecher', 'Trainerfuchs'],
