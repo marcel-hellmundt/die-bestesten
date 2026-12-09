@@ -331,6 +331,39 @@ trait WrappedTrait
         return $q->fetchAll(PDO::FETCH_ASSOC);
     }
 
+    /**
+     * GET /wrapped/overview (Admin, UI-Test) — alle Werte je Kategorie, um die Titel-Gruppen zu prüfen:
+     * {year, managers:[{manager_id, manager_name}], stats:{key:{average, min, max, count, above,
+     * values:[{manager_id, value, rank, tier}] (nach Wert absteigend)}}} — dieselbe Rechnung wie GET /wrapped.
+     */
+    public function getWrappedOverview(): array
+    {
+        $totals = $this->wrappedRatingTotals();
+        $stats  = [];
+        foreach ($this->wrappedCategories($totals) as $key => $values) {
+            $rows = [];
+            $stat = null;
+            foreach (array_keys($values) as $managerId) {
+                $stat   = $this->wrappedStat($values, (string) $managerId);
+                $rows[] = ['manager_id' => (string) $managerId, 'value' => $stat['value'], 'rank' => $stat['rank'], 'tier' => $stat['tier']];
+            }
+            usort($rows, fn($a, $b) => $b['value'] <=> $a['value']);
+            $stats[$key] = [
+                'average' => $stat['average'] ?? 0.0,
+                'min'     => $stat['min'] ?? 0.0,
+                'max'     => $stat['max'] ?? 0.0,
+                'count'   => count($rows),
+                'above'   => $stat['above'] ?? 0,
+                'values'  => $rows,
+            ];
+        }
+        return [
+            'year'     => $this->wrappedConfig()['year'],
+            'managers' => $this->getWrappedManagers(),
+            'stats'    => $stats,
+        ];
+    }
+
     private function wrappedViewRow(string $managerId, int $year): ?array
     {
         $q = $this->con->prepare("SELECT banner_dismissed_at, view_count FROM wrapped_view WHERE manager_id = ? AND year = ?");

@@ -268,6 +268,11 @@ class Routing
                     ],
                     [
                         'method' => 'GET',
+                        'path' => '/wrapped/overview',
+                        'description' => 'Übersicht für den UI-Test (/verwaltung/ui-tests?test=wrapped): alle Werte je Kategorie, um die Titel-Gruppen zu prüfen → {year, managers:[{manager_id, manager_name}], stats:{key:{average, min, max, count, above, values:[{manager_id, value, rank, tier}] (nach Wert absteigend)}}} — dieselbe Rechnung wie GET /wrapped (rank, tier); liest nur, unabhängig vom Zeitfenster — Admin',
+                    ],
+                    [
+                        'method' => 'GET',
                         'path' => '/wrapped',
                         'description' => 'Das eigene Wrapped → {year, league:{id,name}, manager:{id,manager_name}, teams:[{id,team_name,color,season_id}] (Teams der Saisons des Jahres), managers_count (Größe der Vergleichsgruppe), matchdays (eigene gewertete Spieltage im Jahr), stats:{key:{value,average,rank (Wettkampf-Rang, 1 = höchster Wert),count,min,max,above (so viele auf oder über dem Durchschnitt),tier (Gruppe für den Titel: 1 = höchste … 4 = niedrigste Werte — Liga am Durchschnitt geteilt, jede Hälfte nach Platz halbiert, die äußere Gruppe bekommt bei ungerader Zahl einen mehr, Gleichstand an der Grenze in die bessere)}}} — Kategorien bisher: points, goals, assists, clean_sheets, sds, red_cards, yellow_red_cards (Summen aus team_rating), bench_goals (Banktore: Tore von Kaderspielern, die an dem Spieltag nicht aufgestellt waren — team_lineup nominated=0 × player_rating.goals); schreibt nichts; 403 {available:false} außerhalb des Zeitfensters (Admins jederzeit), 404 ohne gewerteten Spieltag im Jahr — Auth',
                         'query_params' => ['manager_id' => 'UUID (optional, nur Admin) — Vorschau des Wrapped eines anderen Managers'],

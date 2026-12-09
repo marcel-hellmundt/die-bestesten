@@ -4,6 +4,7 @@
  * Wrapped — persönlicher Jahresrückblick (siehe WrappedTrait):
  *   GET    /wrapped/status  — Zeitfenster, Banner gesehen?, Daten vorhanden? (Auth)
  *   GET    /wrapped/managers — Vergleichsgruppe für die Manager-Auswahl im UI-Test (Admin)
+ *   GET    /wrapped/overview — alle Werte je Kategorie mit Gruppe (tier), für den UI-Test (Admin)
  *   GET    /wrapped         — das eigene Wrapped, nur im Zeitfenster; Admin jederzeit, ?manager_id = Vorschau (Auth)
  *   PATCH  /wrapped/banner  — Banner gesehen (angesehen oder übersprungen) (Auth)
  *   PATCH  /wrapped/viewed  — Wrapped einmal angesehen (Auth)
@@ -19,12 +20,12 @@ class WrappedController extends _BaseController
         if ($this->id === 'status' && $this->sub === null) {
             return $this->db->getWrappedStatus($managerId);
         }
-        if ($this->id === 'managers' && $this->sub === null) {
+        if (in_array($this->id, ['managers', 'overview'], true) && $this->sub === null) {
             if (!$this->isAdmin()) {
                 http_response_code(403);
                 return ['status' => false, 'message' => 'Keine Berechtigung'];
             }
-            return $this->db->getWrappedManagers();
+            return $this->id === 'managers' ? $this->db->getWrappedManagers() : $this->db->getWrappedOverview();
         }
         if ($this->id !== null) return $this->methodNotAllowed();
 

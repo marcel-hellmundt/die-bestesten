@@ -8,6 +8,8 @@ import { Wrapped, WrappedStat } from '../core/wrapped.service';
 export interface StatSlideConfig {
   /** Schlüssel in GET /wrapped → stats */
   key: string;
+  /** Name der Kategorie (Übersicht im UI-Test) */
+  label: string;
   /**
    * Vier Titel, einer je Gruppe (tier aus der API), von den höchsten zu den niedrigsten Werten:
    * [über dem Schnitt, obere Hälfte · über dem Schnitt, untere Hälfte · unter dem Schnitt, obere Hälfte · unter dem
@@ -29,18 +31,21 @@ export interface StatSlideConfig {
 export const STAT_SLIDES: StatSlideConfig[] = [
   {
     key: 'points',
+    label: 'Punkte',
     titles: ['Punktemaschine', 'Grundsolide', 'Luft nach oben', 'Mit angezogener Handbremse'],
     text: 'Deine Teams haben {year} {value} Punkte geholt',
     background: 'linear-gradient(160deg, #1b2a6b 0%, #0b1a2e 100%)',
   },
   {
     key: 'goals',
+    label: 'Tore',
     titles: ['Torfieber', 'Zug zum Tor', 'Ladehemmung', 'Torflaute'],
     text: 'Du konntest dich {year} über {value} Tore freuen',
     background: 'linear-gradient(160deg, #1e8449 0%, #0b2e1a 100%)',
   },
   {
     key: 'assists',
+    label: 'Vorlagen',
     titles: ['Spielmacher', 'Ballverteiler', 'Selbst ist der Stürmer', 'Querpass ins Nichts'],
     text: 'Deine Spieler haben {year} {value} Tore vorbereitet',
     background: 'linear-gradient(160deg, #6c3483 0%, #1e0b2b 100%)',
@@ -48,6 +53,7 @@ export const STAT_SLIDES: StatSlideConfig[] = [
   {
     // Weiße Weste gibt es nur für Torhüter — gezählt, wenn er aufgestellt war
     key: 'clean_sheets',
+    label: 'Weiße Westen',
     titles: ['Die Null steht', 'Sicherer Rückhalt', 'Offene Türen', 'Fleckige Weste'],
     text: 'Deine Torhüter blieben {year} in {value} Spielen ohne Gegentor',
     textOne: 'Deine Torhüter blieben {year} in {value} Spiel ohne Gegentor',
@@ -56,6 +62,7 @@ export const STAT_SLIDES: StatSlideConfig[] = [
   {
     // SdS der aufgestellten Spieler
     key: 'sds',
+    label: 'SdS',
     titles: ['Sternstunden', 'Glanzmomente', 'Wenig Glanz', 'Ohne Glanz'],
     text: 'Deine Spieler holten {year} {value} SdS',
     background: 'linear-gradient(160deg, #c27c0e 0%, #2e1c03 100%)',
@@ -63,6 +70,7 @@ export const STAT_SLIDES: StatSlideConfig[] = [
   {
     // Tore von Kaderspielern, die an dem Spieltag nicht aufgestellt waren
     key: 'bench_goals',
+    label: 'Banktore',
     titles: ['Tore für die Tribüne', 'Pech gehabt', 'Richtiger Riecher', 'Trainerfuchs'],
     text: '{value} Tore schossen deine Spieler {year}, während sie bei dir auf der Bank saßen',
     higherIsBetter: false,

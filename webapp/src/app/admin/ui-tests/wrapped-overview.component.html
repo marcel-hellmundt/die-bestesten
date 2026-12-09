@@ -1,0 +1,69 @@
+@if (data() === undefined) {
+  <p class="wo__note">Lade die Werte …</p>
+} @else if (!data()) {
+  <p class="wo__note">Die Übersicht ließ sich nicht laden (GET /wrapped/overview).</p>
+} @else if (!categories().length) {
+  <p class="wo__note">Noch keine Werte für {{ data()!.year }}.</p>
+} @else {
+  <div class="wo__grid">
+    @for (c of categories(); track c.cfg.key) {
+      <section class="wo__cell">
+        <header class="wo__head">
+          <h3 class="wo__label">{{ c.cfg.label }}</h3>
+          <span class="wo__meta">
+            Ø {{ fmt(c.average) }} · max {{ fmt(c.max) }}
+            @if (c.cfg.higherIsBetter === false) { · weniger ist besser }
+          </span>
+        </header>
+
+        <div class="wo__track" #track [style.height.px]="areaHeight(c.lanes)">
+          <span class="wo__bar" aria-hidden="true"></span>
+          <span class="wo__avg" [style.left.%]="c.avgX" aria-hidden="true"></span>
+          @for (m of c.markers; track m.id) {
+            <button
+              type="button"
+              class="wo__photo"
+              [attr.data-tier]="m.tier"
+              [class.wo__photo--selected]="m.id === selectedId()"
+              [class.wo__photo--dim]="selectedId() && m.id !== selectedId()"
+              [style.left.%]="m.x"
+              [style.bottom.px]="laneBottom(m.lane)"
+              [title]="m.name + ': ' + fmt(m.value) + ' · Platz ' + m.rank + ' · ' + c.cfg.titles[m.tier - 1]"
+              [attr.aria-label]="m.name + ', ' + fmt(m.value) + ', ' + c.cfg.titles[m.tier - 1]"
+              (click)="pick.emit(m.id)"
+            >
+              @if (failedPhotos().has(m.id)) {
+                <span class="wo__initials">{{ initials(m.name) }}</span>
+              } @else {
+                <img [src]="cache.managerPhotoUrl(m.id)" alt="" (error)="photoFailed(m.id)" />
+              }
+            </button>
+          }
+        </div>
+        <div class="wo__axis" aria-hidden="true">
+          <span [style.left.%]="0">0</span>
+          <span [style.left.%]="c.avgX">Ø</span>
+          <span [style.left.%]="100">{{ fmt(c.max) }}</span>
+        </div>
+
+        <ul class="wo__groups">
+          @for (g of c.groups; track g.tier) {
+            <li class="wo__group" [attr.data-tier]="g.tier">
+              <span class="wo__swatch" aria-hidden="true"></span>
+              <span class="wo__group-title">{{ g.title }}</span>
+              <span class="wo__group-members">
+                @for (m of g.members; track m.id; let last = $last) {
+                  <span [class.wo__member--selected]="m.id === selectedId()">{{ m.name }} {{ fmt(m.value) }}</span>@if (!last) {, }
+                } @empty { – }
+              </span>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+  </div>
+  <p class="wo__note">
+    Ring = Titel-Gruppe: Blau über dem Schnitt, Rot darunter, kräftig = äußere Hälfte. Leiste von 0 bis zum Höchstwert,
+    die gestrichelte Linie ist der Schnitt. Klick auf ein Foto wählt den Manager unten aus. Zählt live wie das Wrapped.
+  </p>
+}

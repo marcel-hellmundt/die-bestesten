@@ -26,7 +26,8 @@ const TESTS: { key: UiTest; label: string }[] = [
  *   Sticker-Packs       — alle Pack-Designs zum Aufreißen (stickers/packs, PackGalleryModule)
  *   Preise              — Preis-Dreieck Euro / Lukaten / Sticker mit Was-wäre-wenn (admin/price-triangle)
  *   Nacht-Sale          — Banner "Peitschig" zeigen, Sale im Shop simulieren (nur dieser Tab, Kaufen gesperrt)
- *   Wrapped             — Jahresrückblick eines Managers ansehen (/wrapped?manager=…), Banner zeigen
+ *   Wrapped             — Gruppen je Slide (wrapped-overview), Jahresrückblick eines Managers ansehen
+ *                         (/wrapped?manager=…), Banner zeigen
  */
 @Component({
   selector: 'app-ui-tests',

@@ -39,13 +39,12 @@
   }
 }
 
-// Wrapped: Manager-Auswahl
-.preview__field {
+// Wrapped: Gruppen-Übersicht über die volle Breite, darunter Ansehen + Manager-Auswahl
+.wrapped-test {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  font-size: $font-xs;
-  color: $color-text-muted;
-
-  select { min-width: 200px; }
+  gap: $space-3;
+  margin-bottom: $space-4;
 }
+
+.wrapped-test__select { min-width: 200px; }

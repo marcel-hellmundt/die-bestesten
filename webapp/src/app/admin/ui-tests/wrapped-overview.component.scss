@@ -1,0 +1,168 @@
+@use '../../../styles/variables' as *;
+
+// Durchmesser der Fotos — gleicher Wert wie PHOTO in wrapped-overview.component.ts
+$photo: 30px;
+$bar: 8px;
+
+// Farbe je Titel-Gruppe: Blau = über dem Schnitt, Rot = darunter, kräftig = äußere Hälfte (geteilt wie die API,
+// am Durchschnitt). Geprüft mit dem Palette-Validator (Farbsehschwäche, Abstand) für Hell und Dunkel.
+:host {
+  display: block;
+  --wo-1: #1b64be;
+  --wo-2: #84b9f3;
+  --wo-3: #f19c9c;
+  --wo-4: #d1393a;
+}
+
+:host-context([data-theme='dark']) {
+  --wo-1: #519ced;
+  --wo-2: #2068c4;
+  --wo-3: #b23637;
+  --wo-4: #eb6e6e;
+}
+
+[data-tier='1'] { --wo: var(--wo-1); }
+[data-tier='2'] { --wo: var(--wo-2); }
+[data-tier='3'] { --wo: var(--wo-3); }
+[data-tier='4'] { --wo: var(--wo-4); }
+
+.wo__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: $space-4;
+
+  @media (max-width: $mobile-breakpoint) { grid-template-columns: 1fr; }
+}
+
+.wo__cell {
+  display: flex;
+  flex-direction: column;
+  gap: $space-2;
+  min-width: 0;
+  padding: $space-4;
+  border: 1px solid $color-border;
+  border-radius: $radius-lg;
+  background: $color-surface;
+}
+
+.wo__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: $space-1 $space-3;
+  margin-bottom: $space-2;
+}
+
+.wo__label { margin: 0; font-size: $font-md; font-weight: $font-weight-semibold; }
+.wo__meta { font-size: $font-xs; color: $color-text-muted; }
+
+// Fläche über der Leiste — Reihen von unten, die unterste liegt auf der Leiste. Seitlich je ein halbes Foto Luft,
+// damit 0 und der Höchstwert nicht abgeschnitten werden (left in % bezieht sich auf diese Fläche).
+.wo__track {
+  position: relative;
+  margin: 0 calc($photo / 2);
+}
+
+.wo__bar {
+  position: absolute;
+  left: calc(-1 * $photo / 2);
+  right: calc(-1 * $photo / 2);
+  bottom: calc(($photo - $bar) / 2);
+  height: $bar;
+  border-radius: $radius-full;
+  background: $color-surface-alt;
+}
+
+.wo__avg {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  border-left: 2px dashed $color-text-muted;
+  opacity: 0.6;
+}
+
+.wo__photo {
+  position: absolute;
+  width: $photo;
+  height: $photo;
+  margin: 0;
+  padding: 0;
+  transform: translateX(-50%);
+  border: 3px solid var(--wo);
+  border-radius: 50%;
+  background: $color-surface;
+  box-shadow: 0 0 0 2px $color-surface;
+  overflow: hidden;
+  cursor: pointer;
+  transition: transform 0.15s ease, opacity 0.15s ease;
+
+  img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+  &:hover, &:focus-visible { transform: translateX(-50%) scale(1.25); z-index: 2; }
+
+  &--dim { opacity: 0.6; }
+  &--selected {
+    z-index: 3;
+    transform: translateX(-50%) scale(1.3);
+    box-shadow: 0 0 0 2px $color-surface, 0 0 0 4px $color-text;
+  }
+}
+
+.wo__initials {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  font-size: $font-2xs;
+  font-weight: $font-weight-bold;
+  color: $color-text;
+}
+
+// gleiche Breite wie die Fläche darüber → 0, Ø und Höchstwert stehen genau unter ihrer Stelle
+.wo__axis {
+  position: relative;
+  height: 14px;
+  margin: 0 calc($photo / 2);
+  font-size: $font-2xs;
+  color: $color-text-muted;
+
+  span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
+}
+
+.wo__groups {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: $space-2 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wo__group {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  align-items: baseline;
+  gap: $space-2;
+  font-size: $font-xs;
+}
+
+.wo__swatch {
+  width: 10px;
+  height: 10px;
+  border: 3px solid var(--wo);
+  border-radius: 50%;
+  align-self: center;
+}
+
+.wo__group-title { font-weight: $font-weight-semibold; white-space: nowrap; }
+.wo__group-members { color: $color-text-muted; }
+.wo__member--selected { color: $color-text; font-weight: $font-weight-semibold; }
+
+.wo__note {
+  margin: $space-3 0 0;
+  font-size: $font-xs;
+  line-height: 1.5;
+  color: $color-text-muted;
+}
