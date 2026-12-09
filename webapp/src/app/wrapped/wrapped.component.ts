@@ -121,11 +121,14 @@ export class WrappedComponent {
     const s = this.current();
     return s?.kind === 'xi' ? s : null;
   });
-  /** eigener Verlauf der Slide (Stat-Slides, Beste 11, Intro) — null = Grund der Karte aus dem SCSS */
+  /**
+   * eigener Verlauf der Slide (Stat-Slides, Beste 11, Intro) — null = Grund der Karte aus dem SCSS. Solange noch keine
+   * Slide da ist (Laden, Hinweis), schon der des Intros: sonst blendet die Karte beim Öffnen erst vom alten Grund über.
+   */
   readonly cardBackground = computed<string | null>(() => {
     const s = this.current();
     if (s?.kind === 'stat' || s?.kind === 'xi') return s.background;
-    return s?.kind === 'intro' ? INTRO_BACKGROUND : null;
+    return !s || s.kind === 'intro' ? INTRO_BACKGROUND : null;
   });
   readonly isFirst = computed(() => this.index() === 0);
   readonly isLast = computed(() => this.index() >= this.slides().length - 1);
