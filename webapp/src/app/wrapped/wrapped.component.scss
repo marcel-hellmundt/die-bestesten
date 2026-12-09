@@ -266,6 +266,93 @@ $red: #c0392b;
   text-align: center;
 }
 
+// Beste 11: Spielfeld (eigenes Motiv, feste Farben), Sturm oben, Tor unten
+.wr__slide--xi { gap: 12px; }
+
+.wr__pitch {
+  position: relative;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  height: clamp(240px, calc(100cqh - 300px), 460px);
+  padding: 6px 0;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-radius: 12px;
+  background:
+    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.05) 0 12.5%, transparent 12.5% 25%),
+    rgba(0, 0, 0, 0.18);
+  overflow: hidden;
+
+  // Mittellinie + Strafraum unten
+  &::before, &::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    border: 2px solid rgba(255, 255, 255, 0.25);
+    transform: translateX(-50%);
+    pointer-events: none;
+  }
+  &::before { top: -2px; width: 40%; height: 16%; border-top: 0; }
+  &::after { bottom: -2px; width: 40%; height: 16%; border-bottom: 0; }
+}
+
+.wr__pitch-row {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  justify-content: space-evenly;
+}
+
+.wr__xi-player {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: 19%;
+  min-width: 0;
+  animation: wr-in 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+
+.wr__xi-photo {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: clamp(28px, calc((100cqh - 300px) / 4 - 40px), 54px);
+  aspect-ratio: 1;
+  border: 2px solid $gold;
+  border-radius: 50%;
+  background: #0d3a20;
+  overflow: hidden;
+  font-family: $font-display;
+  font-size: 13px;
+  font-weight: 800;
+
+  // deckt die Initialen ab (Fotos sind freigestellt)
+  img { position: absolute; inset: 0; width: 100%; height: 100%; background: #0d3a20; object-fit: cover; object-position: top center; }
+}
+
+.wr__xi-name {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.wr__xi-points {
+  padding: 0 6px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.35);
+  color: $gold;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+
 .wr__compare {
   margin: 0;
   font-size: $font-md;

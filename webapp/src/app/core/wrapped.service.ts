@@ -53,6 +53,8 @@ export interface WrappedPlayer {
   matchdays: number;
   /** Saison des Fotos, null ohne */
   photo_season_id: string | null;
+  /** GOALKEEPER | DEFENDER | MIDFIELDER | FORWARD (fehlt bei älterer API) */
+  position?: string;
 }
 
 /** GET /wrapped */
@@ -66,6 +68,8 @@ export interface Wrapped {
   stats: Record<string, WrappedStat>;
   /** persönliches Best-of ohne Vergleich: die drei punktbesten Spieler (fehlt bei älterer API) */
   top_players?: WrappedPlayer[];
+  /** beste gültige Aufstellung aus allen im Jahr aufgestellten Spielern (jeder einmal), Tor → Sturm; null ohne */
+  best_xi?: { formation: string; points: number; players: WrappedPlayer[] } | null;
 }
 
 /**

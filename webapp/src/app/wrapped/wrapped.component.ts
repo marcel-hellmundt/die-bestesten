@@ -77,6 +77,10 @@ export class WrappedComponent {
     const s = this.current();
     return s?.kind === 'stat' ? s : null;
   });
+  readonly xiSlide = computed(() => {
+    const s = this.current();
+    return s?.kind === 'xi' ? s : null;
+  });
   readonly isFirst = computed(() => this.index() === 0);
   readonly isLast = computed(() => this.index() >= this.slides().length - 1);
 

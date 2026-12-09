@@ -1,4 +1,4 @@
-import { Wrapped, WrappedStat } from '../core/wrapped.service';
+import { Wrapped, WrappedPlayer, WrappedStat } from '../core/wrapped.service';
 
 /**
  * Inhalt der Slides — die API liefert nur Zahlen (GET /wrapped → stats), Titel und Sätze stehen hier.
@@ -211,9 +211,35 @@ export type WrappedSlide =
       runnersUp: string;
       /** Platz 1 (mit Wert > 0) in einer Kategorie, in der mehr besser ist → Konfetti */
       celebrate: boolean }
+  /** Beste 11 des Jahres: Spielfeld, Sturm oben, Tor unten */
+  | { kind: 'xi'; title: string; year: number; formation: string; total: number; background: string; rows: XiPlayer[][] }
   /** die Wrapped-Karte als Bild zum Teilen (share-card.ts) */
   | { kind: 'share' }
   | { kind: 'outro' };
+
+/** ein Spieler der Besten 11 */
+export interface XiPlayer { id: string; name: string; points: number; photo: string | null; initials: string;
+  /** Reihenfolge des Aufbaus (Tor zuerst) */
+  i: number }
+
+const playerPhoto = (p: WrappedPlayer) =>
+  p.photo_season_id ? `https://img.die-bestesten.de/player/${p.photo_season_id}/${p.player_id}.png` : null;
+
+const XI_ROWS = ['FORWARD', 'MIDFIELDER', 'DEFENDER', 'GOALKEEPER'];
+
+function xiSlide(w: Wrapped): WrappedSlide | null {
+  const xi = w.best_xi;
+  if (!xi || xi.players.length !== 11) return null;
+  let i = 0;
+  const rows = [...XI_ROWS].reverse().map(pos => xi.players.filter(p => p.position === pos).map(p => ({
+    id: p.player_id, name: p.displayname, points: p.points, photo: playerPhoto(p), i: i++,
+    initials: p.displayname.split(/[\s.-]+/).filter(Boolean).map(s => s[0]).join('').slice(0, 2).toUpperCase(),
+  }))).reverse();
+  return {
+    kind: 'xi', title: 'Beste 11', year: w.year, formation: xi.formation, total: xi.points, rows,
+    background: 'linear-gradient(160deg, #1d7a46 0%, #06200f 100%)',
+  };
+}
 
 const fmt = (n: number, decimals = 1) =>
   new Intl.NumberFormat('de-DE', { maximumFractionDigits: decimals }).format(n);
@@ -294,16 +320,17 @@ export function buildSlides(w: Wrapped): WrappedSlide[] {
     let missing = false;
     let detail = (cfg.detail ?? '').replace(/\{(\w+)\}/g, (_, k: string) => values[k] ?? ((missing = true), ''));
     if (missing) detail = '';
-    const player = top ? {
-      name: top.displayname,
-      photo: top.photo_season_id ? `https://img.die-bestesten.de/player/${top.photo_season_id}/${top.player_id}.png` : null,
-    } : null;
+    const player = top ? { name: top.displayname, photo: playerPhoto(top) } : null;
     const runnersUp = (stat.players ?? []).slice(1).map(p => `${p.displayname} ${fmt(p.points, 0)}`).join(' · ');
     slides.push({
       kind: 'stat', key: cfg.key, title, before, after, stat, decimals: cfg.decimals ?? 0,
       comparison: comparisonText(stat, cfg.higherIsBetter ?? true, cfg.unit), background: cfg.background, detail, player, runnersUp,
       celebrate: stat.rank === 1 && stat.value > 0 && (cfg.higherIsBetter ?? true),
     });
+    if (cfg.key === 'top_player') {
+      const xi = xiSlide(w);
+      if (xi) slides.push(xi);
+    }
   }
   slides.push({ kind: 'share' }, { kind: 'outro' });
   return slides;

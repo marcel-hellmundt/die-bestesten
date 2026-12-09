@@ -1,5 +1,5 @@
 <div class="wr">
-  <div class="wr__card" [style.background]="statSlide()?.background ?? null"
+  <div class="wr__card" [style.background]="(statSlide() ?? xiSlide())?.background ?? null"
        [class.wr__card--outro]="current()?.kind === 'outro'"
        (pointerdown)="onPointerDown($event)" (pointerup)="onPointerUp($event)" (pointercancel)="onPointerCancel()">
 
@@ -121,6 +121,35 @@
                   }
                 </div>
               }
+            }
+          }
+          @case ('xi') {
+            @if (xiSlide(); as xi) {
+              <div class="wr__slide wr__slide--xi">
+                <h1 appFitWords class="wr__title wr__title--big wr-in">{{ xi.title }}</h1>
+                <span class="wr__kicker wr__detail wr-in">{{ xi.year }} · {{ xi.formation }}</span>
+                <div class="wr__pitch wr-in" aria-label="Beste Aufstellung">
+                  @for (row of xi.rows; track $index) {
+                    <div class="wr__pitch-row">
+                      @for (p of row; track p.id) {
+                        <div class="wr__xi-player" [style.animation-delay.s]="0.6 + p.i * 0.08">
+                          <span class="wr__xi-photo">
+                            <span>{{ p.initials }}</span>
+                            @if (p.photo) {
+                              <img [src]="p.photo" alt="" (error)="$any($event.target).hidden = true" />
+                            }
+                          </span>
+                          <span class="wr__xi-name">{{ p.name }}</span>
+                          <span class="wr__xi-points">{{ p.points }}</span>
+                        </div>
+                      }
+                    </div>
+                  }
+                </div>
+                <p class="wr__text wr-in">
+                  Zusammen <b class="wr__value" [appCountUp]="xi.total" [delay]="1500"></b> Punkte für dich
+                </p>
+              </div>
             }
           }
           @case ('share') {
