@@ -187,10 +187,10 @@ export const STAT_SLIDES: StatSlideConfig[] = [
     background: 'linear-gradient(160deg, #3d3d9e 0%, #0e0f2b 100%)',
   },
   {
-    // Einträge auf /daten/ratings (Einsatz, Note, Statistik — es zählt, was jetzt gilt) — Titel vorläufig
+    // Einträge auf /daten/ratings (Einsatz, Note, Statistik — es zählt, was jetzt gilt)
     key: 'entries',
     label: 'Einträge',
-    titles: ['Datenkrake', 'Fleißiges Bienchen', 'Gelegentlicher Helfer', 'Stiller Genießer'],
+    titles: ['Datenkrake', 'Fleißiges Bienchen', 'Gelegentlicher Helfer', 'Zuschauer'],
     text: 'Du hast {year} {value} Einträge zu Spielern gemacht',
     textOne: 'Du hast {year} {value} Eintrag zu einem Spieler gemacht',
     detail: '{entries_participation} · {entries_note} · {entries_stats}',
