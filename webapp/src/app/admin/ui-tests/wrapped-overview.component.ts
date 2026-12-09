@@ -22,7 +22,7 @@ interface Marker {
   value: number;
   rank: number;
   tier: 1 | 2 | 3 | 4;
-  /** Position auf der Leiste in Prozent (0 … max) */
+  /** Position auf der Leiste in Prozent (Anfang … max) */
   x: number;
   /** Reihe von unten, damit sich Fotos nicht verdecken */
   lane: number;
@@ -31,12 +31,14 @@ interface Marker {
 interface CategoryView {
   cfg: StatSlideConfig;
   average: number;
+  /** Anfang der Leiste: niedrigster Wert der Liga bzw. 0 */
+  from: number;
   max: number;
   /** Ø-Linie in Prozent */
   avgX: number;
   lanes: number;
   markers: Marker[];
-  /** Gruppen in Leisten-Reihenfolge (niedrigste Werte links) — Titel + wer drin ist */
+  /** Gruppen von gut nach schlecht (higherIsBetter beachtet) — Titel + wer drin ist, ebenfalls gut → schlecht */
   groups: { tier: 1 | 2 | 3 | 4; title: string; members: Marker[] }[];
 }
 
@@ -45,8 +47,8 @@ const PHOTO = 30;
 const LANE_GAP = 4;
 
 /**
- * UI-Test Wrapped: je Slide (Kategorie) alle Manager der Vergleichsgruppe auf einer Leiste von 0 bis zum
- * Höchstwert, als Foto mit farbigem Ring je Titel-Gruppe (tier) — zum Prüfen, wer welchen Titel bekommt.
+ * UI-Test Wrapped: je Slide (Kategorie) alle Manager der Vergleichsgruppe auf einer Leiste bis zum höchsten Wert der
+ * Liga — Anfang umschaltbar: niedrigster Wert (Standard) oder 0 —, als Foto mit farbigem Ring je Titel-Gruppe (tier) — zum Prüfen, wer welchen Titel bekommt.
  * Darunter je Gruppe Titel + Manager (zugleich die Textansicht). Klick auf ein Foto wählt den Manager.
  */
 @Component({
@@ -64,6 +66,8 @@ export class WrappedOverviewComponent implements OnDestroy {
   pick = output<string>();
 
   data = signal<WrappedOverview | null | undefined>(undefined);
+  /** Anfang der Leiste: min = niedrigster Wert der Liga, zero = 0 */
+  scale = signal<'min' | 'zero'>('min');
   failedPhotos = signal<ReadonlySet<string>>(new Set());
 
   /** Breite der Leiste in px — bestimmt, ab wann Fotos in eine zweite Reihe ausweichen */
@@ -80,13 +84,17 @@ export class WrappedOverviewComponent implements OnDestroy {
     const names = new Map(d.managers.map(m => [m.manager_id, m.manager_name]));
     const width = this.trackWidth();
     const minGap = ((PHOTO + 2) / width) * 100;
+    const fromZero = this.scale() === 'zero';
 
     return STAT_SLIDES.filter(cfg => d.stats[cfg.key]).map(cfg => {
       const s = d.stats[cfg.key];
-      const max = s.max > 0 ? s.max : 1;
+      // Anfang … max der Liga; keine Spanne (alle gleich) → alle in die Mitte
+      const from = fromZero ? 0 : s.min;
+      const span = s.max - from;
+      const pos = (v: number) => (span > 0 ? ((v - from) / span) * 100 : 50);
       const markers: Marker[] = s.values.map(v => ({
         id: v.manager_id, name: names.get(v.manager_id) ?? '?', value: v.value, rank: v.rank, tier: v.tier,
-        x: (v.value / max) * 100, lane: 0,
+        x: pos(v.value), lane: 0,
       }));
 
       // von links nach rechts in die unterste Reihe, in der links genug Platz ist
@@ -98,11 +106,16 @@ export class WrappedOverviewComponent implements OnDestroy {
         m.lane = lane;
       }
 
-      const groups = ([4, 3, 2, 1] as const).map(tier => ({
-        tier, title: cfg.titles[tier - 1], members: markers.filter(m => m.tier === tier),
+      // von gut nach schlecht: tier 1 = höchste Werte, bei "weniger ist besser" also umgekehrt
+      const better = cfg.higherIsBetter ?? true;
+      const tiers = better ? ([1, 2, 3, 4] as const) : ([4, 3, 2, 1] as const);
+      const groups = tiers.map(tier => ({
+        tier, title: cfg.titles[tier - 1],
+        members: markers.filter(m => m.tier === tier)
+          .sort((a, b) => (better ? b.value - a.value : a.value - b.value) || a.name.localeCompare(b.name)),
       }));
       return {
-        cfg, average: s.average, max: s.max, avgX: (s.average / max) * 100,
+        cfg, average: s.average, from, max: s.max, avgX: pos(s.average),
         lanes: Math.max(1, lastX.length), markers, groups,
       };
     });

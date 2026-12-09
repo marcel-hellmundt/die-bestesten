@@ -58,7 +58,7 @@ $bar: 8px;
 .wo__meta { font-size: $font-xs; color: $color-text-muted; }
 
 // Fläche über der Leiste — Reihen von unten, die unterste liegt auf der Leiste. Seitlich je ein halbes Foto Luft,
-// damit 0 und der Höchstwert nicht abgeschnitten werden (left in % bezieht sich auf diese Fläche).
+// damit niedrigster und höchster Wert nicht abgeschnitten werden (left in % bezieht sich auf diese Fläche).
 .wo__track {
   position: relative;
   margin: 0 calc($photo / 2);
@@ -120,7 +120,7 @@ $bar: 8px;
   color: $color-text;
 }
 
-// gleiche Breite wie die Fläche darüber → 0, Ø und Höchstwert stehen genau unter ihrer Stelle
+// gleiche Breite wie die Fläche darüber → min, Ø und max stehen genau unter ihrer Stelle
 .wo__axis {
   position: relative;
   height: 14px;
