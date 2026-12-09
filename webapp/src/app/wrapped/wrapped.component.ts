@@ -38,6 +38,9 @@ export function gradientTopColor(background: string, w: number, h: number): stri
   return '#' + s0.rgb.map((v, k) => Math.round(v + (s1.rgb[k] - v) * f).toString(16).padStart(2, '0')).join('');
 }
 
+/** Verlauf der ersten Slide (Intro) — zum Ausprobieren */
+const INTRO_BACKGROUND = 'linear-gradient(160deg, #b92b27 0%, #1565c0 100%)';
+
 /** Muster über dem Verlauf (.wr__pattern--…), reihum je Slide — benachbarte Slides nie gleich */
 const PATTERNS = ['diamonds', 'zigzag', 'dots', 'waves'] as const;
 
@@ -117,6 +120,12 @@ export class WrappedComponent {
     const s = this.current();
     return s?.kind === 'xi' ? s : null;
   });
+  /** eigener Verlauf der Slide (Stat-Slides, Beste 11, Intro) — null = Grund der Karte aus dem SCSS */
+  readonly cardBackground = computed<string | null>(() => {
+    const s = this.current();
+    if (s?.kind === 'stat' || s?.kind === 'xi') return s.background;
+    return s?.kind === 'intro' ? INTRO_BACKGROUND : null;
+  });
   readonly isFirst = computed(() => this.index() === 0);
   readonly isLast = computed(() => this.index() >= this.slides().length - 1);
 
@@ -147,11 +156,10 @@ export class WrappedComponent {
     const onPhone = (e: MediaQueryListEvent) => isPhone.set(e.matches);
     phone.addEventListener('change', onPhone);
     effect(() => {
-      const s = this.current();
+      const bg = this.cardBackground();
       const top = !isPhone() ? BAR_DESKTOP
-        : s?.kind === 'stat' || s?.kind === 'xi'
-          ? gradientTopColor(s.background, window.innerWidth, window.innerHeight) ?? BAR_DEFAULT
-        : s?.kind === 'outro' ? BAR_OUTRO : BAR_DEFAULT;
+        : bg ? gradientTopColor(bg, window.innerWidth, window.innerHeight) ?? BAR_DEFAULT
+        : this.current()?.kind === 'outro' ? BAR_OUTRO : BAR_DEFAULT;
       theme.barColor.set(top);
     });
 

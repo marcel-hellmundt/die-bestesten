@@ -1,5 +1,5 @@
 <div class="wr">
-  <div class="wr__card" [style.background]="(statSlide() ?? xiSlide())?.background ?? null"
+  <div class="wr__card" [style.background]="cardBackground()"
        [class.wr__card--outro]="current()?.kind === 'outro'"
        (pointerdown)="onPointerDown($event)" (pointerup)="onPointerUp($event)" (pointercancel)="onPointerCancel()">
 

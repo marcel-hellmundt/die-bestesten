@@ -163,9 +163,9 @@ $pattern-svg: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' ";
   mask-image: linear-gradient(180deg, transparent 0, #000 100px, rgba(0, 0, 0, 0.35) 100%);
   animation: wr-pattern 1.2s ease-out both;
 
-  // gefüllte Rauten, versetzt, mit Abstand zueinander
+  // gefüllte Rauten (1:2), versetzt, mit Abstand zueinander
   &--diamonds {
-    background: url("#{$pattern-svg}width='24' height='24'%3E%3Cg fill='white'%3E%3Cpath d='M12 7L17 12L12 17L7 12Z'/%3E%3Cpath d='M0 -5L5 0L0 5L-5 0Z M24 -5L29 0L24 5L19 0Z M0 19L5 24L0 29L-5 24Z M24 19L29 24L24 29L19 24Z'/%3E%3C/g%3E%3C/svg%3E");
+    background: url("#{$pattern-svg}width='24' height='40'%3E%3Cpath fill='white' d='M12 9L17.5 20L12 31L6.5 20Z M0 -11L5.5 0L0 11L-5.5 0Z M24 -11L29.5 0L24 11L18.5 0Z M0 29L5.5 40L0 51L-5.5 40Z M24 29L29.5 40L24 51L18.5 40Z'/%3E%3C/svg%3E");
     opacity: 0.05;
   }
   // Zickzack
