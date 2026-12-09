@@ -170,7 +170,7 @@ $pattern-svg: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' ";
   }
   // Zickzack: dicke, durchgezogene Linien mit viel Abstand (Linie über den Rand der Kachel hinaus, damit sie nahtlos anschließt)
   &--zigzag {
-    background: url("#{$pattern-svg}width='32' height='30'%3E%3Cpolyline points='-8,11 0,19 8,11 16,19 24,11 32,19 40,11' fill='none' stroke='white' stroke-width='4'/%3E%3C/svg%3E");
+    background: url("#{$pattern-svg}width='48' height='24'%3E%3Cpolyline points='-12,8 0,16 12,8 24,16 36,8 48,16 60,8' fill='none' stroke='white' stroke-width='4'/%3E%3C/svg%3E");
     opacity: 0.05;
   }
   // Nadelstreifen, kräftig
