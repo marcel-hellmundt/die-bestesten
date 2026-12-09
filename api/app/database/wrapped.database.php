@@ -152,6 +152,10 @@ trait WrappedTrait
         foreach ($this->wrappedCategories($totals) as $key => $values) {
             $stats[$key] = $this->wrappedStat($values, $managerId);
         }
+        // welcher Spieltag der beste bzw. schlechteste war
+        foreach ($this->wrappedExtremeMatchdays($managerId, $league) as $key => $md) {
+            if (isset($stats[$key])) $stats[$key]['matchday'] = $md;
+        }
 
         return [
             'year'           => $cfg['year'],
@@ -186,6 +190,58 @@ trait WrappedTrait
             'sending_offs'     => array_map(fn($t) => (float) $t['red_cards'] + (float) $t['yellow_red_cards'], $totals),
             'bench_goals'      => $this->wrappedBenchGoals(array_keys($totals)),
         ];
+    }
+
+    /**
+     * Bester und schlechtester gewerteter Spieltag eines Managers im Jahr → ['best_matchday' => {number, season_id,
+     * season}, 'worst_matchday' => …] (season = "2025/26"). Gleichstand → der jüngere Spieltag.
+     */
+    private function wrappedExtremeMatchdays(string $managerId, array $league): array
+    {
+        $ids = $this->wrappedMatchdayIds();
+        if (!$ids) return [];
+        $ph = implode(',', array_fill(0, count($ids), '?'));
+
+        $q = $this->con->prepare(
+            "SELECT m.id, m.number, m.kickoff_date, m.season_id, s.start_date
+             FROM matchday m JOIN season s ON s.id = m.season_id WHERE m.id IN ($ph)"
+        );
+        $q->execute($ids);
+        $matchdays = [];
+        foreach ($q->fetchAll(PDO::FETCH_ASSOC) as $m) $matchdays[$m['id']] = $m;
+
+        $q = $this->wrappedCon($league)->prepare(
+            "SELECT tr.matchday_id, tr.points
+             FROM team_rating tr JOIN team t ON t.id = tr.team_id
+             WHERE t.manager_id = ? AND tr.invalid = 0 AND tr.matchday_id IN ($ph)"
+        );
+        $q->execute(array_merge([$managerId], $ids));
+        $best = $worst = null;
+        foreach ($q->fetchAll(PDO::FETCH_ASSOC) as $r) {
+            $md = $matchdays[$r['matchday_id']] ?? null;
+            if (!$md) continue;
+            $points = (int) $r['points'];
+            $newer  = fn(?array $o) => $o === null || $md['kickoff_date'] > $o['md']['kickoff_date'];
+            if ($best === null || $points > $best['points'] || ($points === $best['points'] && $newer($best))) {
+                $best = ['points' => $points, 'md' => $md];
+            }
+            if ($worst === null || $points < $worst['points'] || ($points === $worst['points'] && $newer($worst))) {
+                $worst = ['points' => $points, 'md' => $md];
+            }
+        }
+
+        $out = function (array $r): array {
+            $year = (int) substr($r['md']['start_date'], 0, 4);
+            return [
+                'number'    => (int) $r['md']['number'],
+                'season_id' => $r['md']['season_id'],
+                'season'    => sprintf('%d/%02d', $year, ($year + 1) % 100),
+            ];
+        };
+        $result = [];
+        if ($best)  $result['best_matchday']  = $out($best);
+        if ($worst) $result['worst_matchday'] = $out($worst);
+        return $result;
     }
 
     /**

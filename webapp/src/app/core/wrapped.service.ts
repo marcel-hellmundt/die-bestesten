@@ -28,6 +28,8 @@ export interface WrappedStat {
   above: number;
   /** Gruppe für den Titel: 1 = höchste … 4 = niedrigste Werte (am Durchschnitt geteilt, jede Hälfte halbiert) */
   tier: 1 | 2 | 3 | 4;
+  /** nur best_matchday / worst_matchday: welcher Spieltag (season = "2025/26") */
+  matchday?: { number: number; season_id: string; season: string };
 }
 
 /** GET /wrapped */

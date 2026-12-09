@@ -20,6 +20,8 @@ export interface StatSlideConfig {
   text: string;
   /** Satz, wenn der Wert genau 1 oder -1 ist (Einzahl) — sonst gilt text */
   textOne?: string;
+  /** kleine Zeile unter dem Satz, wenn die API einen Spieltag mitliefert — {matchday} = Nummer, {season} = "2025/26" */
+  detail?: string;
   /** Mehr ist besser? (bei Karten z.B. nicht) — steuert den Vergleichssatz */
   higherIsBetter?: boolean;
   /** Nachkommastellen des Werts (Standard 0) */
@@ -37,20 +39,22 @@ export const STAT_SLIDES: StatSlideConfig[] = [
     background: 'linear-gradient(160deg, #1b2a6b 0%, #0b1a2e 100%)',
   },
   {
-    // Punkte des besten gewerteten Spieltags — vorläufige Titel
+    // Punkte des besten gewerteten Spieltags
     key: 'best_matchday',
     label: 'Bester Spieltag',
-    titles: ['Gala-Vorstellung', 'Starker Auftritt', 'Kleiner Höhenflug', 'Ohne Ausreißer nach oben'],
+    titles: ['Gala-Vorstellung', 'Starker Auftritt', 'Kleiner Höhenflug', 'Kein Glanztag'],
     text: 'An deinem besten Spieltag {year} holtest du {value} Punkte',
+    detail: '{matchday}. Spieltag · Saison {season}',
     background: 'linear-gradient(160deg, #2471a3 0%, #0a2233 100%)',
   },
   {
-    // Punkte des schlechtesten gewerteten Spieltags (kann negativ sein) — mehr ist besser; vorläufige Titel
+    // Punkte des schlechtesten gewerteten Spieltags (kann negativ sein) — mehr ist besser
     key: 'worst_matchday',
     label: 'Schlechtester Spieltag',
     titles: ['Nervenstark', 'Halb so wild', 'Gebrauchter Tag', 'Totalausfall'],
     text: 'An deinem schlechtesten Spieltag {year} waren es {value} Punkte',
     textOne: 'An deinem schlechtesten Spieltag {year} war es {value} Punkt',
+    detail: '{matchday}. Spieltag · Saison {season}',
     background: 'linear-gradient(160deg, #4d5656 0%, #121515 100%)',
   },
   {
@@ -110,6 +114,8 @@ export type WrappedSlide =
   | { kind: 'intro' }
   | { kind: 'stat'; key: string; title: string; before: string; after: string; stat: WrappedStat; decimals: number;
       comparison: string; background: string;
+      /** Zeile unter dem Satz (z.B. welcher Spieltag), leer = keine */
+      detail: string;
       /** Platz 1 (mit Wert > 0) in einer Kategorie, in der mehr besser ist → Konfetti */
       celebrate: boolean }
   | { kind: 'outro' };
@@ -137,9 +143,12 @@ export function buildSlides(w: Wrapped): WrappedSlide[] {
     const title = cfg.titles[(stat.tier ?? 1) - 1] ?? cfg.titles[0];
     const text = Math.abs(stat.value) === 1 && cfg.textOne ? cfg.textOne : cfg.text;
     const [before, after = ''] = text.replaceAll('{year}', String(w.year)).split('{value}');
+    const md = stat.matchday;
+    const detail = cfg.detail && md
+      ? cfg.detail.replaceAll('{matchday}', String(md.number)).replaceAll('{season}', md.season) : '';
     slides.push({
       kind: 'stat', key: cfg.key, title, before, after, stat, decimals: cfg.decimals ?? 0,
-      comparison: comparisonText(stat, cfg.higherIsBetter ?? true), background: cfg.background,
+      comparison: comparisonText(stat, cfg.higherIsBetter ?? true), background: cfg.background, detail,
       celebrate: stat.rank === 1 && stat.value > 0 && (cfg.higherIsBetter ?? true),
     });
   }

@@ -231,6 +231,13 @@ $red: #c0392b;
   font-variant-numeric: tabular-nums;
 }
 
+// welcher Spieltag (bester/schlechtester) — Pille wie der Kicker der Intro-Slide
+.wr__detail {
+  margin: 0;
+  align-self: center;
+  width: fit-content;
+}
+
 .wr__compare {
   margin: 0;
   font-size: $font-md;

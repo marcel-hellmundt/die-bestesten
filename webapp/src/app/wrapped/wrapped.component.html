@@ -80,6 +80,9 @@
                 <p class="wr__text wr__text--lead wr-in">
                   {{ st.before }}<b class="wr__value" [appCountUp]="st.stat.value" [decimals]="st.decimals" [delay]="450"></b>{{ st.after }}
                 </p>
+                @if (st.detail) {
+                  <p class="wr__kicker wr__detail wr-in">{{ st.detail }}</p>
+                }
                 @if (st.comparison) {
                   <p class="wr__compare wr-in">{{ st.comparison }}</p>
                 }
