@@ -1,5 +1,46 @@
 @use '../../styles/variables' as *;
 
+// Wrapped-Karte (nur Handy): eigenes Motiv in den Farben der ersten Slide (INTRO_BACKGROUND), Gold, feste Farben
+.home-wrapped {
+  display: none;
+
+  @media (max-width: #{$mobile-breakpoint}) {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin-bottom: $space-4;
+    padding: $space-4;
+    border-radius: $radius-lg;
+    background: linear-gradient(120deg, #c04848 0%, #480048 100%);
+    color: #fff;
+    text-decoration: none;
+    box-shadow: 0 6px 18px rgba(72, 0, 72, 0.35);
+  }
+
+  &__kicker {
+    font-size: $font-xs;
+    font-weight: $font-weight-semibold;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    opacity: 0.8;
+  }
+
+  &__title {
+    font-family: $font-display;
+    font-size: $font-xl;
+    font-weight: 800;
+
+    b { color: #f5c542; }
+  }
+
+  &__cta {
+    margin-top: $space-2;
+    font-size: $font-sm;
+    font-weight: $font-weight-semibold;
+    color: #f5c542;
+  }
+}
+
 .home-loading {
   padding: $space-8;
   color: $color-text-muted;

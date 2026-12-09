@@ -228,7 +228,8 @@
   }
 }
 
-// Wrapped (Jahresrückblick) — im Zeitfenster ganz oben in der Sidebar, als eigenes Motiv (Tanne + Gold, feste Farben)
+// Wrapped (Jahresrückblick) — im Zeitfenster ganz oben in der Sidebar, als eigenes Motiv in den Farben der ersten Slide
+// (Verlauf wie INTRO_BACKGROUND in wrapped.component.ts, Gold), feste Farben
 .nav-wrapped {
   list-style: none;
   margin: 0 0 $space-3;
@@ -236,7 +237,7 @@
 }
 
 .nav-item.nav-item--wrapped {
-  background: linear-gradient(120deg, #1e8449 0%, #0b1a2e 100%);
+  background: linear-gradient(120deg, #c04848 0%, #480048 100%);
   color: #fff;
   font-weight: $font-weight-semibold;
 

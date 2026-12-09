@@ -377,7 +377,7 @@
           }
           <!-- Wrapped (Jahresrückblick) nur im Zeitfenster — am Desktop steht es oben in der Sidebar -->
           @if (wrapped.showEntry()) {
-            <a class="dropdown-item tb-hide-desktop" [class.dropdown-item--active]="currentUrl().startsWith('/wrapped')"
+            <a class="dropdown-item dropdown-item--wrapped tb-hide-desktop" [class.dropdown-item--active]="currentUrl().startsWith('/wrapped')"
                routerLink="/wrapped" (click)="closeDropdown()">
               <app-icon name="gift"></app-icon>
               Dein {{ wrapped.status()?.year }} Wrapped

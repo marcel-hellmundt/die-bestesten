@@ -1,3 +1,12 @@
+<!-- Wrapped (Jahresrückblick) nur im Zeitfenster und nur auf dem Handy — am Desktop steht es oben in der Sidebar -->
+@if (wrapped.showEntry()) {
+  <a class="home-wrapped" routerLink="/wrapped">
+    <span class="home-wrapped__kicker">Dein Jahresrückblick</span>
+    <span class="home-wrapped__title">Dein <b>{{ wrapped.status()?.year }}</b> Wrapped</span>
+    <span class="home-wrapped__cta">Jetzt ansehen →</span>
+  </a>
+}
+
 @if (loading()) {
   <div class="home-loading">Laden…</div>
 } @else {
