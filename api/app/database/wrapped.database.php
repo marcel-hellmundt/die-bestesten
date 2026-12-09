@@ -507,6 +507,7 @@ trait WrappedTrait
                 $pid = $r['player_id'];
                 $players[$m][$pid]['points']    = ($players[$m][$pid]['points'] ?? 0) + $rating[0];
                 $players[$m][$pid]['matchdays'] = ($players[$m][$pid]['matchdays'] ?? 0) + 1;
+                $players[$m][$pid]['best']      = max($players[$m][$pid]['best'] ?? PHP_INT_MIN, $rating[0]);
             } else {
                 $benchPoints[$m] += max(0, $rating[0]);
                 $benchGoals[$m]  += $rating[1];
@@ -522,22 +523,31 @@ trait WrappedTrait
      */
     private function wrappedTopPlayers(string $managerId, int $limit = 3): array
     {
-        return array_slice($this->wrappedManagerPlayers($managerId), 0, $limit);
+        return array_map(function ($p) { unset($p['best']); return $p; },
+            array_slice($this->wrappedManagerPlayers($managerId), 0, $limit));
     }
 
     /**
      * Beste 11 des Jahres eines Managers: aus allen Spielern, die er an Spieltagen des Jahres aufgestellt hatte, die
-     * gültige Formation (VALID_FORMATIONS) mit den meisten Punkten — je Spieler zählen nur die Punkte, die er
-     * aufgestellt für ihn geholt hat, jeder höchstens einmal → {formation ("4-3-3"), points, players:[wie
-     * wrappedTopPlayers()]} (Tor, Abwehr, Mittelfeld, Sturm; je Position nach Punkten). Gleich viele Punkte in zwei
-     * Formationen → die erste aus VALID_FORMATIONS. null, wenn keine Formation voll wird.
+     * gültige Formation (VALID_FORMATIONS) mit den meisten Punkten — je Spieler zählt nur sein bester Spieltag, an
+     * dem er für ihn aufgestellt war (sonst wären Spieler, die in beiden Saisons bei ihm standen, mit doppelt so
+     * vielen Einsätzen im Vorteil), jeder höchstens einmal → {formation ("4-3-3"), points, players:[wie
+     * wrappedTopPlayers(), points = Punkte des besten Spieltags]} (Tor, Abwehr, Mittelfeld, Sturm; je Position nach
+     * Punkten). Gleich viele Punkte in zwei Formationen → die erste aus VALID_FORMATIONS. null, wenn keine Formation
+     * voll wird.
      */
     private function wrappedBestXi(string $managerId): ?array
     {
         $byPos = ['GOALKEEPER' => [], 'DEFENDER' => [], 'MIDFIELDER' => [], 'FORWARD' => []];
         foreach ($this->wrappedManagerPlayers($managerId) as $p) {
-            if (isset($byPos[$p['position']])) $byPos[$p['position']][] = $p; // schon nach Punkten sortiert
+            $p['points'] = $p['best'];
+            unset($p['best']);
+            if (isset($byPos[$p['position']])) $byPos[$p['position']][] = $p;
         }
+        foreach ($byPos as &$list) {
+            usort($list, fn($a, $b) => [$b['points'], $b['matchdays'], $a['displayname']] <=> [$a['points'], $a['matchdays'], $b['displayname']]);
+        }
+        unset($list);
         $best = null;
         foreach (self::VALID_FORMATIONS as [$gk, $def, $mid, $fwd]) {
             $need = ['GOALKEEPER' => $gk, 'DEFENDER' => $def, 'MIDFIELDER' => $mid, 'FORWARD' => $fwd];
@@ -592,6 +602,7 @@ trait WrappedTrait
                 'position'        => $info[$pid]['position'] ?? null,
                 'points'          => (int) $p['points'],
                 'matchdays'       => (int) $p['matchdays'],
+                'best'            => (int) $p['best'],
                 'photo_season_id' => $info[$pid]['photo_season_id'] ?? null,
             ];
         }
