@@ -68,7 +68,7 @@ export const STAT_SLIDES: StatSlideConfig[] = [
     background: 'linear-gradient(160deg, #c27c0e 0%, #2e1c03 100%)',
   },
   {
-    // Rote + Gelb-Rote Karten der aufgestellten Spieler — vorläufige Titel
+    // Rote + Gelb-Rote Karten der aufgestellten Spieler — Gruppe 2 ist 2026 bisher leer (Rückfall-Titel)
     key: 'sending_offs',
     label: 'Platzverweise',
     titles: ['Hitzköpfe', 'Etwas ungestüm', 'Meist fair', 'Fair Play'],
