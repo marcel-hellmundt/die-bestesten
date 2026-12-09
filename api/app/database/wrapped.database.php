@@ -176,6 +176,7 @@ trait WrappedTrait
     {
         $pick   = fn(string $field) => array_map(fn($t) => (float) $t[$field], $totals);
         $places = $this->wrappedMatchdayPlaces(array_keys($totals));
+        $bench  = $this->wrappedBench(array_keys($totals));
         return [
             'points'           => $pick('points'),
             // bester / schlechtester gewerteter Spieltag (Punkte)
@@ -192,7 +193,9 @@ trait WrappedTrait
             'yellow_red_cards' => $pick('yellow_red_cards'),
             // Platzverweise = Rote + Gelb-Rote Karten zusammen
             'sending_offs'     => array_map(fn($t) => (float) $t['red_cards'] + (float) $t['yellow_red_cards'], $totals),
-            'bench_goals'      => $this->wrappedBenchGoals(array_keys($totals)),
+            // Bank = im Kader, an dem Spieltag aber nicht aufgestellt
+            'bench_points'     => $bench['points'],
+            'bench_goals'      => $bench['goals'],
         ];
     }
 
@@ -282,25 +285,30 @@ trait WrappedTrait
     }
 
     /**
-     * Banktore: Tore von Kaderspielern, die an dem Spieltag nicht aufgestellt waren (team_lineup nominated = 0), je
-     * Manager über alle Spieltage des Jahres — [manager_id => Tore], 0 für Manager ohne. Tore aus player_rating (global),
-     * Kader aus team_lineup (Liga-DB), deshalb in zwei Abfragen.
+     * Was auf der Bank lag: Kaderspieler, die an dem Spieltag nicht aufgestellt waren (team_lineup nominated = 0), je
+     * Manager über alle Spieltage des Jahres → ['points' => [manager_id => Punkte], 'goals' => [manager_id => Tore]],
+     * 0 für Manager ohne. Punkte nur positive (Minuspunkte auf der Bank zählen nicht). Werte aus player_rating
+     * (global), Kader aus team_lineup (Liga-DB), deshalb in zwei Abfragen.
      */
-    private function wrappedBenchGoals(array $managerIds): array
+    private function wrappedBench(array $managerIds): array
     {
-        $result = array_fill_keys($managerIds, 0.0);
+        $points = $goals = array_fill_keys($managerIds, 0.0);
+        $result = ['points' => $points, 'goals' => $goals];
         $league = $this->wrappedLeague();
         $ids = $league ? $this->wrappedMatchdayIds() : [];
         if (!$ids || !$managerIds) return $result;
         $ph = implode(',', array_fill(0, count($ids), '?'));
 
         $q = $this->con->prepare(
-            "SELECT player_id, matchday_id, goals FROM player_rating WHERE matchday_id IN ($ph) AND goals > 0"
+            "SELECT player_id, matchday_id, GREATEST(COALESCE(points, 0), 0) AS points, goals
+             FROM player_rating WHERE matchday_id IN ($ph) AND (points > 0 OR goals > 0)"
         );
         $q->execute($ids);
-        $goals = [];
-        foreach ($q->fetchAll(PDO::FETCH_ASSOC) as $r) $goals[$r['matchday_id'] . '|' . $r['player_id']] = (int) $r['goals'];
-        if (!$goals) return $result;
+        $ratings = [];
+        foreach ($q->fetchAll(PDO::FETCH_ASSOC) as $r) {
+            $ratings[$r['matchday_id'] . '|' . $r['player_id']] = [(int) $r['points'], (int) $r['goals']];
+        }
+        if (!$ratings) return $result;
 
         $q = $this->wrappedCon($league)->prepare(
             "SELECT t.manager_id, tl.player_id, tl.matchday_id
@@ -310,10 +318,12 @@ trait WrappedTrait
         );
         $q->execute($ids);
         foreach ($q->fetchAll(PDO::FETCH_ASSOC) as $r) {
-            $g = $goals[$r['matchday_id'] . '|' . $r['player_id']] ?? 0;
-            if ($g && array_key_exists($r['manager_id'], $result)) $result[$r['manager_id']] += $g;
+            $rating = $ratings[$r['matchday_id'] . '|' . $r['player_id']] ?? null;
+            if (!$rating || !array_key_exists($r['manager_id'], $points)) continue;
+            $points[$r['manager_id']] += $rating[0];
+            $goals[$r['manager_id']]  += $rating[1];
         }
-        return $result;
+        return ['points' => $points, 'goals' => $goals];
     }
 
     /**
