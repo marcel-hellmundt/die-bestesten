@@ -3,6 +3,11 @@
        [class.wr__card--outro]="current()?.kind === 'outro'"
        (pointerdown)="onPointerDown($event)" (pointerup)="onPointerUp($event)" (pointercancel)="onPointerCancel()">
 
+    <!-- dezentes Muster über dem Verlauf, je Slide ein anderes (blendet beim Wechsel neu ein) -->
+    @for (f of frame(); track f.index) {
+      <div class="wr__pattern" [class]="'wr__pattern--' + pattern()" aria-hidden="true"></div>
+    }
+
     <header class="wr__top">
       @if (slides().length > 1) {
         <div class="wr__progress" aria-hidden="true">

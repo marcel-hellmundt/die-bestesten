@@ -40,6 +40,9 @@ $red: #c0392b;
   cursor: pointer;
   transition: background 0.5s ease;
 
+  // eigener Stapel: das Muster (z-index -1) liegt über dem Verlauf, aber unter dem Inhalt
+  isolation: isolate;
+
   // globale Typografie (Farbe von h1/p) gilt hier nicht — das Motiv hat feste Farben
   h1, h2, p { color: inherit; }
 
@@ -147,6 +150,43 @@ $red: #c0392b;
     padding-right: 60px;
   }
 }
+
+// Muster über dem Verlauf: weiße Linien, sehr transparent, nach unten auslaufend — soll edel wirken, nicht ablenken
+$pattern-svg: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' ";
+.wr__pattern {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.07;
+  mask-image: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, 0.35) 100%);
+  animation: wr-pattern 1.2s ease-out both;
+
+  // Rauten (Linien)
+  &--diamonds {
+    background: url("#{$pattern-svg}width='28' height='28'%3E%3Cpath d='M14 0L28 14L14 28L0 14Z' fill='none' stroke='white' stroke-width='1'/%3E%3C/svg%3E");
+  }
+  // Nadelstreifen
+  &--pinstripes {
+    background: repeating-linear-gradient(90deg, #fff 0 1px, transparent 1px 14px);
+    opacity: 0.06;
+  }
+  // Zickzack
+  &--zigzag {
+    background: url("#{$pattern-svg}width='24' height='14'%3E%3Cpolyline points='0,10 6,4 12,10 18,4 24,10' fill='none' stroke='white' stroke-width='1.2'/%3E%3C/svg%3E");
+  }
+  // Punktraster
+  &--dots {
+    background: radial-gradient(circle, #fff 1.2px, transparent 1.6px) 0 0 / 16px 16px;
+    opacity: 0.09;
+  }
+  // Wellen
+  &--waves {
+    background: url("#{$pattern-svg}width='32' height='16'%3E%3Cpath d='M0 8 Q8 2 16 8 T32 8' fill='none' stroke='white' stroke-width='1.2'/%3E%3C/svg%3E");
+  }
+}
+
+@keyframes wr-pattern { from { opacity: 0; } }
 
 // gestaffelter Aufbau jeder Slide (wird bei jedem Wechsel neu gerendert)
 .wr-in {
@@ -614,7 +654,7 @@ $red: #c0392b;
 @keyframes wr-slide { from { left: 0; opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .wr, .wr-in, .wr__mark--you { animation: none; }
+  .wr, .wr-in, .wr__mark--you, .wr__pattern { animation: none; }
   .wr__confetti { display: none; }
   .wr__bar::after, .wr__card { transition: none; }
 }

@@ -17,6 +17,9 @@ import { environment } from '../../environments/environment';
  */
 const BAR_DEFAULT = '#123a33';
 const BAR_OUTRO = '#a5452a';
+/** Muster über dem Verlauf (.wr__pattern--…), reihum je Slide — benachbarte Slides nie gleich */
+const PATTERNS = ['diamonds', 'pinstripes', 'zigzag', 'dots', 'waves'] as const;
+
 /** Desktop: Grund um die Karte (.wr) */
 const BAR_DESKTOP = '#03070f';
 
@@ -83,6 +86,7 @@ export class WrappedComponent {
    * Slide neu gebaut wird (Aufbau-Animation, Hochzählen, Titelgröße). `track index()` reichte nicht: @for rechnet den
    * Schlüssel auch für den alten Eintrag neu aus, bekam so zweimal den aktuellen Index und behielt das alte HTML.
    */
+  readonly pattern = computed(() => PATTERNS[this.index() % PATTERNS.length]);
   readonly frame = computed(() => [{ index: this.index(), slide: this.current() }]);
   readonly statSlide = computed(() => {
     const s = this.current();
