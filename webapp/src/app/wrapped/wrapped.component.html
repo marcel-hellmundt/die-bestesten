@@ -131,7 +131,7 @@
           @case ('xi') {
             @if (xiSlide(); as xi) {
               <div class="wr__slide wr__slide--xi">
-                <h1 appFitWords class="wr__title wr__title--big wr-in">{{ xi.title }}</h1>
+                <h1 appFitWords class="wr__title wr__title--big wr__title--line wr-in">{{ xi.title }}</h1>
                 <p class="wr__text wr__xi-question wr-in">… deine Spieler ihren besten Spieltag alle am gleichen Wochenende gehabt hätten?</p>
                 <div class="wr__pitch wr-in" [attr.aria-label]="'Beste Aufstellung ' + xi.formation">
                   @for (row of xi.rows; track $index) {

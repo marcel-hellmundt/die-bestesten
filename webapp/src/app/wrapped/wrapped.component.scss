@@ -243,6 +243,9 @@ $pattern-svg: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' ";
   font-weight: 800;
   line-height: 1.1;
 
+  // ganze Überschrift in einer Zeile (appFitWords verkleinert dann, bis sie passt)
+  &--line { white-space: nowrap; }
+
   &--big {
     font-size: clamp(40px, 11vw, 56px);
     font-weight: 900;
@@ -321,7 +324,7 @@ $pattern-svg: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' ";
   display: flex;
   flex-direction: column;
   justify-content: space-around;
-  height: clamp(230px, calc(100cqh - 390px), 460px);
+  height: clamp(230px, calc(100cqh - 345px), 480px);
   padding: 6px 0;
   border: 2px solid rgba(255, 255, 255, 0.35);
   border-radius: 12px;
@@ -364,7 +367,7 @@ $pattern-svg: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' ";
   position: relative;
   display: grid;
   place-items: center;
-  width: clamp(22px, calc((100cqh - 390px) / 4 - 40px), 54px);
+  width: clamp(22px, calc((100cqh - 345px) / 4 - 40px), 56px);
   aspect-ratio: 1;
   border: 2px solid $gold;
   border-radius: 50%;
