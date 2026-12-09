@@ -57,18 +57,14 @@
                 <span class="wr__year">{{ d.year }}</span>
               </h1>
               <p class="wr__text wr-in">
-                {{ d.manager.manager_name }}, {{ d.matchdays }} Spieltage, {{ d.teams.length === 1 ? 'ein Team' : d.teams.length + ' Teams' }}
-                – und ziemlich viele Geschichten.
+                {{ d.manager.manager_name }}, {{ d.matchdays }} Spieltage – und ziemlich viele Geschichten.
               </p>
-              @if (d.teams.length) {
-                <ul class="wr__teams wr-in">
-                  @for (t of d.teams; track t.id) {
-                    <li class="wr__team" [style.--team]="t.color">
-                      <img [src]="teamLogoUrl(t)" alt="" (error)="hide($event)" />
-                      <span>{{ t.team_name }}</span>
-                    </li>
-                  }
-                </ul>
+              <!-- das neuere Team (Teams nach Anlage sortiert): Logo groß, Name darunter -->
+              @if (d.teams[d.teams.length - 1]; as t) {
+                <div class="wr__team wr-in">
+                  <img [src]="teamLogoUrl(t)" alt="" (error)="hide($event)" />
+                  <span>{{ t.team_name }}</span>
+                </div>
               }
               <p class="wr__hint wr-in">Tippen oder wischen zum Weiterblättern</p>
             </div>

@@ -4,7 +4,7 @@ import { environment } from '../../environments/environment';
 
 /**
  * Wrapped-Karte zum Teilen: ein Bild im Format 4:5 (1080 × 1350 — passt in WhatsApp und Instagram), im Browser auf
- * ein Canvas gezeichnet. Oben Name, Foto und Teams, darunter sechs Kacheln mit Wert und Titel der Slide, unten der MVP.
+ * ein Canvas gezeichnet. Oben Foto, Name und das neuere Team, darunter sechs Kacheln mit Wert und Titel der Slide, unten der MVP.
  * Fotos kommen vom Asset-Server (schickt Access-Control-Allow-Origin, sonst wäre das Canvas gesperrt); fehlt eins,
  * stehen dort Initialen bzw. nichts.
  */
@@ -65,15 +65,16 @@ export async function renderShareCard(w: Wrapped, slides: WrappedSlide[]): Promi
   const name = w.manager.manager_name ?? '';
   drawAvatar(ctx, managerPhoto, W / 2, 330, 100, name);
 
-  // Name und Teams
+  // Name und Team
   ctx.fillStyle = '#fff';
   fitFont(ctx, name, W - 2 * PAD, 64, 700, DISPLAY);
   ctx.fillText(name, W / 2, 506);
-  const teams = w.teams.map(t => t.team_name).join(' · ');
-  if (teams) {
+  // das neuere Team (Name meist über beide Saisons gleich)
+  const team = w.teams[w.teams.length - 1]?.team_name ?? '';
+  if (team) {
     ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
-    fitFont(ctx, teams, W - 2 * PAD, 30, 600, SOFT);
-    ctx.fillText(teams, W / 2, 552);
+    fitFont(ctx, team, W - 2 * PAD, 30, 600, SOFT);
+    ctx.fillText(team, W / 2, 552);
   }
 
   // Kacheln: Titel der Slide, Wert, was der Wert ist
