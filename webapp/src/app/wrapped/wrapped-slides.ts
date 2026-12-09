@@ -161,10 +161,9 @@ export const STAT_SLIDES: StatSlideConfig[] = [
   },
   {
     // gekaufte Spieler (Gebot, Sofortkauf, Direktangebot — ohne Zulosung und Tausch), dazu der teuerste Kauf
-    // — Titel vorläufig
     key: 'purchases',
     label: 'Käufe',
-    titles: ['Transferkönig', 'Fleißiger Händler', 'Wählerisch', 'Treue Seele'],
+    titles: ['Kaufrausch', 'Fleißiger Händler', 'Gezielt eingekauft', 'Treue Seele'],
     text: 'Du hast {year} {value} Spieler gekauft',
     detail: 'Teuerster Kauf: {top_buy} für {top_buy_price}',
     background: 'linear-gradient(160deg, #117a8b 0%, #04242a 100%)',
