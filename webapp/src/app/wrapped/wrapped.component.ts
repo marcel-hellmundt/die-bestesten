@@ -39,6 +39,8 @@ export class WrappedComponent {
   readonly data = signal<Wrapped | null>(null);
   readonly error = signal<'unavailable' | 'empty' | 'failed' | null>(null);
   readonly loading = signal(true);
+  /** Gruppenfoto der letzten Slide (img/wrapped/{Jahr}/gruppenfoto.jpg) fehlt → ohne Foto */
+  readonly photoFailed = signal(false);
   readonly index = signal(0);
 
   /** Vorschau: Wrapped eines anderen Managers bzw. vor/nach dem Zeitfenster (nur Admins) */

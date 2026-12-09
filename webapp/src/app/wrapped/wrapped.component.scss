@@ -35,6 +35,8 @@ $red: #c0392b;
   box-shadow: 0 24px 80px rgba(0, 0, 0, 0.6);
   user-select: none;
   touch-action: pan-y; // waagerechtes Wischen gehört uns
+  // Höhe der Karte als Maß (cqh) — z.B. fürs Gruppenfoto, das auf kleinen Handys kleiner wird
+  container-type: size;
   cursor: pointer;
   transition: background 0.5s ease;
 
@@ -346,6 +348,48 @@ $red: #c0392b;
   margin-top: 36px;
   font-size: $font-xs;
   opacity: 0.6;
+}
+
+// Gruppenfoto der letzten Slide: wie eingeklebt — weißer Rahmen, leicht schräg, Klebestreifen über den Ecken.
+// rotate/translate statt transform, damit die Eintritts-Animation (transform) nicht die Neigung überschreibt.
+.wr__photo {
+  position: relative;
+  flex-shrink: 0;
+  // so groß, wie neben Titel, Text und Buttons Platz ist (Höhe der Karte), höchstens 300px
+  width: clamp(130px, calc(100cqh - 510px), min(78%, 300px));
+  margin: 10px 0 14px;
+  padding: 10px;
+  background: #fbfaf5;
+  rotate: -4deg;
+  box-shadow:
+    0 14px 28px rgba(0, 0, 0, 0.45),
+    0 2px 5px rgba(0, 0, 0, 0.3);
+
+  img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: cover;
+    pointer-events: none;
+  }
+}
+
+.wr__tape {
+  position: absolute;
+  width: 34%;
+  height: 22px;
+  // halb durchsichtiges Kreppband, Enden gezackt abgerissen
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0.05)),
+    rgba(236, 224, 188, 0.75);
+  clip-path: polygon(2% 0, 98% 0, 100% 25%, 97% 50%, 100% 75%, 98% 100%, 2% 100%, 0 75%, 3% 50%, 0 25%);
+  // Mitte des Streifens genau auf der Ecke
+  translate: -50% -50%;
+
+  &--tl { top: 4px; left: 4px; rotate: -42deg; }
+  &--tr { top: 4px; left: calc(100% - 4px); rotate: 47deg; }
+  &--bl { top: calc(100% - 4px); left: 4px; rotate: 45deg; }
+  &--br { top: calc(100% - 4px); left: calc(100% - 4px); rotate: -40deg; }
 }
 
 .wr__actions {

@@ -129,8 +129,20 @@
           }
           @case ('outro') {
             <div class="wr__slide wr__slide--center">
-              <span class="wr__emoji wr-in" aria-hidden="true">🎄</span>
               <h1 appFitWords class="wr__title wr__title--big wr-in">Frohe Weihnachten!</h1>
+              @if (!photoFailed()) {
+                <!-- eingeklebt: weißer Rahmen, leicht schräg, Klebestreifen an den Ecken -->
+                <figure class="wr__photo wr-in">
+                  <img [src]="'img/wrapped/' + d.year + '/gruppenfoto.jpg'" [alt]="'Gruppenfoto ' + d.year"
+                       draggable="false" (error)="photoFailed.set(true)">
+                  <span class="wr__tape wr__tape--tl" aria-hidden="true"></span>
+                  <span class="wr__tape wr__tape--tr" aria-hidden="true"></span>
+                  <span class="wr__tape wr__tape--bl" aria-hidden="true"></span>
+                  <span class="wr__tape wr__tape--br" aria-hidden="true"></span>
+                </figure>
+              } @else {
+                <span class="wr__emoji wr-in" aria-hidden="true">🎄</span>
+              }
               <p class="wr__text wr-in">Danke für ein bestestes {{ d.year }} – und einen guten Rutsch in die Rückrunde.</p>
               <div class="wr__actions wr-in">
                 <button type="button" class="wr__btn" (click)="restart()">Nochmal ansehen</button>
