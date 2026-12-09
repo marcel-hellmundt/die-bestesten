@@ -174,12 +174,16 @@ trait WrappedTrait
      */
     private function wrappedCategories(array $totals): array
     {
-        $pick = fn(string $field) => array_map(fn($t) => (float) $t[$field], $totals);
+        $pick   = fn(string $field) => array_map(fn($t) => (float) $t[$field], $totals);
+        $places = $this->wrappedMatchdayPlaces(array_keys($totals));
         return [
             'points'           => $pick('points'),
             // bester / schlechtester gewerteter Spieltag (Punkte)
             'best_matchday'    => $pick('best_matchday'),
             'worst_matchday'   => $pick('worst_matchday'),
+            // Spieltagssiege / letzter Platz am Spieltag (unter den gewerteten Teams, Gleichstand zählt für alle)
+            'matchday_wins'    => $places['matchday_wins'],
+            'matchday_last'    => $places['matchday_last'],
             'goals'            => $pick('goals'),
             'assists'          => $pick('assists'),
             'clean_sheets'     => $pick('clean_sheets'),
@@ -190,6 +194,39 @@ trait WrappedTrait
             'sending_offs'     => array_map(fn($t) => (float) $t['red_cards'] + (float) $t['yellow_red_cards'], $totals),
             'bench_goals'      => $this->wrappedBenchGoals(array_keys($totals)),
         ];
+    }
+
+    /**
+     * Wie oft ein Manager am Spieltag Erster bzw. Letzter war — unter den gewerteten Teams (invalid = 0), bei
+     * Gleichstand zählt es für alle → ['matchday_wins' => [manager_id => n], 'matchday_last' => [manager_id => n]].
+     */
+    private function wrappedMatchdayPlaces(array $managerIds): array
+    {
+        $wins = $last = array_fill_keys($managerIds, 0.0);
+        $league = $this->wrappedLeague();
+        $ids = $league ? $this->wrappedMatchdayIds() : [];
+        if (!$ids || !$managerIds) return ['matchday_wins' => $wins, 'matchday_last' => $last];
+        $ph = implode(',', array_fill(0, count($ids), '?'));
+
+        $q = $this->wrappedCon($league)->prepare(
+            "SELECT t.manager_id, tr.matchday_id, tr.points
+             FROM team_rating tr JOIN team t ON t.id = tr.team_id
+             WHERE tr.invalid = 0 AND tr.matchday_id IN ($ph)"
+        );
+        $q->execute($ids);
+        $byMatchday = [];
+        foreach ($q->fetchAll(PDO::FETCH_ASSOC) as $r) $byMatchday[$r['matchday_id']][$r['manager_id']] = (int) $r['points'];
+
+        foreach ($byMatchday as $points) {
+            $max = max($points);
+            $min = min($points);
+            foreach ($points as $managerId => $p) {
+                if (!array_key_exists($managerId, $wins)) continue;
+                if ($p === $max) $wins[$managerId]++;
+                if ($p === $min) $last[$managerId]++;
+            }
+        }
+        return ['matchday_wins' => $wins, 'matchday_last' => $last];
     }
 
     /**

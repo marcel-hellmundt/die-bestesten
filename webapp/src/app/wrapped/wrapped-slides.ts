@@ -58,6 +58,25 @@ export const STAT_SLIDES: StatSlideConfig[] = [
     background: 'linear-gradient(160deg, #4d5656 0%, #121515 100%)',
   },
   {
+    // Erster am Spieltag (unter den gewerteten Teams, Gleichstand zählt für alle) — vorläufige Titel
+    key: 'matchday_wins',
+    label: 'Spieltagssiege',
+    titles: ['Seriensieger', 'Gipfelstürmer', 'Ab und zu ganz oben', 'Selten ganz oben'],
+    text: 'Du hast {year} {value} Spieltage gewonnen',
+    textOne: 'Du hast {year} {value} Spieltag gewonnen',
+    background: 'linear-gradient(160deg, #148f77 0%, #05241e 100%)',
+  },
+  {
+    // Letzter am Spieltag ("rote Laterne") — weniger ist besser; vorläufige Titel
+    key: 'matchday_last',
+    label: 'Letzter Platz',
+    titles: ['Rote Laterne', 'Kellerkind', 'Selten im Keller', 'Kaum im Keller'],
+    text: 'Du warst {year} an {value} Spieltagen Letzter',
+    textOne: 'Du warst {year} an {value} Spieltag Letzter',
+    higherIsBetter: false,
+    background: 'linear-gradient(160deg, #a04000 0%, #260f00 100%)',
+  },
+  {
     key: 'goals',
     label: 'Tore',
     titles: ['Torfieber', 'Zug zum Tor', 'Ladehemmung', 'Torflaute'],
