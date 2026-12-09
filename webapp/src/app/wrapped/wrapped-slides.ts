@@ -16,6 +16,8 @@ export interface StatSlideConfig {
   titles: [string, string, string, string];
   /** Satz zum Wert — {value} wird groß und hochzählend eingesetzt, {year} = Jahr */
   text: string;
+  /** Satz, wenn der Wert genau 1 ist (Einzahl) — sonst gilt text */
+  textOne?: string;
   /** Mehr ist besser? (bei Karten z.B. nicht) — steuert den Vergleichssatz */
   higherIsBetter?: boolean;
   /** Nachkommastellen des Werts (Standard 0) */
@@ -42,6 +44,14 @@ export const STAT_SLIDES: StatSlideConfig[] = [
     titles: ['Spielmacher', 'Ballverteiler', 'Selbst ist der Stürmer', 'Querpass ins Nichts'],
     text: 'Deine Spieler haben {year} {value} Tore vorbereitet',
     background: 'linear-gradient(160deg, #6c3483 0%, #1e0b2b 100%)',
+  },
+  {
+    // Weiße Weste gibt es nur für Torhüter — gezählt, wenn er aufgestellt war; vorläufige Titel
+    key: 'clean_sheets',
+    titles: ['Die Null steht', 'Sicherer Rückhalt', 'Wackelige Abwehr', 'Schießbude'],
+    text: 'Deine Torhüter blieben {year} in {value} Spielen ohne Gegentor',
+    textOne: 'Deine Torhüter blieben {year} in {value} Spiel ohne Gegentor',
+    background: 'linear-gradient(160deg, #5d6d7e 0%, #1c2329 100%)',
   },
   {
     // Tore von Kaderspielern, die an dem Spieltag nicht aufgestellt waren
@@ -83,7 +93,8 @@ export function buildSlides(w: Wrapped): WrappedSlide[] {
     const stat = w.stats[cfg.key];
     if (!stat) continue;
     const title = cfg.titles[(stat.tier ?? 1) - 1] ?? cfg.titles[0];
-    const [before, after = ''] = cfg.text.replaceAll('{year}', String(w.year)).split('{value}');
+    const text = stat.value === 1 && cfg.textOne ? cfg.textOne : cfg.text;
+    const [before, after = ''] = text.replaceAll('{year}', String(w.year)).split('{value}');
     slides.push({
       kind: 'stat', key: cfg.key, title, before, after, stat, decimals: cfg.decimals ?? 0,
       comparison: comparisonText(stat, cfg.higherIsBetter ?? true), background: cfg.background,
