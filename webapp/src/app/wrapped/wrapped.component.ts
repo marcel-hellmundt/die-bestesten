@@ -12,13 +12,34 @@ import { environment } from '../../environments/environment';
 
 /**
  * Farbe der Browser-Leiste (meta theme-color) je Slide = Farbe der Karte ganz oben, damit die Story auf dem Handy
- * bis in die Leiste reicht. Stat-Slides: erste Farbe ihres Verlaufs; sonst der Grund der Karte (SCSS: $night mit
+ * bis in die Leiste reicht. Stat-Slides: die dunkle Seite ihres Verlaufs in der obersten Reihe (gradientTopColor); sonst der Grund der Karte (SCSS: $night mit
  * Tannen-Schein bzw. Outro rot mit Gold-Schein), oben gemittelt.
  */
 const BAR_DEFAULT = '#123a33';
 const BAR_OUTRO = '#a5452a';
+/**
+ * Farbe eines linearen Verlaufs ("linear-gradient(160deg, #a 0%, #b 100%)") in der obersten Pixelreihe einer Fläche
+ * w × h, dort wo der Verlauf in dieser Reihe am weitesten ist (bei 160deg oben rechts — die dunkle Seite; die erste
+ * Farbe allein wäre die helle Ecke oben links). Daran setzt die Browser-Leiste an.
+ * null, wenn sich der Verlauf nicht lesen lässt.
+ */
+export function gradientTopColor(background: string, w: number, h: number): string | null {
+  const angle = /linear-gradient\(\s*(-?[\d.]+)deg/.exec(background);
+  const stops = [...background.matchAll(/#([0-9a-f]{6})\s+([\d.]+)%/gi)]
+    .map(m => ({ rgb: [0, 2, 4].map(i => parseInt(m[1].slice(i, i + 2), 16)), at: parseFloat(m[2]) / 100 }));
+  if (!angle || stops.length < 2) return null;
+  const a = parseFloat(angle[1]) * Math.PI / 180;
+  // Länge der Verlaufslinie (CSS) und Lage des Punkts oben links/rechts darauf (0 … 1) — der weitere zählt
+  const length = Math.abs(w * Math.sin(a)) + Math.abs(h * Math.cos(a));
+  const t = 0.5 + (Math.abs(w / 2 * Math.sin(a)) + h / 2 * Math.cos(a)) / length;
+  const i = Math.max(0, stops.findIndex(s => s.at >= t) - 1);
+  const [s0, s1] = [stops[i], stops[Math.min(i + 1, stops.length - 1)]];
+  const f = s1.at > s0.at ? Math.min(1, Math.max(0, (t - s0.at) / (s1.at - s0.at))) : 0;
+  return '#' + s0.rgb.map((v, k) => Math.round(v + (s1.rgb[k] - v) * f).toString(16).padStart(2, '0')).join('');
+}
+
 /** Muster über dem Verlauf (.wr__pattern--…), reihum je Slide — benachbarte Slides nie gleich */
-const PATTERNS = ['diamonds', 'pinstripes', 'zigzag', 'dots', 'waves'] as const;
+const PATTERNS = ['diamonds', 'zigzag', 'dots', 'waves'] as const;
 
 /** Desktop: Grund um die Karte (.wr) */
 const BAR_DESKTOP = '#03070f';
@@ -128,7 +149,8 @@ export class WrappedComponent {
     effect(() => {
       const s = this.current();
       const top = !isPhone() ? BAR_DESKTOP
-        : s?.kind === 'stat' || s?.kind === 'xi' ? s.background.match(/#[0-9a-f]{6}/i)?.[0] ?? BAR_DEFAULT
+        : s?.kind === 'stat' || s?.kind === 'xi'
+          ? gradientTopColor(s.background, window.innerWidth, window.innerHeight) ?? BAR_DEFAULT
         : s?.kind === 'outro' ? BAR_OUTRO : BAR_DEFAULT;
       theme.barColor.set(top);
     });

@@ -162,14 +162,10 @@ $pattern-svg: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' ";
   mask-image: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, 0.35) 100%);
   animation: wr-pattern 1.2s ease-out both;
 
-  // Rauten (Linien)
+  // gefüllte Rauten, versetzt, mit Abstand zueinander
   &--diamonds {
-    background: url("#{$pattern-svg}width='28' height='28'%3E%3Cpath d='M14 0L28 14L14 28L0 14Z' fill='none' stroke='white' stroke-width='1'/%3E%3C/svg%3E");
-  }
-  // Nadelstreifen
-  &--pinstripes {
-    background: repeating-linear-gradient(90deg, #fff 0 1px, transparent 1px 14px);
-    opacity: 0.06;
+    background: url("#{$pattern-svg}width='24' height='24'%3E%3Cg fill='white'%3E%3Cpath d='M12 7L17 12L12 17L7 12Z'/%3E%3Cpath d='M0 -5L5 0L0 5L-5 0Z M24 -5L29 0L24 5L19 0Z M0 19L5 24L0 29L-5 24Z M24 19L29 24L24 29L19 24Z'/%3E%3C/g%3E%3C/svg%3E");
+    opacity: 0.05;
   }
   // Zickzack
   &--zigzag {
