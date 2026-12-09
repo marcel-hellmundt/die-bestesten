@@ -40,13 +40,16 @@ $red: #c0392b;
   cursor: pointer;
   transition: background 0.5s ease;
 
+  // eigener Stapel: das Muster (z-index -1) liegt über dem Verlauf, aber unter dem Inhalt
+  isolation: isolate;
+
   // globale Typografie (Farbe von h1/p) gilt hier nicht — das Motiv hat feste Farben
   h1, h2, p { color: inherit; }
 
   &--outro {
     background:
       radial-gradient(circle at 50% 0%, rgba($gold, 0.35), transparent 60%),
-      linear-gradient(160deg, #8e1f1f 0%, #3b0d0d 100%);
+      linear-gradient(180deg, #8e1f1f 0%, #3b0d0d 100%);
   }
 
   @media (max-width: $mobile-breakpoint) {
@@ -141,12 +144,55 @@ $red: #c0392b;
     text-align: center;
   }
 
+  // letzte Slide: Titel ganz oben, Text + Buttons ganz unten, dazwischen wächst das Foto
+  &--outro {
+    justify-content: flex-start;
+    padding-top: 8px;
+    padding-bottom: 32px;
+  }
+
   // Desktop: Platz für die Pfeile links und rechts
   @media (min-width: calc(#{$mobile-breakpoint} + 1px)) {
     padding-left: 60px;
     padding-right: 60px;
   }
 }
+
+// Muster über dem Verlauf: weiße Linien, sehr transparent, nach unten auslaufend — soll edel wirken, nicht ablenken
+$pattern-svg: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' ";
+.wr__pattern {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.07;
+  // oben auf 100px aus dem Nichts einblenden (weicher Übergang zur Browser-Leiste), nach unten auslaufen
+  mask-image: linear-gradient(180deg, transparent 0, #000 100px, rgba(0, 0, 0, 0.35) 100%);
+  animation: wr-pattern 1.2s ease-out both;
+
+  // gefüllte Rauten (1:2), versetzt, mit Abstand zueinander
+  &--diamonds {
+    background: url("#{$pattern-svg}width='24' height='40'%3E%3Cpath fill='white' d='M12 9L17.5 20L12 31L6.5 20Z M0 -11L5.5 0L0 11L-5.5 0Z M24 -11L29.5 0L24 11L18.5 0Z M0 29L5.5 40L0 51L-5.5 40Z M24 29L29.5 40L24 51L18.5 40Z'/%3E%3C/svg%3E");
+    opacity: 0.05;
+  }
+  // Zickzack: dicke, durchgezogene Linien mit viel Abstand (Linie über den Rand der Kachel hinaus, damit sie nahtlos anschließt)
+  &--zigzag {
+    background: url("#{$pattern-svg}width='48' height='24'%3E%3Cpolyline points='-12,8 0,16 12,8 24,16 36,8 48,16 60,8' fill='none' stroke='white' stroke-width='4'/%3E%3C/svg%3E");
+    opacity: 0.05;
+  }
+  // Nadelstreifen, kräftig
+  &--pinstripes {
+    background: repeating-linear-gradient(90deg, #fff 0 3px, transparent 3px 22px);
+    opacity: 0.05;
+  }
+  // Punktraster
+  &--dots {
+    background: radial-gradient(circle, #fff 1.2px, transparent 1.6px) 0 0 / 16px 16px;
+    opacity: 0.09;
+  }
+}
+
+@keyframes wr-pattern { from { opacity: 0; } }
 
 // gestaffelter Aufbau jeder Slide (wird bei jedem Wechsel neu gerendert)
 .wr-in {
@@ -202,6 +248,9 @@ $red: #c0392b;
   font-size: 32px;
   font-weight: 800;
   line-height: 1.1;
+
+  // ganze Überschrift in einer Zeile (appFitWords verkleinert dann, bis sie passt)
+  &--line { white-space: nowrap; }
 
   &--big {
     font-size: clamp(40px, 11vw, 56px);
@@ -266,6 +315,99 @@ $red: #c0392b;
   text-align: center;
 }
 
+// Beste 11: Spielfeld (eigenes Motiv, feste Farben), Sturm oben, Tor unten
+.wr__slide--xi { gap: 12px; }
+
+.wr__xi-question {
+  font-size: $font-md;
+  line-height: 1.35;
+  opacity: 0.9;
+}
+
+.wr__pitch {
+  position: relative;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  height: clamp(230px, calc(100cqh - 345px), 480px);
+  padding: 6px 0;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-radius: 12px;
+  background:
+    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.05) 0 12.5%, transparent 12.5% 25%),
+    rgba(0, 0, 0, 0.18);
+  overflow: hidden;
+
+  // Mittellinie + Strafraum unten
+  &::before, &::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    border: 2px solid rgba(255, 255, 255, 0.25);
+    transform: translateX(-50%);
+    pointer-events: none;
+  }
+  &::before { top: -2px; width: 40%; height: 16%; border-top: 0; }
+  &::after { bottom: -2px; width: 40%; height: 16%; border-bottom: 0; }
+}
+
+.wr__pitch-row {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  justify-content: space-evenly;
+}
+
+.wr__xi-player {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: 19%;
+  min-width: 0;
+  animation: wr-in 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+
+.wr__xi-photo {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: clamp(22px, calc((100cqh - 345px) / 4 - 40px), 56px);
+  aspect-ratio: 1;
+  border: 2px solid $gold;
+  border-radius: 50%;
+  background: #0d3a20;
+  overflow: hidden;
+  font-family: $font-display;
+  font-size: 13px;
+  font-weight: 800;
+
+  // deckt die Initialen ab (Fotos sind freigestellt)
+  img { position: absolute; inset: 0; width: 100%; height: 100%; background: #0d3a20; object-fit: cover; object-position: top center; }
+}
+
+.wr__xi-name {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.wr__xi-points {
+  padding: 0 6px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.35);
+  color: $gold;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+
 .wr__compare {
   margin: 0;
   font-size: $font-md;
@@ -300,6 +442,24 @@ $red: #c0392b;
 // Skala: wo liegst du zwischen Minimum und Maximum der Liga, wo der Durchschnitt
 .wr__scale {
   margin-top: 24px;
+
+  // schmale Variante (Beste 11): Werte links/rechts neben der Leiste, kein Platz-Text darunter
+  &--compact {
+    align-self: stretch;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 18px 0 14px;
+    font-size: $font-xs;
+
+    > span { opacity: 0.6; font-variant-numeric: tabular-nums; }
+    .wr__track { flex: 1; height: 6px; }
+    .wr__mark--avg { width: 10px; height: 10px; .wr__mark-label { top: 14px; } }
+    .wr__mark--you { width: 16px; height: 16px; .wr__mark-label { bottom: 20px; } }
+
+    // sehr kleine Handys: kein Platz neben dem Spielfeld
+    @container (max-height: 600px) { display: none; }
+  }
 }
 
 .wr__track {
@@ -350,18 +510,23 @@ $red: #c0392b;
 
 // Gruppenfoto der letzten Slide: wie eingeklebt — weißer Rahmen, leicht schräg, Klebestreifen über den Ecken.
 // rotate/translate statt transform, damit die Eintritts-Animation (transform) nicht die Neigung überschreibt.
+// nimmt den Platz zwischen Titel und Text ein; das Foto richtet sich nach dieser Fläche (cqw/cqh)
+.wr__photo-box {
+  flex: 1;
+  min-height: 0;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  container-type: size;
+}
+
 .wr__photo {
   position: relative;
   flex-shrink: 0;
-  // so groß, wie neben Titel, Text und Buttons Platz ist (Höhe der Karte), höchstens 300px
-  width: clamp(130px, calc(100cqh - 530px), min(78%, 300px));
-  margin: 24px 0 30px;
-
-  // sehr kleine Handys (Browserleisten sichtbar): enger, damit beide Buttons noch zu sehen sind
-  @container (max-height: 600px) {
-    width: 104px;
-    margin: 6px 0 10px;
-  }
+  // so groß wie die Fläche zulässt — quadratisch, Rahmen + überstehende Klebestreifen + Neigung abgezogen
+  width: min(86cqw, 100cqh - 48px, 420px);
+  margin: 0;
   padding: 10px;
   background: #fbfaf5;
   rotate: -4deg;
@@ -402,7 +567,7 @@ $red: #c0392b;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  width: clamp(150px, calc((100cqh - 400px) * 0.8), 100%);
+  width: clamp(150px, calc((100cqh - 330px) * 0.8), 100%);
   aspect-ratio: 4 / 5;
   border-radius: 16px;
   background: rgba(255, 255, 255, 0.06);
@@ -419,24 +584,27 @@ $red: #c0392b;
   .wr__hint { padding: 0 16px; }
 }
 
+// Buttons nebeneinander und kompakt — der Inhalt darüber (Karte, Foto) bekommt den Platz
 .wr__actions {
   display: flex;
-  flex-direction: column;
-  gap: 10px;
+  justify-content: center;
+  gap: 8px;
   width: 100%;
-  max-width: 280px;
+
+  .wr__btn { flex: 0 1 auto; }
 }
 
 .wr__btn {
-  min-height: 52px;
-  padding: 0 24px;
+  min-height: 40px;
+  padding: 0 18px;
   border: none;
   border-radius: 999px;
   background: $gold;
   color: $night;
   font-family: $font-display;
-  font-size: $font-lg;
+  font-size: $font-md;
   font-weight: 800;
+  white-space: nowrap;
   cursor: pointer;
   &:hover:not(:disabled) { filter: brightness(1.08); }
   &:disabled { opacity: 0.5; cursor: default; }
@@ -503,7 +671,7 @@ $red: #c0392b;
 @keyframes wr-slide { from { left: 0; opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .wr, .wr-in, .wr__mark--you { animation: none; }
+  .wr, .wr-in, .wr__mark--you, .wr__pattern { animation: none; }
   .wr__confetti { display: none; }
   .wr__bar::after, .wr__card { transition: none; }
 }

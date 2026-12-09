@@ -1,13 +1,52 @@
-import { Component, DestroyRef, HostListener, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, HostListener, computed, effect, inject, signal } from '@angular/core';
 import { Location } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ApiService } from '../core/api.service';
 import { AuthService } from '../auth/auth.service';
+import { ThemeService } from '../core/theme.service';
 import { Wrapped, WrappedService } from '../core/wrapped.service';
 import { WrappedSlide, buildSlides } from './wrapped-slides';
 import { renderShareCard } from './share-card';
 import { environment } from '../../environments/environment';
+
+/**
+ * Farbe der Browser-Leiste (meta theme-color) je Slide = Farbe der Karte ganz oben, damit die Story auf dem Handy
+ * bis in die Leiste reicht. Stat-Slides: die dunkle Seite ihres Verlaufs in der obersten Reihe (gradientTopColor); sonst der Grund der Karte (SCSS: $night mit
+ * Tannen-Schein bzw. Outro rot mit Gold-Schein), oben gemittelt.
+ */
+const BAR_DEFAULT = '#123a33';
+const BAR_OUTRO = '#a5452a';
+/**
+ * Farbe eines linearen Verlaufs ("linear-gradient(180deg, #a 0%, #b 100%)") in der obersten Pixelreihe einer Fläche
+ * w × h. Die Slides verlaufen senkrecht (180deg), dann ist das genau die erste Farbe; bei einem schrägen Verlauf die
+ * Stelle, wo er in dieser Reihe am weitesten ist (z.B. 160deg: oben rechts — die dunkle Seite; die erste
+ * Farbe allein wäre die helle Ecke oben links). Daran setzt die Browser-Leiste an.
+ * null, wenn sich der Verlauf nicht lesen lässt.
+ */
+export function gradientTopColor(background: string, w: number, h: number): string | null {
+  const angle = /linear-gradient\(\s*(-?[\d.]+)deg/.exec(background);
+  const stops = [...background.matchAll(/#([0-9a-f]{6})\s+([\d.]+)%/gi)]
+    .map(m => ({ rgb: [0, 2, 4].map(i => parseInt(m[1].slice(i, i + 2), 16)), at: parseFloat(m[2]) / 100 }));
+  if (!angle || stops.length < 2) return null;
+  const a = parseFloat(angle[1]) * Math.PI / 180;
+  // Länge der Verlaufslinie (CSS) und Lage des Punkts oben links/rechts darauf (0 … 1) — der weitere zählt
+  const length = Math.abs(w * Math.sin(a)) + Math.abs(h * Math.cos(a));
+  const t = 0.5 + (Math.abs(w / 2 * Math.sin(a)) + h / 2 * Math.cos(a)) / length;
+  const i = Math.max(0, stops.findIndex(s => s.at >= t) - 1);
+  const [s0, s1] = [stops[i], stops[Math.min(i + 1, stops.length - 1)]];
+  const f = s1.at > s0.at ? Math.min(1, Math.max(0, (t - s0.at) / (s1.at - s0.at))) : 0;
+  return '#' + s0.rgb.map((v, k) => Math.round(v + (s1.rgb[k] - v) * f).toString(16).padStart(2, '0')).join('');
+}
+
+/** Verlauf der ersten Slide (Intro) — zum Ausprobieren */
+const INTRO_BACKGROUND = 'linear-gradient(180deg, #c04848 0%, #480048 100%)';
+
+/** Muster über dem Verlauf (.wr__pattern--…), reihum je Slide — benachbarte Slides nie gleich */
+const PATTERNS = ['diamonds', 'zigzag', 'pinstripes', 'dots'] as const;
+
+/** Desktop: Grund um die Karte (.wr) */
+const BAR_DESKTOP = '#03070f';
 
 /** Ab so vielen Pixeln waagerecht gilt eine Bewegung als Wischen statt Tippen */
 const SWIPE_PX = 50;
@@ -67,9 +106,29 @@ export class WrappedComponent {
     return d ? buildSlides(d) : [];
   });
   readonly current = computed<WrappedSlide | null>(() => this.slides()[this.index()] ?? null);
+  /**
+   * Die angezeigte Slide als Liste mit einem Eintrag, Schlüssel = Index — für `@for … track f.index`, damit jede
+   * Slide neu gebaut wird (Aufbau-Animation, Hochzählen, Titelgröße). `track index()` reichte nicht: @for rechnet den
+   * Schlüssel auch für den alten Eintrag neu aus, bekam so zweimal den aktuellen Index und behielt das alte HTML.
+   */
+  readonly pattern = computed(() => PATTERNS[this.index() % PATTERNS.length]);
+  readonly frame = computed(() => [{ index: this.index(), slide: this.current() }]);
   readonly statSlide = computed(() => {
     const s = this.current();
     return s?.kind === 'stat' ? s : null;
+  });
+  readonly xiSlide = computed(() => {
+    const s = this.current();
+    return s?.kind === 'xi' ? s : null;
+  });
+  /**
+   * eigener Verlauf der Slide (Stat-Slides, Beste 11, Intro) — null = Grund der Karte aus dem SCSS. Solange noch keine
+   * Slide da ist (Laden, Hinweis), schon der des Intros: sonst blendet die Karte beim Öffnen erst vom alten Grund über.
+   */
+  readonly cardBackground = computed<string | null>(() => {
+    const s = this.current();
+    if (s?.kind === 'stat' || s?.kind === 'xi') return s.background;
+    return !s || s.kind === 'intro' ? INTRO_BACKGROUND : null;
   });
   readonly isFirst = computed(() => this.index() === 0);
   readonly isLast = computed(() => this.index() >= this.slides().length - 1);
@@ -94,9 +153,25 @@ export class WrappedComponent {
     this.previewManagerId.set(managerId);
     this.load(managerId);
 
+    // Browser-Leiste in der Farbe der Slide (Handy: Karte füllt den Bildschirm; Desktop: dunkler Grund)
+    const theme = inject(ThemeService);
+    const phone = window.matchMedia('(max-width: 768px)');
+    const isPhone = signal(phone.matches);
+    const onPhone = (e: MediaQueryListEvent) => isPhone.set(e.matches);
+    phone.addEventListener('change', onPhone);
+    effect(() => {
+      const bg = this.cardBackground();
+      const top = !isPhone() ? BAR_DESKTOP
+        : bg ? gradientTopColor(bg, window.innerWidth, window.innerHeight) ?? BAR_DEFAULT
+        : this.current()?.kind === 'outro' ? BAR_OUTRO : BAR_DEFAULT;
+      theme.barColor.set(top);
+    });
+
     // Seite im Hintergrund nicht scrollen lassen, solange die Story offen ist
     document.body.style.overflow = 'hidden';
     inject(DestroyRef).onDestroy(() => {
+      theme.barColor.set(null);
+      phone.removeEventListener('change', onPhone);
       document.body.style.overflow = '';
       const url = this.shareUrl();
       if (url) URL.revokeObjectURL(url);

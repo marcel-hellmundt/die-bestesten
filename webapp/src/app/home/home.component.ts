@@ -4,6 +4,7 @@ import { forkJoin, of, combineLatest } from 'rxjs';
 import { filter, take, switchMap, map, catchError } from 'rxjs/operators';
 import { toObservable } from '@angular/core/rxjs-interop';
 import { DataCacheService } from '../core/data-cache.service';
+import { WrappedService } from '../core/wrapped.service';
 import { ApiService } from '../core/api.service';
 import { Matchday } from '../core/models/matchday.model';
 import { environment } from '../../environments/environment';
@@ -17,6 +18,8 @@ import { environment } from '../../environments/environment';
 export class HomeComponent {
   cache  = inject(DataCacheService);
   router = inject(Router);
+  /** Wrapped im Zeitfenster: auf dem Handy eine Karte ganz oben (am Desktop steht es oben in der Sidebar) */
+  readonly wrapped = inject(WrappedService);
   private api = inject(ApiService);
 
   matchdays        = signal<Matchday[]>([]);

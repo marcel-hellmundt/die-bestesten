@@ -196,6 +196,8 @@ trait WrappedTrait
             'stats'          => $stats,
             // persönliches Best-of, ohne Vergleich: die punktbesten Spieler (aufgestellt, für ihn)
             'top_players'    => $this->wrappedTopPlayers($managerId),
+            // und daraus die beste gültige Elf des Jahres
+            'best_xi'        => $this->wrappedBestXi($managerId),
         ];
     }
 
@@ -237,6 +239,12 @@ trait WrappedTrait
             ),
             // Einträge auf /daten/ratings (Einsatz, Note, Statistik)
             'entries'          => array_map(fn($e) => (float) $e['total'], $this->wrappedEntries()),
+            // Beste 11 ("Was wäre, wenn …"): Punkte der besten Elf, je Spieler sein bester Spieltag — nur wer eine
+            // volle Elf zusammenbekommt
+            'best_xi'          => array_filter(array_map(
+                fn($m) => ($xi = $this->wrappedBestXi((string) $m)) ? (float) $xi['points'] : null,
+                array_combine(array_keys($totals), array_keys($totals))
+            ), fn($v) => $v !== null),
         ];
     }
 
@@ -505,6 +513,7 @@ trait WrappedTrait
                 $pid = $r['player_id'];
                 $players[$m][$pid]['points']    = ($players[$m][$pid]['points'] ?? 0) + $rating[0];
                 $players[$m][$pid]['matchdays'] = ($players[$m][$pid]['matchdays'] ?? 0) + 1;
+                $players[$m][$pid]['best']      = max($players[$m][$pid]['best'] ?? PHP_INT_MIN, $rating[0]);
             } else {
                 $benchPoints[$m] += max(0, $rating[0]);
                 $benchGoals[$m]  += $rating[1];
@@ -515,23 +524,79 @@ trait WrappedTrait
 
     /**
      * Die punktbesten Spieler eines Managers (nur Punkte, die sie aufgestellt für ihn geholt haben) →
-     * [{player_id, displayname, points, matchdays, photo_season_id}], beste zuerst (Gleichstand: mehr Spieltage, Name).
-     * photo_season_id = jüngste Saison mit Foto, null ohne.
+     * [{player_id, displayname, position, points, matchdays, photo_season_id}], beste zuerst (Gleichstand: mehr
+     * Spieltage, Name). photo_season_id = jüngste Saison mit Foto, null ohne.
      */
     private function wrappedTopPlayers(string $managerId, int $limit = 3): array
     {
+        return array_map(function ($p) { unset($p['best']); return $p; },
+            array_slice($this->wrappedManagerPlayers($managerId), 0, $limit));
+    }
+
+    /**
+     * Beste 11 des Jahres eines Managers: aus allen Spielern, die er an Spieltagen des Jahres aufgestellt hatte, die
+     * gültige Formation (VALID_FORMATIONS) mit den meisten Punkten — je Spieler zählt nur sein bester Spieltag, an
+     * dem er für ihn aufgestellt war (sonst wären Spieler, die in beiden Saisons bei ihm standen, mit doppelt so
+     * vielen Einsätzen im Vorteil), jeder höchstens einmal → {formation ("4-3-3"), points, players:[wie
+     * wrappedTopPlayers(), points = Punkte des besten Spieltags]} (Tor, Abwehr, Mittelfeld, Sturm; je Position nach
+     * Punkten). Gleich viele Punkte in zwei Formationen → die erste aus VALID_FORMATIONS. null, wenn keine Formation
+     * voll wird.
+     */
+    private function wrappedBestXi(string $managerId): ?array
+    {
+        $byPos = ['GOALKEEPER' => [], 'DEFENDER' => [], 'MIDFIELDER' => [], 'FORWARD' => []];
+        foreach ($this->wrappedManagerPlayers($managerId) as $p) {
+            $p['points'] = $p['best'];
+            unset($p['best']);
+            if (isset($byPos[$p['position']])) $byPos[$p['position']][] = $p;
+        }
+        foreach ($byPos as &$list) {
+            usort($list, fn($a, $b) => [$b['points'], $b['matchdays'], $a['displayname']] <=> [$a['points'], $a['matchdays'], $b['displayname']]);
+        }
+        unset($list);
+        $best = null;
+        foreach (self::VALID_FORMATIONS as [$gk, $def, $mid, $fwd]) {
+            $need = ['GOALKEEPER' => $gk, 'DEFENDER' => $def, 'MIDFIELDER' => $mid, 'FORWARD' => $fwd];
+            $players = [];
+            foreach ($need as $pos => $n) {
+                if (count($byPos[$pos]) < $n) continue 2;
+                $players = array_merge($players, array_slice($byPos[$pos], 0, $n));
+            }
+            $points = array_sum(array_column($players, 'points'));
+            if ($best === null || $points > $best['points']) {
+                $best = ['formation' => "$def-$mid-$fwd", 'points' => $points, 'players' => $players];
+            }
+        }
+        return $best;
+    }
+
+    private array $wrappedManagerPlayersCache = [];
+
+    /**
+     * Alle Spieler, die ein Manager im Jahr aufgestellt hatte (mit Bewertung), mit Namen, Position und Foto → nach
+     * Punkten für ihn absteigend (Gleichstand: mehr Spieltage, Name). position = aus der jüngsten Saison des Jahres,
+     * bei zwei Zeilen einer Saison die aus der Division der Liga.
+     */
+    private function wrappedManagerPlayers(string $managerId): array
+    {
+        if (isset($this->wrappedManagerPlayersCache[$managerId])) return $this->wrappedManagerPlayersCache[$managerId];
         $ps = $this->wrappedPlayerData()['players'][$managerId] ?? [];
-        if (!$ps) return [];
-        $ids = array_map('strval', array_keys($ps));
-        $ph  = implode(',', array_fill(0, count($ids), '?'));
+        $seasonIds = $this->wrappedSeasonIds();
+        if (!$ps || !$seasonIds) return $this->wrappedManagerPlayersCache[$managerId] = [];
+        $ids  = array_map('strval', array_keys($ps));
+        $phS  = implode(',', array_fill(0, count($seasonIds), '?'));
+        $phP  = implode(',', array_fill(0, count($ids), '?'));
         $q = $this->con->prepare(
             "SELECT p.id, p.displayname,
                     (SELECT pis.season_id FROM player_in_season pis JOIN season s ON s.id = pis.season_id
                      WHERE pis.player_id = p.id AND pis.photo_uploaded = 1
-                     ORDER BY s.start_date DESC LIMIT 1) AS photo_season_id
-             FROM player p WHERE p.id IN ($ph)"
+                     ORDER BY s.start_date DESC LIMIT 1) AS photo_season_id,
+                    (SELECT pis.position FROM player_in_season pis JOIN season s ON s.id = pis.season_id
+                     WHERE pis.player_id = p.id AND pis.season_id IN ($phS)
+                     ORDER BY s.start_date DESC, pis.division_id = ? DESC LIMIT 1) AS position
+             FROM player p WHERE p.id IN ($phP)"
         );
-        $q->execute($ids);
+        $q->execute(array_merge($seasonIds, [(string) ($this->wrappedLeague()['division_id'] ?? '')], $ids));
         $info = [];
         foreach ($q->fetchAll(PDO::FETCH_ASSOC) as $r) $info[$r['id']] = $r;
 
@@ -540,13 +605,15 @@ trait WrappedTrait
             $rows[] = [
                 'player_id'       => (string) $pid,
                 'displayname'     => $info[$pid]['displayname'] ?? null,
+                'position'        => $info[$pid]['position'] ?? null,
                 'points'          => (int) $p['points'],
                 'matchdays'       => (int) $p['matchdays'],
+                'best'            => (int) $p['best'],
                 'photo_season_id' => $info[$pid]['photo_season_id'] ?? null,
             ];
         }
         usort($rows, fn($a, $b) => [$b['points'], $b['matchdays'], $a['displayname']] <=> [$a['points'], $a['matchdays'], $b['displayname']]);
-        return array_slice($rows, 0, $limit);
+        return $this->wrappedManagerPlayersCache[$managerId] = $rows;
     }
 
     /**

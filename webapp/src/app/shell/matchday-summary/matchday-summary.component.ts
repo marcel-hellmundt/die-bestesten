@@ -29,6 +29,15 @@ export class MatchdaySummaryComponent {
   count = computed(() => this.svc.shown().length);
   position = computed(() => Math.min(this.index(), Math.max(0, this.count() - 1)));
   current = computed<MatchdaySummary | null>(() => this.svc.shown()[this.position()] ?? null);
+  /**
+   * Die angezeigte Zusammenfassung als Liste mit einem Eintrag, Schlüssel = Position — für `@for … track pg.position`,
+   * damit der Inhalt je Zusammenfassung neu gebaut wird (Einblend-Animation). `track position()` reichte nicht: @for
+   * rechnet den Schlüssel auch für den alten Eintrag neu aus und behielt so das alte HTML.
+   */
+  pages = computed(() => {
+    const s = this.current();
+    return s ? [{ position: this.position(), summary: s }] : [];
+  });
   isLast = computed(() => this.position() >= this.count() - 1);
 
   /**

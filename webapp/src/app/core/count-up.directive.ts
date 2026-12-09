@@ -3,6 +3,8 @@ import { Directive, ElementRef, OnChanges, OnDestroy, inject, input } from '@ang
 /**
  * Zahl, die beim Erscheinen von 0 auf den Wert hochzählt (deutsche Schreibweise), z.B. auf den Wrapped-Slides:
  * `<b [appCountUp]="65"></b>`. Respektiert prefers-reduced-motion (dann sofort der Endwert).
+ * Hält von Anfang an die Breite des Endwerts frei (unsichtbar im selben Feld, die laufende Zahl rechtsbündig
+ * darüber) — so bricht die Zeile während des Zählens nicht um.
  */
 @Directive({ selector: '[appCountUp]', standalone: true })
 export class CountUpDirective implements OnChanges, OnDestroy {
@@ -16,6 +18,10 @@ export class CountUpDirective implements OnChanges, OnDestroy {
   readonly delay = input(0);
 
   private frame = 0;
+  /** laufende Zahl */
+  private current?: HTMLSpanElement;
+  /** Endwert, unsichtbar — gibt die Breite vor */
+  private final?: HTMLSpanElement;
   private timer: ReturnType<typeof setTimeout> | undefined;
 
   ngOnChanges(): void {
@@ -24,7 +30,8 @@ export class CountUpDirective implements OnChanges, OnDestroy {
     const format = new Intl.NumberFormat('de-DE', {
       minimumFractionDigits: this.decimals(), maximumFractionDigits: this.decimals(),
     });
-    const node = this.el.nativeElement as HTMLElement;
+    const node = this.slots();
+    this.final!.textContent = format.format(target);
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
       node.textContent = format.format(target);
       return;
@@ -45,6 +52,22 @@ export class CountUpDirective implements OnChanges, OnDestroy {
   }
 
   ngOnDestroy(): void { this.stop(); }
+
+  /** Beide Zahlen in derselben Rasterzelle: die Breite richtet sich nach der breiteren (dem Endwert) */
+  private slots(): HTMLSpanElement {
+    if (!this.current) {
+      const host = this.el.nativeElement as HTMLElement;
+      host.style.display = 'inline-grid';
+      const cell = 'grid-area: 1 / 1; justify-self: end;';
+      this.final = document.createElement('span');
+      this.final.style.cssText = cell + 'visibility: hidden;';
+      this.final.setAttribute('aria-hidden', 'true');
+      this.current = document.createElement('span');
+      this.current.style.cssText = cell;
+      host.replaceChildren(this.final, this.current);
+    }
+    return this.current;
+  }
 
   private stop(): void {
     cancelAnimationFrame(this.frame);
