@@ -39,7 +39,7 @@ export function gradientTopColor(background: string, w: number, h: number): stri
 }
 
 /** Verlauf der ersten Slide (Intro) — zum Ausprobieren */
-const INTRO_BACKGROUND = 'linear-gradient(160deg, #ffc07c 0%, #d46c76 50%, #3e196e 100%)';
+const INTRO_BACKGROUND = 'linear-gradient(160deg, #1f3b73 0%, #14163a 50%, #3a0f2e 100%)';
 
 /** Muster über dem Verlauf (.wr__pattern--…), reihum je Slide — benachbarte Slides nie gleich */
 const PATTERNS = ['diamonds', 'zigzag', 'dots', 'waves'] as const;
