@@ -46,8 +46,9 @@
         </div>
       }
 
-      <!-- der Schlüssel lässt die Einblend-Animation je Zusammenfassung neu laufen -->
-      @for (page of [s]; track position()) {
+      <!-- der Schlüssel (Position) lässt die Einblend-Animation je Zusammenfassung neu laufen -->
+      @for (pg of pages(); track pg.position) {
+        @let page = pg.summary;
         <div class="mds__body">
           @if (page.result; as r) {
             @if (r.valid) {

@@ -67,6 +67,12 @@ export class WrappedComponent {
     return d ? buildSlides(d) : [];
   });
   readonly current = computed<WrappedSlide | null>(() => this.slides()[this.index()] ?? null);
+  /**
+   * Die angezeigte Slide als Liste mit einem Eintrag, Schlüssel = Index — für `@for … track f.index`, damit jede
+   * Slide neu gebaut wird (Aufbau-Animation, Hochzählen, Titelgröße). `track index()` reichte nicht: @for rechnet den
+   * Schlüssel auch für den alten Eintrag neu aus, bekam so zweimal den aktuellen Index und behielt das alte HTML.
+   */
+  readonly frame = computed(() => [{ index: this.index(), slide: this.current() }]);
   readonly statSlide = computed(() => {
     const s = this.current();
     return s?.kind === 'stat' ? s : null;

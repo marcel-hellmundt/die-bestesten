@@ -47,8 +47,8 @@
         <button type="button" class="wr__btn wr-in" (click)="close()">Zurück</button>
       </div>
     } @else if (data(); as d) {
-      @for (s of [current()]; track index()) {
-        @switch (s?.kind) {
+      @for (f of frame(); track f.index) {
+        @switch (f.slide?.kind) {
           @case ('intro') {
             <div class="wr__slide wr__slide--center">
               <span class="wr__kicker wr-in">{{ d.league.name }}</span>
