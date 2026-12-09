@@ -55,7 +55,7 @@ export const STAT_SLIDES: StatSlideConfig[] = [
     label: 'Punkte',
     titles: ['Punktemaschine', 'Grundsolide', 'Luft nach oben', 'Mit angezogener Handbremse'],
     text: 'Deine Teams haben {year} {value} Punkte geholt',
-    background: 'linear-gradient(160deg, #1b2a6b 0%, #0b1a2e 100%)',
+    background: 'linear-gradient(180deg, #1b2a6b 0%, #0b1a2e 100%)',
   },
   {
     // Punkte des besten gewerteten Spieltags
@@ -64,7 +64,7 @@ export const STAT_SLIDES: StatSlideConfig[] = [
     titles: ['Gala-Vorstellung', 'Starker Auftritt', 'Kleiner Höhenflug', 'Kein Glanztag'],
     text: 'An deinem besten Spieltag {year} holtest du {value} Punkte',
     detail: '{matchday}. Spieltag · Saison {season}',
-    background: 'linear-gradient(160deg, #2471a3 0%, #0a2233 100%)',
+    background: 'linear-gradient(180deg, #2471a3 0%, #0a2233 100%)',
   },
   {
     // Punkte des schlechtesten gewerteten Spieltags (kann negativ sein) — mehr ist besser
@@ -74,7 +74,7 @@ export const STAT_SLIDES: StatSlideConfig[] = [
     text: 'An deinem schlechtesten Spieltag {year} waren es {value} Punkte',
     textOne: 'An deinem schlechtesten Spieltag {year} war es {value} Punkt',
     detail: '{matchday}. Spieltag · Saison {season}',
-    background: 'linear-gradient(160deg, #4d5656 0%, #121515 100%)',
+    background: 'linear-gradient(180deg, #4d5656 0%, #121515 100%)',
   },
   {
     // Erster am Spieltag (unter den gewerteten Teams, Gleichstand zählt für alle)
@@ -83,7 +83,7 @@ export const STAT_SLIDES: StatSlideConfig[] = [
     titles: ['Seriensieger', 'Gipfelstürmer', 'Ab und zu ganz oben', 'Selten ganz oben'],
     text: 'Du hast {year} {value} Spieltage gewonnen',
     textOne: 'Du hast {year} {value} Spieltag gewonnen',
-    background: 'linear-gradient(160deg, #148f77 0%, #05241e 100%)',
+    background: 'linear-gradient(180deg, #148f77 0%, #05241e 100%)',
   },
   {
     // Letzter am Spieltag ("rote Laterne") — weniger ist besser
@@ -93,21 +93,21 @@ export const STAT_SLIDES: StatSlideConfig[] = [
     text: 'Du warst {year} an {value} Spieltagen Letzter',
     textOne: 'Du warst {year} an {value} Spieltag Letzter',
     higherIsBetter: false,
-    background: 'linear-gradient(160deg, #a04000 0%, #260f00 100%)',
+    background: 'linear-gradient(180deg, #a04000 0%, #260f00 100%)',
   },
   {
     key: 'goals',
     label: 'Tore',
     titles: ['Torfieber', 'Zug zum Tor', 'Ladehemmung', 'Torflaute'],
     text: 'Du konntest dich {year} über {value} Tore freuen',
-    background: 'linear-gradient(160deg, #1e8449 0%, #0b2e1a 100%)',
+    background: 'linear-gradient(180deg, #1e8449 0%, #0b2e1a 100%)',
   },
   {
     key: 'assists',
     label: 'Vorlagen',
     titles: ['Spielmacher', 'Ballverteiler', 'Selbst ist der Stürmer', 'Querpass ins Nichts'],
     text: 'Deine Spieler haben {year} {value} Tore vorbereitet',
-    background: 'linear-gradient(160deg, #6c3483 0%, #1e0b2b 100%)',
+    background: 'linear-gradient(180deg, #6c3483 0%, #1e0b2b 100%)',
   },
   {
     // Weiße Weste gibt es nur für Torhüter — gezählt, wenn er aufgestellt war
@@ -116,7 +116,7 @@ export const STAT_SLIDES: StatSlideConfig[] = [
     titles: ['Die Null steht', 'Sicherer Rückhalt', 'Offene Türen', 'Fleckige Weste'],
     text: 'Deine Torhüter blieben {year} in {value} Spielen ohne Gegentor',
     textOne: 'Deine Torhüter blieben {year} in {value} Spiel ohne Gegentor',
-    background: 'linear-gradient(160deg, #5d6d7e 0%, #1c2329 100%)',
+    background: 'linear-gradient(180deg, #5d6d7e 0%, #1c2329 100%)',
   },
   {
     // SdS der aufgestellten Spieler
@@ -124,7 +124,7 @@ export const STAT_SLIDES: StatSlideConfig[] = [
     label: 'SdS',
     titles: ['Sternstunden', 'Glanzmomente', 'Wenig Glanz', 'Ohne Glanz'],
     text: 'Deine Spieler holten {year} {value} SdS',
-    background: 'linear-gradient(160deg, #c27c0e 0%, #2e1c03 100%)',
+    background: 'linear-gradient(180deg, #c27c0e 0%, #2e1c03 100%)',
   },
   {
     // Rote + Gelb-Rote Karten der aufgestellten Spieler — Gruppe 2 ist 2026 bisher leer (Rückfall-Titel)
@@ -134,7 +134,7 @@ export const STAT_SLIDES: StatSlideConfig[] = [
     text: 'Deine Spieler sahen {year} {value} Platzverweise',
     textOne: 'Deine Spieler sahen {year} {value} Platzverweis',
     higherIsBetter: false,
-    background: 'linear-gradient(160deg, #c0392b 0%, #2b0807 100%)',
+    background: 'linear-gradient(180deg, #c0392b 0%, #2b0807 100%)',
   },
   {
     // positive Punkte von Kaderspielern, die an dem Spieltag nicht aufgestellt waren
@@ -144,7 +144,7 @@ export const STAT_SLIDES: StatSlideConfig[] = [
     text: 'Du hast {year} {value} Punkte auf der Bank liegen lassen',
     textOne: 'Du hast {year} {value} Punkt auf der Bank liegen lassen',
     higherIsBetter: false,
-    background: 'linear-gradient(160deg, #7d6608 0%, #241d02 100%)',
+    background: 'linear-gradient(180deg, #7d6608 0%, #241d02 100%)',
   },
   {
     // Tore von Kaderspielern, die an dem Spieltag nicht aufgestellt waren
@@ -153,7 +153,7 @@ export const STAT_SLIDES: StatSlideConfig[] = [
     titles: ['Tore für die Tribüne', 'Pech gehabt', 'Richtiger Riecher', 'Trainerfuchs'],
     text: '{value} Tore schossen deine Spieler {year}, während sie bei dir auf der Bank saßen',
     higherIsBetter: false,
-    background: 'linear-gradient(160deg, #7a4a24 0%, #2a170b 100%)',
+    background: 'linear-gradient(180deg, #7a4a24 0%, #2a170b 100%)',
   },
   {
     // persönliches Best-of ohne Vergleich: dein punktbester Spieler (nur aufgestellt, für dich), Foto + die zwei
@@ -163,7 +163,7 @@ export const STAT_SLIDES: StatSlideConfig[] = [
     title: 'Dein MVP',
     text: '{player} holte {year} {value} Punkte für dich',
     detail: 'an {matchdays} Spieltagen aufgestellt',
-    background: 'linear-gradient(160deg, #922b5e 0%, #2a0b1b 100%)',
+    background: 'linear-gradient(180deg, #922b5e 0%, #2a0b1b 100%)',
   },
   {
     // gekaufte Spieler (Gebot, Sofortkauf, Direktangebot — ohne Zulosung und Tausch), dazu der teuerste Kauf
@@ -172,7 +172,7 @@ export const STAT_SLIDES: StatSlideConfig[] = [
     titles: ['Kaufrausch', 'Fleißiger Händler', 'Gezielt eingekauft', 'Treue Seele'],
     text: 'Du hast {year} {value} Spieler gekauft',
     detail: 'Teuerster Kauf: {top_buy} für {top_buy_price}',
-    background: 'linear-gradient(160deg, #117a8b 0%, #04242a 100%)',
+    background: 'linear-gradient(180deg, #117a8b 0%, #04242a 100%)',
   },
   {
     // Trefferquote im Bestico (richtige in % der ausgewerteten Tipps) — nur für Manager mit Tipps; verglichen erst
@@ -184,7 +184,7 @@ export const STAT_SLIDES: StatSlideConfig[] = [
     text: '{value} % deiner Tipps lagen {year} richtig',
     unit: 'Prozentpunkte',
     detail: '{correct} von {evaluated} richtig · {saldo}',
-    background: 'linear-gradient(160deg, #3d3d9e 0%, #0e0f2b 100%)',
+    background: 'linear-gradient(180deg, #3d3d9e 0%, #0e0f2b 100%)',
   },
   {
     // Einträge auf /daten/ratings (Einsatz, Note, Statistik — es zählt, was jetzt gilt)
@@ -194,7 +194,7 @@ export const STAT_SLIDES: StatSlideConfig[] = [
     text: 'Du hast {year} {value} Einträge zu Spielern gemacht',
     textOne: 'Du hast {year} {value} Eintrag zu einem Spieler gemacht',
     detail: '{entries_participation} · {entries_note} · {entries_stats}',
-    background: 'linear-gradient(160deg, #4f6f2b 0%, #141d0b 100%)',
+    background: 'linear-gradient(180deg, #4f6f2b 0%, #141d0b 100%)',
   },
 ];
 
@@ -237,7 +237,7 @@ function xiSlide(w: Wrapped): WrappedSlide | null {
   }))).reverse();
   return {
     kind: 'xi', title: 'Was wäre, wenn …', year: w.year, stat: w.stats['best_xi'] ?? null, formation: xi.formation, total: xi.points, rows,
-    background: 'linear-gradient(160deg, #1d7a46 0%, #06200f 100%)',
+    background: 'linear-gradient(180deg, #1d7a46 0%, #06200f 100%)',
   };
 }
 

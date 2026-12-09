@@ -18,8 +18,9 @@ import { environment } from '../../environments/environment';
 const BAR_DEFAULT = '#123a33';
 const BAR_OUTRO = '#a5452a';
 /**
- * Farbe eines linearen Verlaufs ("linear-gradient(160deg, #a 0%, #b 100%)") in der obersten Pixelreihe einer Fläche
- * w × h, dort wo der Verlauf in dieser Reihe am weitesten ist (bei 160deg oben rechts — die dunkle Seite; die erste
+ * Farbe eines linearen Verlaufs ("linear-gradient(180deg, #a 0%, #b 100%)") in der obersten Pixelreihe einer Fläche
+ * w × h. Die Slides verlaufen senkrecht (180deg), dann ist das genau die erste Farbe; bei einem schrägen Verlauf die
+ * Stelle, wo er in dieser Reihe am weitesten ist (z.B. 160deg: oben rechts — die dunkle Seite; die erste
  * Farbe allein wäre die helle Ecke oben links). Daran setzt die Browser-Leiste an.
  * null, wenn sich der Verlauf nicht lesen lässt.
  */
@@ -39,7 +40,7 @@ export function gradientTopColor(background: string, w: number, h: number): stri
 }
 
 /** Verlauf der ersten Slide (Intro) — zum Ausprobieren */
-const INTRO_BACKGROUND = 'linear-gradient(160deg, #c04848 0%, #480048 100%)';
+const INTRO_BACKGROUND = 'linear-gradient(180deg, #c04848 0%, #480048 100%)';
 
 /** Muster über dem Verlauf (.wr__pattern--…), reihum je Slide — benachbarte Slides nie gleich */
 const PATTERNS = ['diamonds', 'zigzag', 'pinstripes', 'dots'] as const;
