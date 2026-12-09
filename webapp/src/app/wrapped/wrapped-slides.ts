@@ -118,10 +118,10 @@ export const STAT_SLIDES: StatSlideConfig[] = [
     background: 'linear-gradient(160deg, #c0392b 0%, #2b0807 100%)',
   },
   {
-    // positive Punkte von Kaderspielern, die an dem Spieltag nicht aufgestellt waren — vorläufige Titel
+    // positive Punkte von Kaderspielern, die an dem Spieltag nicht aufgestellt waren
     key: 'bench_points',
     label: 'Punkte auf der Bank',
-    titles: ['Schatz auf der Bank', 'Verschenkte Punkte', 'Gutes Gespür', 'Aufstellungsprofi'],
+    titles: ['Was frisst der Bieber? Holz Holz Holz', 'Verschenkte Punkte', 'Gutes Gespür', 'Aufstellungsprofi'],
     text: 'Du hast {year} {value} Punkte auf der Bank liegen lassen',
     textOne: 'Du hast {year} {value} Punkt auf der Bank liegen lassen',
     higherIsBetter: false,
