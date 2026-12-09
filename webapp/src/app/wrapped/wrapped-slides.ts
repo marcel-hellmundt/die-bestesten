@@ -255,7 +255,7 @@ function detailValues(stat: WrappedStat): Record<string, string> {
 export function comparisonText(s: WrappedStat, higherIsBetter = true, unit = ''): string {
   if (s.count <= 1) return '';
   if (s.value > 0 && s.rank === 1) {
-    return higherIsBetter ? 'Das ist absoluter Spitzenwert.' : 'Davon hatte niemand mehr als du.';
+    return higherIsBetter ? 'Das ist absoluter Spitzenwert.' : 'Niemand hatte mehr als du.';
   }
   const diff = s.value - s.average;
   // bis ±0,5 kein "0,1 mehr als …" — das wäre kleinlich
