@@ -16,11 +16,17 @@ export interface StatSlideConfig {
    * Schnitt, untere Hälfte]. Bei Kategorien, wo weniger besser ist (Karten), entsprechend umgekehrt formulieren.
    */
   titles: [string, string, string, string];
-  /** Satz zum Wert — {value} wird groß und hochzählend eingesetzt, {year} = Jahr */
+  /**
+   * Satz zum Wert — {value} wird groß und hochzählend eingesetzt, {year} = Jahr, {player} = bester Spieler (nur
+   * top_player; fehlt er, entfällt die Slide)
+   */
   text: string;
   /** Satz, wenn der Wert genau 1 oder -1 ist (Einzahl) — sonst gilt text */
   textOne?: string;
-  /** kleine Zeile unter dem Satz, wenn die API einen Spieltag mitliefert — {matchday} = Nummer, {season} = "2025/26" */
+  /**
+   * kleine Zeile unter dem Satz — {matchday} = Nummer, {season} = "2025/26" (bester/schlechtester Spieltag),
+   * {matchdays} = so oft war der beste Spieler aufgestellt; fehlen die Daten, entfällt die Zeile
+   */
   detail?: string;
   /** Mehr ist besser? (bei Karten z.B. nicht) — steuert den Vergleichssatz */
   higherIsBetter?: boolean;
@@ -136,6 +142,16 @@ export const STAT_SLIDES: StatSlideConfig[] = [
     higherIsBetter: false,
     background: 'linear-gradient(160deg, #7a4a24 0%, #2a170b 100%)',
   },
+  {
+    // Punkte des besten Spielers (nur aufgestellt, für dich) — verglichen mit den besten Spielern der anderen
+    // Manager; Foto + die zwei dahinter; vorläufige Titel
+    key: 'top_player',
+    label: 'Bester Spieler',
+    titles: ['Dein Superstar', 'Verlässliche Größe', 'Solider Leistungsträger', 'Teamwork statt Superstar'],
+    text: '{player} holte {year} {value} Punkte für dich',
+    detail: 'an {matchdays} Spieltagen aufgestellt',
+    background: 'linear-gradient(160deg, #922b5e 0%, #2a0b1b 100%)',
+  },
 ];
 
 /** Eine Slide, fertig für die Anzeige */
@@ -145,6 +161,10 @@ export type WrappedSlide =
       comparison: string; background: string;
       /** Zeile unter dem Satz (z.B. welcher Spieltag), leer = keine */
       detail: string;
+      /** bester Spieler (top_player): Foto über dem Satz */
+      player: { name: string; photo: string | null } | null;
+      /** die Spieler dahinter, z.B. "Atubolu 96 · Anton 79" — leer = keine */
+      runnersUp: string;
       /** Platz 1 (mit Wert > 0) in einer Kategorie, in der mehr besser ist → Konfetti */
       celebrate: boolean }
   | { kind: 'outro' };
@@ -171,13 +191,24 @@ export function buildSlides(w: Wrapped): WrappedSlide[] {
     if (!stat) continue;
     const title = cfg.titles[(stat.tier ?? 1) - 1] ?? cfg.titles[0];
     const text = Math.abs(stat.value) === 1 && cfg.textOne ? cfg.textOne : cfg.text;
-    const [before, after = ''] = text.replaceAll('{year}', String(w.year)).split('{value}');
+    const top = stat.players?.[0];
+    if (text.includes('{player}') && !top) continue;
+    const [before, after = ''] = text.replaceAll('{year}', String(w.year))
+      .replaceAll('{player}', top?.displayname ?? '').split('{value}');
     const md = stat.matchday;
-    const detail = cfg.detail && md
-      ? cfg.detail.replaceAll('{matchday}', String(md.number)).replaceAll('{season}', md.season) : '';
+    let detail = cfg.detail ?? '';
+    if (/\{(matchday|season)\}/.test(detail)) {
+      detail = md ? detail.replaceAll('{matchday}', String(md.number)).replaceAll('{season}', md.season) : '';
+    }
+    if (detail.includes('{matchdays}')) detail = top ? detail.replaceAll('{matchdays}', String(top.matchdays)) : '';
+    const player = top ? {
+      name: top.displayname,
+      photo: top.photo_season_id ? `https://img.die-bestesten.de/player/${top.photo_season_id}/${top.player_id}.png` : null,
+    } : null;
+    const runnersUp = (stat.players ?? []).slice(1).map(p => `${p.displayname} ${fmt(p.points, 0)}`).join(' · ');
     slides.push({
       kind: 'stat', key: cfg.key, title, before, after, stat, decimals: cfg.decimals ?? 0,
-      comparison: comparisonText(stat, cfg.higherIsBetter ?? true), background: cfg.background, detail,
+      comparison: comparisonText(stat, cfg.higherIsBetter ?? true), background: cfg.background, detail, player, runnersUp,
       celebrate: stat.rank === 1 && stat.value > 0 && (cfg.higherIsBetter ?? true),
     });
   }

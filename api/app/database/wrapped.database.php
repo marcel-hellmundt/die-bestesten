@@ -156,6 +156,8 @@ trait WrappedTrait
         foreach ($this->wrappedExtremeMatchdays($managerId, $league) as $key => $md) {
             if (isset($stats[$key])) $stats[$key]['matchday'] = $md;
         }
+        // wer der beste Spieler war (+ die zwei dahinter)
+        if (isset($stats['top_player'])) $stats['top_player']['players'] = $this->wrappedTopPlayers($managerId);
 
         return [
             'year'           => $cfg['year'],
@@ -176,7 +178,13 @@ trait WrappedTrait
     {
         $pick   = fn(string $field) => array_map(fn($t) => (float) $t[$field], $totals);
         $places = $this->wrappedMatchdayPlaces(array_keys($totals));
-        $bench  = $this->wrappedBench(array_keys($totals));
+        $data   = $this->wrappedPlayerData();
+        // Punkte des besten Spielers je Manager (aufgestellt, für sein Team)
+        $top = [];
+        foreach (array_keys($totals) as $m) {
+            $ps = $data['players'][$m] ?? [];
+            $top[$m] = $ps ? (float) max(array_column($ps, 'points')) : 0.0;
+        }
         return [
             'points'           => $pick('points'),
             // bester / schlechtester gewerteter Spieltag (Punkte)
@@ -194,8 +202,9 @@ trait WrappedTrait
             // Platzverweise = Rote + Gelb-Rote Karten zusammen
             'sending_offs'     => array_map(fn($t) => (float) $t['red_cards'] + (float) $t['yellow_red_cards'], $totals),
             // Bank = im Kader, an dem Spieltag aber nicht aufgestellt
-            'bench_points'     => $bench['points'],
-            'bench_goals'      => $bench['goals'],
+            'bench_points'     => $data['bench_points'],
+            'bench_goals'      => $data['bench_goals'],
+            'top_player'       => $top,
         ];
     }
 
@@ -284,46 +293,94 @@ trait WrappedTrait
         return $result;
     }
 
+    private ?array $wrappedPlayerDataCache = null;
+
     /**
-     * Was auf der Bank lag: Kaderspieler, die an dem Spieltag nicht aufgestellt waren (team_lineup nominated = 0), je
-     * Manager über alle Spieltage des Jahres → ['points' => [manager_id => Punkte], 'goals' => [manager_id => Tore]],
-     * 0 für Manager ohne. Punkte nur positive (Minuspunkte auf der Bank zählen nicht). Werte aus player_rating
-     * (global), Kader aus team_lineup (Liga-DB), deshalb in zwei Abfragen.
+     * Aufstellungen und Bewertungen des Jahres, einmal geladen → ['bench_points' => [manager_id => Punkte],
+     * 'bench_goals' => [manager_id => Tore], 'players' => [manager_id => [player_id => {points, matchdays}]]].
+     * Bank = im Kader, an dem Spieltag aber nicht aufgestellt (team_lineup nominated = 0) — dort zählen nur positive
+     * Punkte; players = aufgestellte Spieler (nominated = 1) mit Bewertung: Punkte für dieses Team und an wie vielen
+     * Spieltagen. Werte aus player_rating (global), Kader aus team_lineup (Liga-DB), deshalb in zwei Abfragen.
      */
-    private function wrappedBench(array $managerIds): array
+    private function wrappedPlayerData(): array
     {
-        $points = $goals = array_fill_keys($managerIds, 0.0);
-        $result = ['points' => $points, 'goals' => $goals];
+        if ($this->wrappedPlayerDataCache !== null) return $this->wrappedPlayerDataCache;
+        $managerIds  = array_keys($this->wrappedRatingTotals());
+        $benchPoints = $benchGoals = array_fill_keys($managerIds, 0.0);
+        $players     = [];
         $league = $this->wrappedLeague();
         $ids = $league ? $this->wrappedMatchdayIds() : [];
-        if (!$ids || !$managerIds) return $result;
+        if (!$ids || !$managerIds) {
+            return $this->wrappedPlayerDataCache = ['bench_points' => $benchPoints, 'bench_goals' => $benchGoals, 'players' => []];
+        }
         $ph = implode(',', array_fill(0, count($ids), '?'));
 
         $q = $this->con->prepare(
-            "SELECT player_id, matchday_id, GREATEST(COALESCE(points, 0), 0) AS points, goals
-             FROM player_rating WHERE matchday_id IN ($ph) AND (points > 0 OR goals > 0)"
+            "SELECT player_id, matchday_id, COALESCE(points, 0) AS points, goals FROM player_rating WHERE matchday_id IN ($ph)"
         );
         $q->execute($ids);
         $ratings = [];
         foreach ($q->fetchAll(PDO::FETCH_ASSOC) as $r) {
             $ratings[$r['matchday_id'] . '|' . $r['player_id']] = [(int) $r['points'], (int) $r['goals']];
         }
-        if (!$ratings) return $result;
 
         $q = $this->wrappedCon($league)->prepare(
-            "SELECT t.manager_id, tl.player_id, tl.matchday_id
+            "SELECT t.manager_id, tl.player_id, tl.matchday_id, tl.nominated
              FROM team_lineup tl
              JOIN team t ON t.id = tl.team_id
-             WHERE tl.nominated = 0 AND tl.matchday_id IN ($ph)"
+             WHERE tl.matchday_id IN ($ph)"
         );
         $q->execute($ids);
         foreach ($q->fetchAll(PDO::FETCH_ASSOC) as $r) {
             $rating = $ratings[$r['matchday_id'] . '|' . $r['player_id']] ?? null;
-            if (!$rating || !array_key_exists($r['manager_id'], $points)) continue;
-            $points[$r['manager_id']] += $rating[0];
-            $goals[$r['manager_id']]  += $rating[1];
+            $m = $r['manager_id'];
+            if (!$rating || !array_key_exists($m, $benchPoints)) continue;
+            if ((int) $r['nominated'] === 1) {
+                $pid = $r['player_id'];
+                $players[$m][$pid]['points']    = ($players[$m][$pid]['points'] ?? 0) + $rating[0];
+                $players[$m][$pid]['matchdays'] = ($players[$m][$pid]['matchdays'] ?? 0) + 1;
+            } else {
+                $benchPoints[$m] += max(0, $rating[0]);
+                $benchGoals[$m]  += $rating[1];
+            }
         }
-        return ['points' => $points, 'goals' => $goals];
+        return $this->wrappedPlayerDataCache = ['bench_points' => $benchPoints, 'bench_goals' => $benchGoals, 'players' => $players];
+    }
+
+    /**
+     * Die punktbesten Spieler eines Managers (nur Punkte, die sie aufgestellt für ihn geholt haben) →
+     * [{player_id, displayname, points, matchdays, photo_season_id}], beste zuerst (Gleichstand: mehr Spieltage, Name).
+     * photo_season_id = jüngste Saison mit Foto, null ohne.
+     */
+    private function wrappedTopPlayers(string $managerId, int $limit = 3): array
+    {
+        $ps = $this->wrappedPlayerData()['players'][$managerId] ?? [];
+        if (!$ps) return [];
+        $ids = array_map('strval', array_keys($ps));
+        $ph  = implode(',', array_fill(0, count($ids), '?'));
+        $q = $this->con->prepare(
+            "SELECT p.id, p.displayname,
+                    (SELECT pis.season_id FROM player_in_season pis JOIN season s ON s.id = pis.season_id
+                     WHERE pis.player_id = p.id AND pis.photo_uploaded = 1
+                     ORDER BY s.start_date DESC LIMIT 1) AS photo_season_id
+             FROM player p WHERE p.id IN ($ph)"
+        );
+        $q->execute($ids);
+        $info = [];
+        foreach ($q->fetchAll(PDO::FETCH_ASSOC) as $r) $info[$r['id']] = $r;
+
+        $rows = [];
+        foreach ($ps as $pid => $p) {
+            $rows[] = [
+                'player_id'       => (string) $pid,
+                'displayname'     => $info[$pid]['displayname'] ?? null,
+                'points'          => (int) $p['points'],
+                'matchdays'       => (int) $p['matchdays'],
+                'photo_season_id' => $info[$pid]['photo_season_id'] ?? null,
+            ];
+        }
+        usort($rows, fn($a, $b) => [$b['points'], $b['matchdays'], $a['displayname']] <=> [$a['points'], $a['matchdays'], $b['displayname']]);
+        return array_slice($rows, 0, $limit);
     }
 
     /**

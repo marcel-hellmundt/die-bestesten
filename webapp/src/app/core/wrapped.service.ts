@@ -30,6 +30,8 @@ export interface WrappedStat {
   tier: 1 | 2 | 3 | 4;
   /** nur best_matchday / worst_matchday: welcher Spieltag (season = "2025/26") */
   matchday?: { number: number; season_id: string; season: string };
+  /** nur top_player: die punktbesten Spieler (aufgestellt, für dich), bester zuerst */
+  players?: { player_id: string; displayname: string; points: number; matchdays: number; photo_season_id: string | null }[];
 }
 
 /** GET /wrapped */

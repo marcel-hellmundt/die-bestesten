@@ -77,6 +77,13 @@
             @if (statSlide(); as st) {
               <div class="wr__slide">
                 <h1 appFitWords class="wr__title wr__title--big wr-in">{{ st.title }}</h1>
+                @if (st.player) {
+                  <div class="wr__player wr-in">
+                    @if (st.player.photo) {
+                      <img [src]="st.player.photo" [alt]="st.player.name" (error)="$any($event.target).hidden = true" />
+                    }
+                  </div>
+                }
                 <p class="wr__text wr__text--lead wr-in">
                   {{ st.before }}<b class="wr__value" [appCountUp]="st.stat.value" [decimals]="st.decimals" [delay]="450"></b>{{ st.after }}
                 </p>
@@ -102,6 +109,9 @@
                       <span>{{ st.stat.max | number:'1.0-1' }}</span>
                     </div>
                   </div>
+                }
+                @if (st.runnersUp) {
+                  <p class="wr__runners wr-in">Dahinter: {{ st.runnersUp }}</p>
                 }
               </div>
               <!-- Platz 1: Konfetti, sobald die Zahl fertig hochgezählt hat -->
