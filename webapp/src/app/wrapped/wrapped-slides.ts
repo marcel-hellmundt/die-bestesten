@@ -18,7 +18,7 @@ export interface StatSlideConfig {
   titles: [string, string, string, string];
   /** Satz zum Wert — {value} wird groß und hochzählend eingesetzt, {year} = Jahr */
   text: string;
-  /** Satz, wenn der Wert genau 1 ist (Einzahl) — sonst gilt text */
+  /** Satz, wenn der Wert genau 1 oder -1 ist (Einzahl) — sonst gilt text */
   textOne?: string;
   /** Mehr ist besser? (bei Karten z.B. nicht) — steuert den Vergleichssatz */
   higherIsBetter?: boolean;
@@ -35,6 +35,23 @@ export const STAT_SLIDES: StatSlideConfig[] = [
     titles: ['Punktemaschine', 'Grundsolide', 'Luft nach oben', 'Mit angezogener Handbremse'],
     text: 'Deine Teams haben {year} {value} Punkte geholt',
     background: 'linear-gradient(160deg, #1b2a6b 0%, #0b1a2e 100%)',
+  },
+  {
+    // Punkte des besten gewerteten Spieltags — vorläufige Titel
+    key: 'best_matchday',
+    label: 'Bester Spieltag',
+    titles: ['Gala-Vorstellung', 'Starker Auftritt', 'Kleiner Höhenflug', 'Ohne Ausreißer nach oben'],
+    text: 'An deinem besten Spieltag {year} holtest du {value} Punkte',
+    background: 'linear-gradient(160deg, #2471a3 0%, #0a2233 100%)',
+  },
+  {
+    // Punkte des schlechtesten gewerteten Spieltags (kann negativ sein) — mehr ist besser; vorläufige Titel
+    key: 'worst_matchday',
+    label: 'Schlechtester Spieltag',
+    titles: ['Nervenstark', 'Halb so wild', 'Gebrauchter Tag', 'Totalausfall'],
+    text: 'An deinem schlechtesten Spieltag {year} waren es {value} Punkte',
+    textOne: 'An deinem schlechtesten Spieltag {year} war es {value} Punkt',
+    background: 'linear-gradient(160deg, #4d5656 0%, #121515 100%)',
   },
   {
     key: 'goals',
@@ -118,7 +135,7 @@ export function buildSlides(w: Wrapped): WrappedSlide[] {
     const stat = w.stats[cfg.key];
     if (!stat) continue;
     const title = cfg.titles[(stat.tier ?? 1) - 1] ?? cfg.titles[0];
-    const text = stat.value === 1 && cfg.textOne ? cfg.textOne : cfg.text;
+    const text = Math.abs(stat.value) === 1 && cfg.textOne ? cfg.textOne : cfg.text;
     const [before, after = ''] = text.replaceAll('{year}', String(w.year)).split('{value}');
     slides.push({
       kind: 'stat', key: cfg.key, title, before, after, stat, decimals: cfg.decimals ?? 0,

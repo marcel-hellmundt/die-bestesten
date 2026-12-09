@@ -35,7 +35,9 @@ export class CountUpDirective implements OnChanges, OnDestroy {
       const step = (now: number) => {
         const t = Math.min(1, (now - start) / this.duration());
         const eased = 1 - Math.pow(1 - t, 3);
-        node.textContent = format.format(target * eased);
+        // auf die angezeigten Stellen runden, + 0 macht aus -0 eine 0 (sonst blitzt beim Zählen ins Negative "-0" auf)
+        const p = 10 ** this.decimals();
+        node.textContent = format.format(Math.round(target * eased * p) / p + 0);
         if (t < 1) this.frame = requestAnimationFrame(step);
       };
       this.frame = requestAnimationFrame(step);

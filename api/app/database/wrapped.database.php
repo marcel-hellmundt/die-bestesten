@@ -173,6 +173,9 @@ trait WrappedTrait
         $pick = fn(string $field) => array_map(fn($t) => (float) $t[$field], $totals);
         return [
             'points'           => $pick('points'),
+            // bester / schlechtester gewerteter Spieltag (Punkte)
+            'best_matchday'    => $pick('best_matchday'),
+            'worst_matchday'   => $pick('worst_matchday'),
             'goals'            => $pick('goals'),
             'assists'          => $pick('assists'),
             'clean_sheets'     => $pick('clean_sheets'),
@@ -309,7 +312,9 @@ trait WrappedTrait
                     COALESCE(SUM(tr.clean_sheet), 0)       AS clean_sheets,
                     COALESCE(SUM(tr.sds), 0)               AS sds,
                     COALESCE(SUM(tr.red_cards), 0)         AS red_cards,
-                    COALESCE(SUM(tr.yellow_red_cards), 0)  AS yellow_red_cards
+                    COALESCE(SUM(tr.yellow_red_cards), 0)  AS yellow_red_cards,
+                    MAX(CASE WHEN tr.invalid = 0 THEN tr.points END) AS best_matchday,
+                    MIN(CASE WHEN tr.invalid = 0 THEN tr.points END) AS worst_matchday
              FROM team_rating tr
              JOIN team t ON t.id = tr.team_id
              WHERE tr.matchday_id IN ($ph)
