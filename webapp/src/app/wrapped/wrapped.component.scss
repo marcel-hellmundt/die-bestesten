@@ -281,7 +281,7 @@ $red: #c0392b;
   display: flex;
   flex-direction: column;
   justify-content: space-around;
-  height: clamp(230px, calc(100cqh - 320px), 460px);
+  height: clamp(230px, calc(100cqh - 390px), 460px);
   padding: 6px 0;
   border: 2px solid rgba(255, 255, 255, 0.35);
   border-radius: 12px;
@@ -324,7 +324,7 @@ $red: #c0392b;
   position: relative;
   display: grid;
   place-items: center;
-  width: clamp(22px, calc((100cqh - 320px) / 4 - 40px), 54px);
+  width: clamp(22px, calc((100cqh - 390px) / 4 - 40px), 54px);
   aspect-ratio: 1;
   border: 2px solid $gold;
   border-radius: 50%;
@@ -393,6 +393,24 @@ $red: #c0392b;
 // Skala: wo liegst du zwischen Minimum und Maximum der Liga, wo der Durchschnitt
 .wr__scale {
   margin-top: 24px;
+
+  // schmale Variante (Beste 11): Werte links/rechts neben der Leiste, kein Platz-Text darunter
+  &--compact {
+    align-self: stretch;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 18px 0 14px;
+    font-size: $font-xs;
+
+    > span { opacity: 0.6; font-variant-numeric: tabular-nums; }
+    .wr__track { flex: 1; height: 6px; }
+    .wr__mark--avg { width: 10px; height: 10px; .wr__mark-label { top: 14px; } }
+    .wr__mark--you { width: 16px; height: 16px; .wr__mark-label { bottom: 20px; } }
+
+    // sehr kleine Handys: kein Platz neben dem Spielfeld
+    @container (max-height: 600px) { display: none; }
+  }
 }
 
 .wr__track {

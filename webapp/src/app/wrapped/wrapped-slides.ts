@@ -212,7 +212,7 @@ export type WrappedSlide =
       /** Platz 1 (mit Wert > 0) in einer Kategorie, in der mehr besser ist → Konfetti */
       celebrate: boolean }
   /** Beste 11 des Jahres: Spielfeld, Sturm oben, Tor unten */
-  | { kind: 'xi'; title: string; year: number; formation: string; total: number; background: string; rows: XiPlayer[][] }
+  | { kind: 'xi'; title: string; year: number; formation: string; stat: WrappedStat | null; total: number; background: string; rows: XiPlayer[][] }
   /** die Wrapped-Karte als Bild zum Teilen (share-card.ts) */
   | { kind: 'share' }
   | { kind: 'outro' };
@@ -236,7 +236,7 @@ function xiSlide(w: Wrapped): WrappedSlide | null {
     initials: p.displayname.split(/[\s.-]+/).filter(Boolean).map(s => s[0]).join('').slice(0, 2).toUpperCase(),
   }))).reverse();
   return {
-    kind: 'xi', title: 'Was wäre, wenn …', year: w.year, formation: xi.formation, total: xi.points, rows,
+    kind: 'xi', title: 'Was wäre, wenn …', year: w.year, stat: w.stats['best_xi'] ?? null, formation: xi.formation, total: xi.points, rows,
     background: 'linear-gradient(160deg, #1d7a46 0%, #06200f 100%)',
   };
 }

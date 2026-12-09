@@ -149,6 +149,20 @@
                 <p class="wr__text wr-in">
                   Zusammen <b class="wr__value" [appCountUp]="xi.total" [delay]="1500"></b> Punkte
                 </p>
+                @if (xi.stat && xi.stat.count > 1) {
+                  <div class="wr__scale wr__scale--compact wr-in" aria-hidden="true">
+                    <span>{{ xi.stat.min | number:'1.0-0' }}</span>
+                    <div class="wr__track">
+                      <span class="wr__mark wr__mark--avg" [style.left.%]="scalePos(xi.stat.average, xi.stat.min, xi.stat.max)">
+                        <span class="wr__mark-label">Ø {{ xi.stat.average | number:'1.0-0' }}</span>
+                      </span>
+                      <span class="wr__mark wr__mark--you" [style.left.%]="scalePos(xi.stat.value, xi.stat.min, xi.stat.max)">
+                        <span class="wr__mark-label">Platz {{ xi.stat.rank }}</span>
+                      </span>
+                    </div>
+                    <span>{{ xi.stat.max | number:'1.0-0' }}</span>
+                  </div>
+                }
               </div>
             }
           }

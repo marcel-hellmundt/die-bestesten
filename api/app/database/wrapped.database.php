@@ -239,6 +239,12 @@ trait WrappedTrait
             ),
             // Einträge auf /daten/ratings (Einsatz, Note, Statistik)
             'entries'          => array_map(fn($e) => (float) $e['total'], $this->wrappedEntries()),
+            // Beste 11 ("Was wäre, wenn …"): Punkte der besten Elf, je Spieler sein bester Spieltag — nur wer eine
+            // volle Elf zusammenbekommt
+            'best_xi'          => array_filter(array_map(
+                fn($m) => ($xi = $this->wrappedBestXi((string) $m)) ? (float) $xi['points'] : null,
+                array_combine(array_keys($totals), array_keys($totals))
+            ), fn($v) => $v !== null),
         ];
     }
 
