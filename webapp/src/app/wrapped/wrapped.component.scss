@@ -505,12 +505,12 @@ $pattern-svg: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' ";
   position: relative;
   flex-shrink: 0;
   // so groß, wie neben Titel, Text und Buttons Platz ist (Höhe der Karte), höchstens 300px
-  width: clamp(130px, calc(100cqh - 530px), min(78%, 300px));
+  width: clamp(130px, calc(100cqh - 470px), min(84%, 340px));
   margin: 24px 0 30px;
 
   // sehr kleine Handys (Browserleisten sichtbar): enger, damit beide Buttons noch zu sehen sind
   @container (max-height: 600px) {
-    width: 104px;
+    width: 150px;
     margin: 6px 0 10px;
   }
   padding: 10px;
@@ -553,7 +553,7 @@ $pattern-svg: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' ";
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  width: clamp(150px, calc((100cqh - 400px) * 0.8), 100%);
+  width: clamp(150px, calc((100cqh - 330px) * 0.8), 100%);
   aspect-ratio: 4 / 5;
   border-radius: 16px;
   background: rgba(255, 255, 255, 0.06);
@@ -570,24 +570,27 @@ $pattern-svg: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' ";
   .wr__hint { padding: 0 16px; }
 }
 
+// Buttons nebeneinander und kompakt — der Inhalt darüber (Karte, Foto) bekommt den Platz
 .wr__actions {
   display: flex;
-  flex-direction: column;
-  gap: 10px;
+  justify-content: center;
+  gap: 8px;
   width: 100%;
-  max-width: 280px;
+
+  .wr__btn { flex: 0 1 auto; }
 }
 
 .wr__btn {
-  min-height: 52px;
-  padding: 0 24px;
+  min-height: 40px;
+  padding: 0 18px;
   border: none;
   border-radius: 999px;
   background: $gold;
   color: $night;
   font-family: $font-display;
-  font-size: $font-lg;
+  font-size: $font-md;
   font-weight: 800;
+  white-space: nowrap;
   cursor: pointer;
   &:hover:not(:disabled) { filter: brightness(1.08); }
   &:disabled { opacity: 0.5; cursor: default; }
