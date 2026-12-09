@@ -68,6 +68,16 @@ export const STAT_SLIDES: StatSlideConfig[] = [
     background: 'linear-gradient(160deg, #c27c0e 0%, #2e1c03 100%)',
   },
   {
+    // Rote + Gelb-Rote Karten der aufgestellten Spieler — vorläufige Titel
+    key: 'sending_offs',
+    label: 'Platzverweise',
+    titles: ['Hitzköpfe', 'Etwas ungestüm', 'Meist fair', 'Fair Play'],
+    text: 'Deine Spieler sahen {year} {value} Platzverweise',
+    textOne: 'Deine Spieler sahen {year} {value} Platzverweis',
+    higherIsBetter: false,
+    background: 'linear-gradient(160deg, #c0392b 0%, #2b0807 100%)',
+  },
+  {
     // Tore von Kaderspielern, die an dem Spieltag nicht aufgestellt waren
     key: 'bench_goals',
     label: 'Banktore',

@@ -179,6 +179,8 @@ trait WrappedTrait
             'sds'              => $pick('sds'),
             'red_cards'        => $pick('red_cards'),
             'yellow_red_cards' => $pick('yellow_red_cards'),
+            // Platzverweise = Rote + Gelb-Rote Karten zusammen
+            'sending_offs'     => array_map(fn($t) => (float) $t['red_cards'] + (float) $t['yellow_red_cards'], $totals),
             'bench_goals'      => $this->wrappedBenchGoals(array_keys($totals)),
         ];
     }
