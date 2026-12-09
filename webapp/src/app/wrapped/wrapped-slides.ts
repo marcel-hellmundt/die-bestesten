@@ -38,6 +38,12 @@ export const STAT_SLIDES: StatSlideConfig[] = [
     background: 'linear-gradient(160deg, #1e8449 0%, #0b2e1a 100%)',
   },
   {
+    key: 'assists',
+    titles: ['Spielmacher', 'Ballverteiler', 'Selbst ist der Stürmer', 'Querpass ins Nichts'],
+    text: 'Deine Spieler haben {year} {value} Tore vorbereitet',
+    background: 'linear-gradient(160deg, #6c3483 0%, #1e0b2b 100%)',
+  },
+  {
     // Tore von Kaderspielern, die an dem Spieltag nicht aufgestellt waren
     key: 'bench_goals',
     titles: ['Tore für die Tribüne', 'Pech gehabt', 'Richtiger Riecher', 'Trainerfuchs'],
