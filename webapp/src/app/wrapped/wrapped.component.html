@@ -3,9 +3,12 @@
        [class.wr__card--outro]="current()?.kind === 'outro'"
        (pointerdown)="onPointerDown($event)" (pointerup)="onPointerUp($event)" (pointercancel)="onPointerCancel()">
 
-    <!-- dezentes Muster über dem Verlauf, je Slide ein anderes (blendet beim Wechsel neu ein) -->
+    <!-- dezentes Muster über dem Verlauf, je Slide ein anderes (blendet beim Wechsel neu ein) — nicht auf der Beste-11-
+         Slide, das Spielfeld ist dort Motiv genug -->
     @for (f of frame(); track f.index) {
-      <div class="wr__pattern" [class]="'wr__pattern--' + pattern()" aria-hidden="true"></div>
+      @if (f.slide?.kind !== 'xi') {
+        <div class="wr__pattern" [class]="'wr__pattern--' + pattern()" aria-hidden="true"></div>
+      }
     }
 
     <header class="wr__top">
