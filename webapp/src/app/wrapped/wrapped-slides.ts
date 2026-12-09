@@ -48,7 +48,7 @@ export const STAT_SLIDES: StatSlideConfig[] = [
   {
     // Weiße Weste gibt es nur für Torhüter — gezählt, wenn er aufgestellt war
     key: 'clean_sheets',
-    titles: ['Die Null steht', 'Sicherer Rückhalt', 'Offene Türen', 'Scheunentor'],
+    titles: ['Die Null steht', 'Sicherer Rückhalt', 'Offene Türen', 'Fleckige Weste'],
     text: 'Deine Torhüter blieben {year} in {value} Spielen ohne Gegentor',
     textOne: 'Deine Torhüter blieben {year} in {value} Spiel ohne Gegentor',
     background: 'linear-gradient(160deg, #5d6d7e 0%, #1c2329 100%)',
