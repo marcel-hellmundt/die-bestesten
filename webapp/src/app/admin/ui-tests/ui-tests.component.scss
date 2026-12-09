@@ -38,3 +38,14 @@
     small { display: block; margin-top: 2px; font-size: $font-xs; color: $color-text-muted; }
   }
 }
+
+// Wrapped: Manager-Auswahl
+.preview__field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: $font-xs;
+  color: $color-text-muted;
+
+  select { min-width: 200px; }
+}

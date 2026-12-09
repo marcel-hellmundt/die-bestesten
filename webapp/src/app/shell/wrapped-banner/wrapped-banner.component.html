@@ -1,0 +1,26 @@
+@if (visible()) {
+  <div class="wb-backdrop" (click)="skip()">
+    <section class="wb" role="dialog" aria-modal="true" aria-labelledby="wb-title" (click)="$event.stopPropagation()">
+      <div class="wb__snow" aria-hidden="true">
+        @for (f of flakes; track $index) {
+          <span class="wb__flake"
+                [style.left.%]="f.left" [style.width.px]="f.size" [style.height.px]="f.size"
+                [style.animation-duration.s]="f.duration" [style.animation-delay.s]="f.delay"></span>
+        }
+      </div>
+
+      <button type="button" class="wb__close" (click)="skip()" aria-label="Schließen">✕</button>
+
+      <span class="wb__kicker">Die Bestesten Wrapped</span>
+      <h2 class="wb__title" id="wb-title">
+        <span class="wb__title-small">Dein</span>
+        <span class="wb__year">{{ year() }}</span>
+      </h2>
+      <p class="wb__lead">Tore, Punkte, Dramen – dein Jahr in ein paar Wischern, im Vergleich mit der ganzen Liga.</p>
+
+      <button type="button" class="wb__cta" (click)="open()">Jetzt ansehen</button>
+      <button type="button" class="wb__later" (click)="skip()">Überspringen</button>
+      <p class="wb__hint">Über „Wrapped“ im Menü kannst du es dir bis zum 4. Januar jederzeit ansehen.</p>
+    </section>
+  </div>
+}

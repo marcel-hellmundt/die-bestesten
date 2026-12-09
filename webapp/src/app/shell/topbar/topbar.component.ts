@@ -8,6 +8,7 @@ import { DataCacheService } from '../../core/data-cache.service';
 import { ApiService } from '../../core/api.service';
 import { NotificationService } from '../../core/notification.service';
 import { AppearanceService, TOPBAR_ITEMS, TOPBAR_ONLY, TopbarItem, TopbarWhere } from '../../core/appearance.service';
+import { WrappedService } from '../../core/wrapped.service';
 import { StickerStatusService } from '../../core/sticker-status.service';
 import { LukatenService } from '../../core/lukaten.service';
 import { ROLE_LABEL, ROLE_ORDER } from '../../core/constants';
@@ -32,6 +33,7 @@ export class TopbarComponent implements OnDestroy {
   private api    = inject(ApiService);
   notifService   = inject(NotificationService);
   stickerStatus  = inject(StickerStatusService);
+  wrapped        = inject(WrappedService);
   private lukaten = inject(LukatenService);
   private appearance = inject(AppearanceService);
 

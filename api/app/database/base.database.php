@@ -48,6 +48,7 @@ require_once 'lukaten_account.database.php';
 require_once 'matchday_summary.database.php';
 require_once 'appearance.database.php';
 require_once 'slot.database.php';
+require_once 'wrapped.database.php';
 
 class Database
 {
@@ -100,6 +101,7 @@ class Database
     use MatchdaySummaryTrait;
     use AppearanceTrait;
     use SlotTrait;
+    use WrappedTrait;
 
     private $con;
     private $con_league;

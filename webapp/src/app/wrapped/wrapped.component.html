@@ -1,0 +1,125 @@
+<div class="wr">
+  <div class="wr__card" [style.background]="statSlide()?.background ?? null"
+       [class.wr__card--outro]="current()?.kind === 'outro'"
+       (pointerdown)="onPointerDown($event)" (pointerup)="onPointerUp($event)" (pointercancel)="onPointerCancel()">
+
+    <header class="wr__top">
+      @if (slides().length > 1) {
+        <div class="wr__progress" aria-hidden="true">
+          @for (s of slides(); track $index) {
+            <span class="wr__bar" [class.wr__bar--done]="$index < index()" [class.wr__bar--active]="$index === index()"></span>
+          }
+        </div>
+      }
+      <div class="wr__top-row">
+        <span class="wr__brand">Die Bestesten Wrapped</span>
+        @if (preview()) {
+          <span class="wr__tag">Vorschau{{ data()?.manager?.manager_name ? ' · ' + data()!.manager.manager_name : '' }}</span>
+        }
+        <button type="button" class="wr__close" (click)="close()" aria-label="Schließen">✕</button>
+      </div>
+    </header>
+
+    @if (loading()) {
+      <div class="wr__slide wr__slide--center">
+        <p class="wr__text wr-in">Dein Jahr wird ausgepackt …</p>
+      </div>
+    } @else if (error(); as err) {
+      <div class="wr__slide wr__slide--center">
+        <span class="wr__emoji wr-in" aria-hidden="true">🎁</span>
+        @switch (err) {
+          @case ('unavailable') {
+            <h1 class="wr__title wr-in">Noch eingepackt</h1>
+            <p class="wr__text wr-in">
+              Dein Wrapped gibt es vom {{ formatDate(svc.status()?.starts_at) || '14. Dezember' }}
+              bis zum {{ lastDay(svc.status()?.ends_at) || '4. Januar' }}.
+            </p>
+          }
+          @case ('empty') {
+            <h1 class="wr__title wr-in">Nichts zum Auspacken</h1>
+            <p class="wr__text wr-in">Für dieses Jahr gibt es in dieser Liga keine gewerteten Spieltage von dir.</p>
+          }
+          @default {
+            <h1 class="wr__title wr-in">Da klemmt was</h1>
+            <p class="wr__text wr-in">Dein Wrapped konnte nicht geladen werden. Versuch es gleich noch einmal.</p>
+          }
+        }
+        <button type="button" class="wr__btn wr-in" (click)="close()">Zurück</button>
+      </div>
+    } @else if (data(); as d) {
+      @for (s of [current()]; track index()) {
+        @switch (s?.kind) {
+          @case ('intro') {
+            <div class="wr__slide wr__slide--center">
+              <span class="wr__kicker wr-in">{{ d.league.name }}</span>
+              <h1 class="wr__hero wr-in">
+                <span class="wr__hero-small">Dein</span>
+                <span class="wr__year">{{ d.year }}</span>
+              </h1>
+              <p class="wr__text wr-in">
+                {{ d.manager.manager_name }}, {{ d.matchdays }} Spieltage, {{ d.teams.length === 1 ? 'ein Team' : d.teams.length + ' Teams' }}
+                – und ziemlich viele Geschichten.
+              </p>
+              @if (d.teams.length) {
+                <ul class="wr__teams wr-in">
+                  @for (t of d.teams; track t.id) {
+                    <li class="wr__team" [style.--team]="t.color">
+                      <img [src]="teamLogoUrl(t)" alt="" (error)="hide($event)" />
+                      <span>{{ t.team_name }}</span>
+                    </li>
+                  }
+                </ul>
+              }
+              <p class="wr__hint wr-in">Tippen oder wischen zum Weiterblättern</p>
+            </div>
+          }
+          @case ('stat') {
+            @if (statSlide(); as st) {
+              <div class="wr__slide">
+                <h1 class="wr__title wr__title--big wr-in">{{ st.title }}</h1>
+                <p class="wr__text wr__text--lead wr-in">
+                  {{ st.before }}<b class="wr__value" [appCountUp]="st.stat.value" [decimals]="st.decimals" [delay]="450"></b>{{ st.after }}
+                </p>
+                @if (st.comparison) {
+                  <p class="wr__compare wr-in">{{ st.comparison }}</p>
+                }
+                @if (st.stat.count > 1) {
+                  <div class="wr__scale wr-in" aria-hidden="true">
+                    <div class="wr__track">
+                      <span class="wr__mark wr__mark--avg" [style.left.%]="scalePos(st.stat.average, st.stat.min, st.stat.max)">
+                        <span class="wr__mark-label">Ø {{ st.stat.average | number:'1.0-1' }}</span>
+                      </span>
+                      <span class="wr__mark wr__mark--you" [style.left.%]="scalePos(st.stat.value, st.stat.min, st.stat.max)">
+                        <span class="wr__mark-label">Du</span>
+                      </span>
+                    </div>
+                    <div class="wr__scale-ends">
+                      <span>{{ st.stat.min | number:'1.0-1' }}</span>
+                      <span>Platz {{ st.stat.rank }} von {{ st.stat.count }}</span>
+                      <span>{{ st.stat.max | number:'1.0-1' }}</span>
+                    </div>
+                  </div>
+                }
+              </div>
+            }
+          }
+          @case ('outro') {
+            <div class="wr__slide wr__slide--center">
+              <span class="wr__emoji wr-in" aria-hidden="true">🎄</span>
+              <h1 class="wr__title wr__title--big wr-in">Frohe Weihnachten!</h1>
+              <p class="wr__text wr-in">Danke für ein bestestes {{ d.year }} – und einen guten Rutsch in die Rückrunde.</p>
+              <div class="wr__actions wr-in">
+                <button type="button" class="wr__btn" (click)="restart()">Nochmal ansehen</button>
+                <button type="button" class="wr__btn wr__btn--ghost" (click)="close()">Schließen</button>
+              </div>
+            </div>
+          }
+        }
+      }
+
+      <!-- Desktop: Pfeile neben der Karte -->
+      <button type="button" class="wr__arrow wr__arrow--prev" [disabled]="isFirst()" (click)="prev()" aria-label="Zurück">‹</button>
+      <button type="button" class="wr__arrow wr__arrow--next" [disabled]="isLast()" (click)="next()" aria-label="Weiter">›</button>
+    }
+  </div>
+</div>

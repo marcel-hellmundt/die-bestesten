@@ -60,6 +60,44 @@
       </div>
     </section>
   }
+  @case ('wrapped') {
+    <!-- Wrapped (Jahresrückblick): ansehen, bevor das Zeitfenster aufgeht -->
+    <section class="card sale-test">
+      <h2 class="sale-test__title">Wrapped {{ wrapped.status()?.year }}</h2>
+      <p class="sale-test__text">
+        Für alle sichtbar vom {{ wrapped.status()?.starts_at | date:'dd.MM.yyyy, HH:mm' }} Uhr
+        bis {{ wrapped.status()?.ends_at | date:'dd.MM.yyyy, HH:mm' }} Uhr.
+        @if (wrapped.available()) { <b>Läuft gerade.</b> }
+        Verglichen wird mit den Managern dieser Liga.
+      </p>
+
+      <div class="sale-test__row">
+        <label class="preview__field">
+          <span>Manager</span>
+          <select (change)="wrappedManagerId.set($any($event.target).value)">
+            @for (m of wrappedManagers() ?? []; track m.manager_id) {
+              <option [value]="m.manager_id" [selected]="m.manager_id === wrappedManagerId()">{{ m.manager_name }}</option>
+            }
+          </select>
+        </label>
+        <button type="button" class="btn btn-primary" [disabled]="!wrappedManagerId()" (click)="openWrapped()">Wrapped ansehen</button>
+        <span class="sale-test__note">Mit den echten Zahlen des Managers; zählt nicht als angesehen.</span>
+      </div>
+
+      <div class="sale-test__row">
+        <button type="button" class="btn btn-ghost" (click)="wrapped.bannerPreview.set(true)">Banner zeigen</button>
+        <span class="sale-test__note">Erscheint auch, wenn du es schon gesehen hast; Schließen merkt sich hier nichts.</span>
+      </div>
+
+      <div class="sale-test__row">
+        <button type="button" class="btn btn-ghost" [disabled]="!wrapped.bannerSeen()" (click)="wrapped.resetBanner()">Banner wieder scharf schalten</button>
+        <span class="sale-test__note">
+          {{ wrapped.bannerSeen() ? 'Du hast es schon gesehen — zurücksetzen (Konto + dieses Gerät), um den echten Ablauf zu sehen.' : 'Du hast es noch nicht gesehen.' }}
+          @if (wrapped.status() && !wrapped.status()!.ready) { Ohne Migration merkt es sich nur dieses Gerät. }
+        </span>
+      </div>
+    </section>
+  }
   @default {
     <app-matchday-summary-preview />
   }

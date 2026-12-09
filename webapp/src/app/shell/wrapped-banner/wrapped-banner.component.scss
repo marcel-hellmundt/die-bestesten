@@ -1,0 +1,175 @@
+@use '../../../styles/variables' as *;
+
+// Eigenständiges Motiv (Winternacht, Tanne, Gold) — bewusst feste Farben, sieht in Hell und Dunkel gleich aus.
+$night: #0b1a2e;
+$fir: #1e8449;
+$gold: #f5c542;
+$red: #e23b3b;
+
+.wb-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(2, 8, 18, 0.78);
+  backdrop-filter: blur(4px);
+  animation: wb-fade 0.25s ease-out;
+}
+
+.wb {
+  position: relative;
+  width: min(440px, 100%);
+  max-height: calc(100dvh - 32px);
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: 36px 24px 20px;
+  border-radius: 24px;
+  text-align: center;
+  color: #fff;
+  background:
+    radial-gradient(circle at 20% 0%, rgba($fir, 0.55), transparent 60%),
+    radial-gradient(circle at 100% 100%, rgba($red, 0.35), transparent 55%),
+    $night;
+  border: 2px solid rgba($gold, 0.7);
+  box-shadow: 0 0 40px rgba($gold, 0.25), 0 24px 64px rgba(0, 0, 0, 0.5);
+  animation: wb-pop 0.5s cubic-bezier(0.2, 1.4, 0.4, 1);
+
+  // globale Typografie (Farbe von h2/p) gilt hier nicht — das Motiv hat feste Farben
+  h2, p { color: inherit; }
+}
+
+.wb__snow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.wb__flake {
+  position: absolute;
+  top: -10px;
+  border-radius: 50%;
+  background: #fff;
+  opacity: 0.7;
+  animation: wb-snow linear infinite;
+}
+
+.wb__close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 1;
+  width: 44px;
+  height: 44px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  font-size: 20px;
+  cursor: pointer;
+  &:hover { background: rgba(255, 255, 255, 0.22); }
+}
+
+.wb__kicker,
+.wb__title,
+.wb__lead,
+.wb__cta,
+.wb__later,
+.wb__hint { position: relative; }
+
+.wb__kicker {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba($gold, 0.15);
+  color: $gold;
+  font-size: $font-sm;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.wb__title {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 12px 0 8px;
+  font-family: $font-display;
+  line-height: 0.95;
+}
+
+.wb__title-small {
+  font-size: 28px;
+  font-weight: 700;
+}
+
+.wb__year {
+  font-size: clamp(72px, 24vw, 112px);
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  background: linear-gradient(180deg, #fff6d5 0%, $gold 55%, #c98a12 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 4px 18px rgba($gold, 0.35));
+  animation: wb-glow 3s ease-in-out infinite;
+}
+
+.wb__lead {
+  margin: 8px 0 24px;
+  font-size: $font-md;
+  line-height: 1.45;
+  opacity: 0.9;
+}
+
+.wb__cta {
+  display: block;
+  width: 100%;
+  min-height: 56px;
+  border: none;
+  border-radius: 999px;
+  background: $gold;
+  color: $night;
+  font-family: $font-display;
+  font-size: 20px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 0 20px rgba($gold, 0.45);
+  transition: transform 0.1s;
+  &:hover { transform: scale(1.03); }
+  &:active { transform: scale(0.97); }
+}
+
+.wb__later {
+  margin-top: 10px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: none;
+  background: none;
+  color: rgba(255, 255, 255, 0.75);
+  font-size: $font-sm;
+  cursor: pointer;
+  &:hover { color: #fff; text-decoration: underline; }
+}
+
+.wb__hint {
+  margin: 4px 0 0;
+  font-size: $font-xs;
+  opacity: 0.6;
+}
+
+@keyframes wb-fade { from { opacity: 0; } }
+@keyframes wb-pop { from { opacity: 0; transform: scale(0.7) translateY(20px); } }
+@keyframes wb-glow { 50% { filter: drop-shadow(0 4px 28px rgba($gold, 0.6)); } }
+@keyframes wb-snow {
+  from { transform: translate(0, 0); }
+  50% { transform: translate(12px, 260px); }
+  to { transform: translate(-6px, 560px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wb-backdrop, .wb, .wb__year { animation: none; }
+  .wb__snow { display: none; }
+}

@@ -2,6 +2,7 @@ import { Component, computed, effect, inject } from '@angular/core';
 import { AuthService } from '../../auth/auth.service';
 import { DataCacheService } from '../../core/data-cache.service';
 import { NotificationService } from '../../core/notification.service';
+import { WrappedService } from '../../core/wrapped.service';
 
 interface NavItem {
   label: string;
@@ -34,6 +35,7 @@ export class NavComponent {
   private auth = inject(AuthService);
   private cache = inject(DataCacheService);
   private notifications = inject(NotificationService);
+  private wrapped = inject(WrappedService);
 
   managerName = this.auth.getManagerName();
   managerId = this.auth.getManagerId();
@@ -103,6 +105,11 @@ export class NavComponent {
       { label: 'Scouting', icon: 'eye', route: '/markt/scouting' },
     ],
   }));
+
+  /** Wrapped (Jahresrückblick) — im Zeitfenster ganz oben, nur am Desktop (auf dem Handy im Benutzermenü) */
+  wrappedGroup = computed<NavGroup[]>(() => this.wrapped.showEntry()
+    ? [{ label: '', items: [{ label: `Dein ${this.wrapped.status()?.year ?? ''} Wrapped`, icon: 'gift', route: '/wrapped' }] }]
+    : []);
 
   topGroups = computed<NavGroup[]>(() => [this.ligaGroup(), ...this.teamGroups(), this.marktGroup()]);
 

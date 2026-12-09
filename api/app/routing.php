@@ -252,6 +252,39 @@ class Routing
                 ],
             ]),
 
+            new Route('wrapped', 'Wrapped', [
+                'title' => 'Wrapped (Jahresrückblick)',
+                'description' => 'Persönlicher Jahresrückblick in der Weihnachtszeit auf /wrapped (WrappedTrait): Slides über das Kalenderjahr (Spieltage mit Anpfiff im Jahr — zweite Hälfte der einen, erste Hälfte der nächsten Saison zusammen), je Kategorie Wert, Durchschnitt und Platz unter den Managern der eigenen Liga (Liga aus dem JWT; Vergleichsgruppe = alle Manager mit mindestens einem gewerteten Spieltag im Jahr). Zeitfenster in wrappedConfig(): 14.12.2026 06:00 bis 04.01.2027 (ganzer Tag, deutsche Zeit). Ein großes Banner bewirbt es genau einmal je Konto (wrapped_view.banner_dismissed_at — gesetzt beim Ansehen wie beim Überspringen), ansehen geht im Zeitfenster beliebig oft (view_count). Titel und Texte der Slides stehen in der Webapp (wrapped/wrapped-slides.ts), die API liefert nur Zahlen. Ohne Migration 2026-12-09_wrapped_view.sql merkt sich die API nichts (ready=false, die Webapp merkt sich das Banner dann je Gerät).',
+                'endpoints' => [
+                    [
+                        'method' => 'GET',
+                        'path' => '/wrapped/status',
+                        'description' => 'Leichtgewichtig, beim App-Start → {ready (Tabelle wrapped_view vorhanden), year, available (jetzt im Zeitfenster), starts_at, ends_at (ISO 8601), banner_seen, view_count, has_data (im Jahr mindestens ein gewerteter Spieltag in dieser Liga; außerhalb des Zeitfensters immer false)} — Auth',
+                    ],
+                    [
+                        'method' => 'GET',
+                        'path' => '/wrapped',
+                        'description' => 'Das eigene Wrapped → {year, league:{id,name}, manager:{id,manager_name}, teams:[{id,team_name,color,season_id}] (Teams der Saisons des Jahres), managers_count (Größe der Vergleichsgruppe), matchdays (eigene gewertete Spieltage im Jahr), stats:{key:{value,average,rank (Wettkampf-Rang, 1 = höchster Wert),count,min,max}}} — Kategorien bisher: points, goals, assists, clean_sheets, sds, red_cards, yellow_red_cards (Summen aus team_rating); schreibt nichts; 403 {available:false} außerhalb des Zeitfensters (Admins jederzeit), 404 ohne gewerteten Spieltag im Jahr — Auth',
+                        'query_params' => ['manager_id' => 'UUID (optional, nur Admin) — Vorschau des Wrapped eines anderen Managers'],
+                    ],
+                    [
+                        'method' => 'PATCH',
+                        'path' => '/wrapped/banner',
+                        'description' => 'Banner gesehen — beim Ansehen wie beim Überspringen, danach erscheint es auf keinem Gerät mehr → {status, stored} (stored=false ohne Migration) — Auth',
+                    ],
+                    [
+                        'method' => 'PATCH',
+                        'path' => '/wrapped/viewed',
+                        'description' => 'Wrapped einmal angesehen: view_count +1, first_viewed_at/last_viewed_at → {status, stored} — Auth',
+                    ],
+                    [
+                        'method' => 'DELETE',
+                        'path' => '/wrapped/banner',
+                        'description' => 'Eigene Banner-Markierung zurücksetzen (UI-Test auf /verwaltung/ui-tests) → {status, stored} — Admin',
+                    ],
+                ],
+            ]),
+
             new Route('season', 'Season', [
                 'title' => 'Season',
                 'description' => 'Saisons — die aktive Saison hat das höchste start_date',

@@ -14,6 +14,7 @@ import { StickerSharedModule } from '../stickers/sticker-shared.module';
 import { MatchdaySummaryComponent } from './matchday-summary/matchday-summary.component';
 import { FitTextDirective } from '../core/fit-text.directive';
 import { SaleBannerComponent } from './sale-banner/sale-banner.component';
+import { WrappedBannerComponent } from './wrapped-banner/wrapped-banner.component';
 import { SaleCountdownComponent } from '../core/sale-countdown.component';
 
 const routes: Routes = [
@@ -33,6 +34,7 @@ const routes: Routes = [
       { path: 'klebrigsten',   loadChildren: () => import('../stickers/stickers.module').then(m => m.StickersModule) },
       { path: 'lukaten',       loadChildren: () => import('../lukaten/lukaten.module').then(m => m.LukatenModule) },
       { path: 'spielo',        loadChildren: () => import('../arcade/arcade.module').then(m => m.ArcadeModule) },
+      { path: 'wrapped',       loadChildren: () => import('../wrapped/wrapped.module').then(m => m.WrappedModule) },
       { path: 'einstellungen',  loadChildren: () => import('../settings/settings.module').then(m => m.SettingsModule) },
       { path: 'achievements',    loadChildren: () => import('../achievements/achievements.module').then(m => m.AchievementsModule) },
       { path: 'benachrichtigungen', loadChildren: () => import('../notifications/notifications.module').then(m => m.NotificationsModule) },
@@ -41,7 +43,7 @@ const routes: Routes = [
 ];
 
 @NgModule({
-  declarations: [ShellComponent, NavComponent, TopbarComponent, IconComponent, AchievementNotificationComponent, BottomSheetComponent, CreateTeamComponent, MatchdaySummaryComponent, SaleBannerComponent],
+  declarations: [ShellComponent, NavComponent, TopbarComponent, IconComponent, AchievementNotificationComponent, BottomSheetComponent, CreateTeamComponent, MatchdaySummaryComponent, SaleBannerComponent, WrappedBannerComponent],
   imports: [
     CommonModule,
     RouterModule.forChild(routes),

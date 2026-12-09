@@ -7,6 +7,7 @@ import { NotificationService } from '../core/notification.service';
 import { DataCacheService } from '../core/data-cache.service';
 import { BottomSheetService } from '../core/bottom-sheet.service';
 import { MatchdaySummaryService } from '../core/matchday-summary.service';
+import { WrappedService } from '../core/wrapped.service';
 
 // Routes whose content should fill the entire viewport (no page padding/title) instead of
 // sitting inside the normal padded content column.
@@ -25,6 +26,7 @@ export class ShellComponent {
   private bs           = inject(BottomSheetService);
   private router       = inject(Router);
   private summary      = inject(MatchdaySummaryService);
+  private wrapped      = inject(WrappedService);
 
   unseenAchievements = signal<Achievement[]>([]);
   /** Einblendung neuer Achievements — abschaltbar unter Einstellungen → Benachrichtigungen → Einblendungen */
@@ -53,6 +55,7 @@ export class ShellComponent {
     this.notifService.loadPreferences(); // steuert u.a. die Einblendungen (Achievements, Sticker-Packs)
     this.notifService.startPolling();
     this.summary.start(); // Spieltags-Zusammenfassung nach einem Abschluss
+    this.wrapped.start(); // Wrapped (Jahresrückblick) — Zeitfenster + Banner
 
     this.cache.ensureMyTeam();
 

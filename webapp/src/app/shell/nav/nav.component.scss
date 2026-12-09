@@ -227,3 +227,21 @@
     }
   }
 }
+
+// Wrapped (Jahresrückblick) — im Zeitfenster ganz oben in der Sidebar, als eigenes Motiv (Tanne + Gold, feste Farben)
+.nav-wrapped {
+  list-style: none;
+  margin: 0 0 $space-3;
+  padding: 0;
+}
+
+.nav-item.nav-item--wrapped {
+  background: linear-gradient(120deg, #1e8449 0%, #0b1a2e 100%);
+  color: #fff;
+  font-weight: $font-weight-semibold;
+
+  .nav-icon { color: #f5c542; }
+
+  &:hover { filter: brightness(1.15); }
+  &.nav-item--active { box-shadow: inset 0 0 0 2px #f5c542; }
+}

@@ -1,0 +1,162 @@
+import { Component, DestroyRef, HostListener, computed, inject, signal } from '@angular/core';
+import { Location } from '@angular/common';
+import { ActivatedRoute, Router } from '@angular/router';
+import { HttpErrorResponse } from '@angular/common/http';
+import { ApiService } from '../core/api.service';
+import { AuthService } from '../auth/auth.service';
+import { Wrapped, WrappedService } from '../core/wrapped.service';
+import { WrappedSlide, buildSlides } from './wrapped-slides';
+import { environment } from '../../environments/environment';
+
+/** Ab so vielen Pixeln waagerecht gilt eine Bewegung als Wischen statt Tippen */
+const SWIPE_PX = 50;
+
+/**
+ * /wrapped — der Jahresrückblick als Story: Slides über die ganze Fläche (Handy) bzw. als hochkante Karte (Desktop).
+ * Weiter: rechts tippen, nach links wischen, Pfeiltaste rechts / Leertaste; zurück: links tippen, nach rechts wischen,
+ * Pfeiltaste links. Jede Slide baut sich beim Erscheinen neu animiert auf.
+ * Nur im Zeitfenster (sonst Hinweis); Admins jederzeit, mit ?manager=<id> das Wrapped eines anderen Managers.
+ */
+@Component({
+  selector: 'app-wrapped',
+  standalone: false,
+  templateUrl: './wrapped.component.html',
+  styleUrl: './wrapped.component.scss',
+})
+export class WrappedComponent {
+  private api = inject(ApiService);
+  private auth = inject(AuthService);
+  private route = inject(ActivatedRoute);
+  private router = inject(Router);
+  private location = inject(Location);
+  readonly svc = inject(WrappedService);
+
+  readonly data = signal<Wrapped | null>(null);
+  readonly error = signal<'unavailable' | 'empty' | 'failed' | null>(null);
+  readonly loading = signal(true);
+  readonly index = signal(0);
+
+  /** Vorschau: Wrapped eines anderen Managers bzw. vor/nach dem Zeitfenster (nur Admins) */
+  readonly previewManagerId = signal<string | null>(null);
+  readonly preview = computed(() => !!this.previewManagerId() || (this.auth.isAdmin() && !this.svc.available()));
+
+  readonly slides = computed<WrappedSlide[]>(() => {
+    const d = this.data();
+    return d ? buildSlides(d) : [];
+  });
+  readonly current = computed<WrappedSlide | null>(() => this.slides()[this.index()] ?? null);
+  readonly statSlide = computed(() => {
+    const s = this.current();
+    return s?.kind === 'stat' ? s : null;
+  });
+  readonly isFirst = computed(() => this.index() === 0);
+  readonly isLast = computed(() => this.index() >= this.slides().length - 1);
+
+  private pointerStart: { x: number; y: number } | null = null;
+
+  constructor() {
+    const params = this.route.snapshot.queryParamMap;
+    const managerId = this.auth.isAdmin() ? params.get('manager') : null;
+    this.previewManagerId.set(managerId);
+    this.load(managerId);
+
+    // Seite im Hintergrund nicht scrollen lassen, solange die Story offen ist
+    document.body.style.overflow = 'hidden';
+    inject(DestroyRef).onDestroy(() => (document.body.style.overflow = ''));
+  }
+
+  private load(managerId: string | null): void {
+    const path = managerId ? `wrapped?manager_id=${encodeURIComponent(managerId)}` : 'wrapped';
+    this.api.get<Wrapped>(path).subscribe({
+      next: w => {
+        this.data.set(w);
+        this.loading.set(false);
+        if (!managerId && this.svc.available()) this.svc.markViewed();
+      },
+      error: (e: HttpErrorResponse) => {
+        this.error.set(e.status === 403 ? 'unavailable' : e.status === 404 ? 'empty' : 'failed');
+        this.loading.set(false);
+      },
+    });
+  }
+
+  next(): void {
+    if (!this.isLast()) this.index.update(i => i + 1);
+  }
+
+  prev(): void {
+    if (!this.isFirst()) this.index.update(i => i - 1);
+  }
+
+  goTo(i: number): void {
+    this.index.set(Math.max(0, Math.min(i, this.slides().length - 1)));
+  }
+
+  restart(): void { this.index.set(0); }
+
+  close(): void {
+    // zurück, woher man kam — ohne Verlauf (direkt aufgerufen) zur Startseite
+    if (window.history.length > 1) this.location.back();
+    else this.router.navigateByUrl('/');
+  }
+
+  @HostListener('document:keydown', ['$event'])
+  onKey(e: KeyboardEvent): void {
+    if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); this.next(); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); this.prev(); }
+    else if (e.key === 'Escape') this.close();
+  }
+
+  onPointerDown(e: PointerEvent): void {
+    if (this.isControl(e)) return;
+    this.pointerStart = { x: e.clientX, y: e.clientY };
+  }
+
+  onPointerUp(e: PointerEvent): void {
+    const start = this.pointerStart;
+    this.pointerStart = null;
+    if (!start || this.isControl(e)) return;
+    const dx = e.clientX - start.x;
+    const dy = e.clientY - start.y;
+    if (Math.abs(dx) >= SWIPE_PX && Math.abs(dx) > Math.abs(dy)) {
+      dx < 0 ? this.next() : this.prev();
+      return;
+    }
+    if (Math.abs(dx) > 10 || Math.abs(dy) > 10) return; // gezogen, aber kein Wischen
+    // Tippen: linkes Drittel zurück, sonst weiter
+    const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    if (e.clientX - rect.left < rect.width / 3) this.prev(); else this.next();
+  }
+
+  onPointerCancel(): void { this.pointerStart = null; }
+
+  /** Buttons und Links in der Slide bedienen sich selbst */
+  private isControl(e: Event): boolean {
+    return !!(e.target as HTMLElement).closest('button, a');
+  }
+
+  /** Position des Werts auf der Skala min..max der Liga, in Prozent */
+  scalePos(value: number, min: number, max: number): number {
+    if (max <= min) return 50;
+    return ((value - min) / (max - min)) * 100;
+  }
+
+  teamLogoUrl(t: { id: string; season_id: string }): string {
+    return `${environment.imageApiUrl}/team/${t.season_id}/${t.id}.png`;
+  }
+
+  hide(event: Event): void {
+    (event.target as HTMLElement).style.visibility = 'hidden';
+  }
+
+  formatDate(iso: string | undefined): string {
+    if (!iso) return '';
+    return new Date(iso).toLocaleDateString('de-DE', { day: 'numeric', month: 'long' });
+  }
+
+  /** Letzter Tag des Zeitfensters (ends_at ist Mitternacht danach) */
+  lastDay(iso: string | undefined): string {
+    if (!iso) return '';
+    return this.formatDate(new Date(Date.parse(iso) - 1).toISOString());
+  }
+}
