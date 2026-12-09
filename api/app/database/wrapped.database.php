@@ -182,18 +182,33 @@ trait WrappedTrait
         ];
     }
 
-    /** Wert eines Managers im Vergleich: {value, average, rank (Wettkampf-Rang, 1 = höchster Wert), count, min, max}. */
+    /**
+     * Wert eines Managers im Vergleich: {value, average, rank (Wettkampf-Rang, 1 = höchster Wert), count, min, max,
+     * above, tier}. tier = Gruppe für den Titel der Slide (1 = höchste Werte … 4 = niedrigste): die Liga wird am
+     * Durchschnitt geteilt (above = so viele liegen auf oder über ihm), jede Hälfte nach Platz halbiert — die äußere
+     * Gruppe bekommt bei ungerader Zahl den einen mehr. So passt der Titel immer zum Vergleichssatz ("mehr"/"weniger
+     * als der Durchschnitt"). Gleichstand an einer Grenze = beide in die bessere Gruppe.
+     */
     private function wrappedStat(array $values, string $managerId): array
     {
-        $value = (float) ($values[$managerId] ?? 0);
-        $count = count($values);
+        $value   = (float) ($values[$managerId] ?? 0);
+        $count   = count($values);
+        $average = $count ? array_sum($values) / $count : 0.0;
+        $rank    = 1 + count(array_filter($values, fn($v) => $v > $value));
+        $above   = count(array_filter($values, fn($v) => $v >= $average));
+        $below   = $count - $above;
+        $tier = $value >= $average
+            ? ($rank <= (int) ceil($above / 2) ? 1 : 2)
+            : ($rank > $count - (int) ceil($below / 2) ? 4 : 3);
         return [
             'value'   => $value,
-            'average' => $count ? round(array_sum($values) / $count, 2) : 0.0,
-            'rank'    => 1 + count(array_filter($values, fn($v) => $v > $value)),
+            'average' => round($average, 2),
+            'rank'    => $rank,
             'count'   => $count,
             'min'     => $count ? (float) min($values) : 0.0,
             'max'     => $count ? (float) max($values) : 0.0,
+            'above'   => $above,
+            'tier'    => $tier,
         ];
     }
 

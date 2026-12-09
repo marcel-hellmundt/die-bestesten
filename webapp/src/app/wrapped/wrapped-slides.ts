@@ -8,8 +8,12 @@ import { Wrapped, WrappedStat } from '../core/wrapped.service';
 export interface StatSlideConfig {
   /** Schlüssel in GET /wrapped → stats */
   key: string;
-  /** Titel-Varianten: die erste, deren when() passt, gewinnt — die letzte ohne when ist der Rückfall */
-  titles: { when?: (s: WrappedStat) => boolean; title: string }[];
+  /**
+   * Vier Titel, einer je Gruppe (tier aus der API), von den höchsten zu den niedrigsten Werten:
+   * [über dem Schnitt, obere Hälfte · über dem Schnitt, untere Hälfte · unter dem Schnitt, obere Hälfte · unter dem
+   * Schnitt, untere Hälfte]. Bei Kategorien, wo weniger besser ist (Karten), entsprechend umgekehrt formulieren.
+   */
+  titles: [string, string, string, string];
   /** Satz zum Wert — {value} wird groß und hochzählend eingesetzt, {year} = Jahr */
   text: string;
   /** Mehr ist besser? (bei Karten z.B. nicht) — steuert den Vergleichssatz */
@@ -20,33 +24,16 @@ export interface StatSlideConfig {
   background: string;
 }
 
-/**
- * Titel-Stufen nach Platz (nicht nach Durchschnitt — so bekommt jede Stufe etwa gleich viele Manager):
- * top = Platz 1–3, bottom = die letzten 3 (bei 12 Managern Platz 10–12), dazwischen der Rückfall ohne when.
- * Gleichstand = gleicher Platz, kann eine Stufe also etwas größer machen. Bei weniger als 7 Managern gewinnt top.
- */
-const top = (s: WrappedStat) => s.rank <= 3;
-const bottom = (s: WrappedStat) => s.rank > s.count - 3;
-
 export const STAT_SLIDES: StatSlideConfig[] = [
   {
     key: 'points',
-    titles: [
-      { when: top, title: 'Punktemaschine' },
-      { when: bottom, title: 'Mit angezogener Handbremse' },
-      { title: 'Grundsolide' },
-    ],
+    titles: ['Punktemaschine', 'Grundsolide', 'Luft nach oben', 'Mit angezogener Handbremse'], // 3: Platzhalter
     text: 'Deine Teams haben {year} {value} Punkte geholt',
     background: 'linear-gradient(160deg, #1b2a6b 0%, #0b1a2e 100%)',
   },
   {
     key: 'goals',
-    // Platzhalter — Titel kommen noch
-    titles: [
-      { when: top, title: 'Torfieber' },
-      { when: bottom, title: 'Torflaute' },
-      { title: 'Zug zum Tor' },
-    ],
+    titles: ['Torfieber', 'Zug zum Tor', 'Ladehemmung', 'Torflaute'], // Platzhalter — Titel kommen noch
     text: 'Du konntest dich {year} über {value} Tore freuen',
     background: 'linear-gradient(160deg, #1e8449 0%, #0b2e1a 100%)',
   },
@@ -79,7 +66,7 @@ export function buildSlides(w: Wrapped): WrappedSlide[] {
   for (const cfg of STAT_SLIDES) {
     const stat = w.stats[cfg.key];
     if (!stat) continue;
-    const title = cfg.titles.find(t => !t.when || t.when(stat))?.title ?? '';
+    const title = cfg.titles[(stat.tier ?? 1) - 1] ?? cfg.titles[0];
     const [before, after = ''] = cfg.text.replaceAll('{year}', String(w.year)).split('{value}');
     slides.push({
       kind: 'stat', key: cfg.key, title, before, after, stat, decimals: cfg.decimals ?? 0,

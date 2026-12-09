@@ -24,6 +24,10 @@ export interface WrappedStat {
   count: number;
   min: number;
   max: number;
+  /** so viele Manager liegen auf oder über dem Durchschnitt */
+  above: number;
+  /** Gruppe für den Titel: 1 = höchste … 4 = niedrigste Werte (am Durchschnitt geteilt, jede Hälfte halbiert) */
+  tier: 1 | 2 | 3 | 4;
 }
 
 /** GET /wrapped */
