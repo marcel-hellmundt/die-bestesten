@@ -22,6 +22,8 @@ export interface StatSlideConfig {
    * kommen dann nicht aus stats, sondern aus personalStat()
    */
   title?: string;
+  /** Titel, wenn der Manager nicht verglichen wird (count 0, z.B. zu wenige Tipps) — sonst der erste aus titles */
+  titleSolo?: string;
   /**
    * Satz zum Wert — {value} wird groß und hochzählend eingesetzt, {year} = Jahr, {player} = bester Spieler (nur
    * top_player; fehlt er, entfällt die Slide)
@@ -172,11 +174,12 @@ export const STAT_SLIDES: StatSlideConfig[] = [
     background: 'linear-gradient(160deg, #117a8b 0%, #04242a 100%)',
   },
   {
-    // Trefferquote im Bestico (richtige in % der ausgewerteten Tipps) — nur für Manager mit mindestens einem
-    // Tipp, Vergleich nur unter ihnen — Titel vorläufig
+    // Trefferquote im Bestico (richtige in % der ausgewerteten Tipps) — nur für Manager mit Tipps; verglichen erst
+    // ab 5 Tipps (API: bets_min), darunter ohne Vergleich mit titleSolo (vorläufig)
     key: 'bets',
     label: 'Bestico',
-    titles: ['Orakel', 'Treffsicher', 'Mal so, mal so', 'Glaskugel beschlagen'],
+    titles: ['Orakel', 'Treffsicher', 'Glücksritter', 'Die Bank liebt dich'],
+    titleSolo: 'Gelegenheitstipper',
     text: '{value} % deiner Tipps lagen {year} richtig',
     unit: 'Prozentpunkte',
     detail: '{correct} von {evaluated} richtig · {saldo}',
@@ -260,7 +263,8 @@ export function buildSlides(w: Wrapped): WrappedSlide[] {
   for (const cfg of STAT_SLIDES) {
     const stat = cfg.title ? personalStat(w, cfg.key) : w.stats[cfg.key];
     if (!stat) continue;
-    const title = cfg.title ?? cfg.titles?.[(stat.tier ?? 1) - 1] ?? cfg.titles?.[0] ?? '';
+    const title = cfg.title ?? (stat.count === 0 ? cfg.titleSolo : undefined)
+      ?? cfg.titles?.[(stat.tier || 1) - 1] ?? cfg.titles?.[0] ?? '';
     const text = Math.abs(stat.value) === 1 && cfg.textOne ? cfg.textOne : cfg.text;
     const top = stat.players?.[0];
     if (text.includes('{player}') && !top) continue;

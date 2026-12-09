@@ -25,6 +25,7 @@ trait WrappedTrait
             'starts_at' => '2026-12-14 06:00:00', // ab dann Banner + Seite
             'ends_at'   => '2027-01-05 00:00:00', // der 4.1. noch ganz
             'league'    => 'die-bestesten',       // league.slug — nur für diese Liga
+            'bets_min'  => 5,                     // Trefferquote erst ab so vielen ausgewerteten Tipps im Vergleich
         ];
     }
 
@@ -168,8 +169,16 @@ trait WrappedTrait
                 'top_buy' => $market['top_buy'],
             ];
         }
-        // Tipps: dazu Anzahl, Einsätze und Gewinne
-        if (isset($stats['bets'])) $stats['bets']['betting'] = $this->wrappedBets()[$managerId];
+        // Tipps: zu wenige für den Vergleich → die eigene Quote ohne Vergleich (count 0, tier 0); dazu Anzahl,
+        // Einsätze und Gewinne
+        $bets = $this->wrappedBets()[$managerId] ?? null;
+        if (!isset($stats['bets']) && $bets && $bets['evaluated'] > 0) {
+            $stats['bets'] = [
+                'value' => $this->wrappedHitRate($bets), 'average' => 0.0, 'rank' => 0, 'count' => 0,
+                'min' => 0.0, 'max' => 0.0, 'above' => 0, 'tier' => 0,
+            ];
+        }
+        if (isset($stats['bets']) && $bets) $stats['bets']['betting'] = $bets;
         return [
             'year'           => $cfg['year'],
             'league'         => ['id' => $league['id'], 'name' => $league['name']],
@@ -213,16 +222,22 @@ trait WrappedTrait
             'bench_goals'      => $data['bench_goals'],
             // gekaufte Spieler (Gebot, Sofortkauf, Direktangebot — ohne Zulosung und Tausch)
             'purchases'        => array_map(fn($t) => (float) $t['purchases'], $this->wrappedTransfers()),
-            // Trefferquote im Bestico (richtige Tipps in % der ausgewerteten) — nur Manager mit mindestens einem
-            // ausgewerteten Tipp, verglichen auch nur unter ihnen
+            // Trefferquote im Bestico (richtige Tipps in % der ausgewerteten) — verglichen nur unter Managern mit
+            // mindestens bets_min ausgewerteten Tipps (wer weniger hat, sieht seine Quote ohne Vergleich, getWrapped())
             'bets'             => array_map(
-                fn($b) => round(100 * $b['correct'] / $b['evaluated'], 1),
-                array_filter($this->wrappedBets(), fn($b) => $b['evaluated'] > 0)
+                fn($b) => $this->wrappedHitRate($b),
+                array_filter($this->wrappedBets(), fn($b) => $b['evaluated'] >= $this->wrappedConfig()['bets_min'])
             ),
         ];
     }
 
     private ?array $wrappedBetsCache = null;
+
+    /** Trefferquote in % (1 Nachkommastelle) aus einer Zeile von wrappedBets() */
+    private function wrappedHitRate(array $b): float
+    {
+        return $b['evaluated'] > 0 ? round(100 * $b['correct'] / $b['evaluated'], 1) : 0.0;
+    }
 
     /**
      * Tipps im Bestico auf H2H-Matches der Spieltage des Jahres → [manager_id => {tips, correct, evaluated, stakes,

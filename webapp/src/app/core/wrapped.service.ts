@@ -26,8 +26,11 @@ export interface WrappedStat {
   max: number;
   /** so viele Manager liegen auf oder über dem Durchschnitt */
   above: number;
-  /** Gruppe für den Titel: 1 = höchste … 4 = niedrigste Werte (am Durchschnitt geteilt, jede Hälfte halbiert) */
-  tier: 1 | 2 | 3 | 4;
+  /**
+   * Gruppe für den Titel: 1 = höchste … 4 = niedrigste Werte (am Durchschnitt geteilt, jede Hälfte halbiert);
+   * 0 = nicht verglichen (count 0, z.B. zu wenige Tipps)
+   */
+  tier: 0 | 1 | 2 | 3 | 4;
   /** nur best_matchday / worst_matchday: welcher Spieltag (season = "2025/26") */
   matchday?: { number: number; season_id: string; season: string };
   /** nur bei Slides ohne Vergleich (Best-of): die punktbesten Spieler, bester zuerst */
