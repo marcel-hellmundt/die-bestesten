@@ -215,6 +215,12 @@ $red: #c0392b;
   font-size: $font-lg;
   line-height: 1.45;
 
+  // Schlusstext der letzten Slide: länger, deshalb etwas kleiner
+  &--outro {
+    max-width: 340px;
+    font-size: $font-md;
+  }
+
   &--lead {
     font-size: clamp(22px, 6vw, 28px);
     font-weight: 600;
@@ -356,8 +362,14 @@ $red: #c0392b;
   position: relative;
   flex-shrink: 0;
   // so groß, wie neben Titel, Text und Buttons Platz ist (Höhe der Karte), höchstens 300px
-  width: clamp(130px, calc(100cqh - 510px), min(78%, 300px));
-  margin: 10px 0 14px;
+  width: clamp(130px, calc(100cqh - 530px), min(78%, 300px));
+  margin: 24px 0 30px;
+
+  // sehr kleine Handys (Browserleisten sichtbar): enger, damit beide Buttons noch zu sehen sind
+  @container (max-height: 600px) {
+    width: 104px;
+    margin: 6px 0 10px;
+  }
   padding: 10px;
   background: #fbfaf5;
   rotate: -4deg;
