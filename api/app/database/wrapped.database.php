@@ -179,6 +179,13 @@ trait WrappedTrait
             ];
         }
         if (isset($stats['bets']) && $bets) $stats['bets']['betting'] = $bets;
+        // Einträge: aufgeteilt nach Art
+        $entries = $this->wrappedEntries()[$managerId] ?? null;
+        if (isset($stats['entries']) && $entries) {
+            $stats['entries']['entries'] = [
+                'participation' => $entries['participation'], 'note' => $entries['note'], 'stats' => $entries['stats'],
+            ];
+        }
         return [
             'year'           => $cfg['year'],
             'league'         => ['id' => $league['id'], 'name' => $league['name']],
@@ -228,7 +235,44 @@ trait WrappedTrait
                 fn($b) => $this->wrappedHitRate($b),
                 array_filter($this->wrappedBets(), fn($b) => $b['evaluated'] >= $this->wrappedConfig()['bets_min'])
             ),
+            // Einträge auf /daten/ratings (Einsatz, Note, Statistik)
+            'entries'          => array_map(fn($e) => (float) $e['total'], $this->wrappedEntries()),
         ];
+    }
+
+    private ?array $wrappedEntriesCache = null;
+
+    /**
+     * Einträge auf /daten/ratings an Spieltagen mit Anpfiff im Jahr — alle Divisionen, es zählt, was jetzt gilt
+     * (maintainer_contribution) → [manager_id => {total, participation, note, stats}] für die Vergleichsgruppe.
+     */
+    private function wrappedEntries(): array
+    {
+        if ($this->wrappedEntriesCache !== null) return $this->wrappedEntriesCache;
+        $out = [];
+        foreach (array_keys($this->wrappedRatingTotals()) as $id) {
+            $out[$id] = ['total' => 0, 'participation' => 0, 'note' => 0, 'stats' => 0];
+        }
+        if (!$out) return $this->wrappedEntriesCache = $out;
+
+        $year = $this->wrappedConfig()['year'];
+        $q = $this->con->prepare(
+            "SELECT mc.manager_id, mc.contribution_type, COUNT(*) AS n
+             FROM maintainer_contribution mc
+             JOIN player_rating pr ON pr.id = mc.player_rating_id
+             JOIN matchday m ON m.id = pr.matchday_id
+             WHERE m.kickoff_date >= ? AND m.kickoff_date < ?
+             GROUP BY mc.manager_id, mc.contribution_type"
+        );
+        $q->execute([sprintf('%d-01-01 00:00:00', $year), sprintf('%d-01-01 00:00:00', $year + 1)]);
+        foreach ($q->fetchAll(PDO::FETCH_ASSOC) as $r) {
+            $m = $r['manager_id'];
+            $type = $r['contribution_type'];
+            if (!isset($out[$m]) || !array_key_exists($type, $out[$m])) continue;
+            $out[$m][$type] += (int) $r['n'];
+            $out[$m]['total'] += (int) $r['n'];
+        }
+        return $this->wrappedEntriesCache = $out;
     }
 
     private ?array $wrappedBetsCache = null;

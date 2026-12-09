@@ -34,7 +34,8 @@ export interface StatSlideConfig {
   /**
    * kleine Zeile unter dem Satz — {matchday} = Nummer, {season} = "2025/26" (bester/schlechtester Spieltag),
    * {matchdays} = so oft war der beste Spieler aufgestellt, {top_buy}/{top_buy_price}/{sales}/{spent}/{earned} =
-   * teuerster Kauf, Verkäufe und Summen (Käufe), {correct}/{evaluated} = richtige/ausgewertete Tipps, {saldo} = "Saldo +550 Lukaten" bzw. "ohne
+   * teuerster Kauf, Verkäufe und Summen (Käufe), {correct}/{evaluated} = richtige/ausgewertete Tipps, {entries_participation}/{entries_note}/
+   * {entries_stats} = "4.088 Einsätze" usw. (Einträge), {saldo} = "Saldo +550 Lukaten" bzw. "ohne
    * Einsatz" (Bestico); fehlt ein Wert, entfällt die Zeile
    */
   detail?: string;
@@ -185,6 +186,16 @@ export const STAT_SLIDES: StatSlideConfig[] = [
     detail: '{correct} von {evaluated} richtig · {saldo}',
     background: 'linear-gradient(160deg, #3d3d9e 0%, #0e0f2b 100%)',
   },
+  {
+    // Einträge auf /daten/ratings (Einsatz, Note, Statistik — es zählt, was jetzt gilt) — Titel vorläufig
+    key: 'entries',
+    label: 'Einträge',
+    titles: ['Datenkrake', 'Fleißiges Bienchen', 'Gelegentlicher Helfer', 'Stiller Genießer'],
+    text: 'Du hast {year} {value} Einträge zu Spielern gemacht',
+    textOne: 'Du hast {year} {value} Eintrag zu einem Spieler gemacht',
+    detail: '{entries_participation} · {entries_note} · {entries_stats}',
+    background: 'linear-gradient(160deg, #4f6f2b 0%, #141d0b 100%)',
+  },
 ];
 
 /** Eine Slide, fertig für die Anzeige */
@@ -229,6 +240,13 @@ function detailValues(stat: WrappedStat): Record<string, string> {
     const saldo = Math.round(b.payouts - b.stakes);
     v['saldo'] = b.stakes <= 0 ? 'ohne Einsatz'
       : `Saldo ${saldo > 0 ? '+' : saldo < 0 ? '−' : '±'}${fmt(Math.abs(saldo), 0)} Lukaten`;
+  }
+  const e = stat.entries;
+  if (e) {
+    const count = (n: number, one: string, many: string) => `${fmt(n, 0)} ${n === 1 ? one : many}`;
+    v['entries_participation'] = count(e.participation, 'Einsatz', 'Einsätze');
+    v['entries_note'] = count(e.note, 'Note', 'Noten');
+    v['entries_stats'] = count(e.stats, 'Statistik', 'Statistiken');
   }
   return v;
 }
