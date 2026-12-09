@@ -150,6 +150,8 @@ trait WrappedTrait
 
         $stats = [];
         foreach ($this->wrappedCategories($totals) as $key => $values) {
+            // Kategorien nur für einen Teil der Manager (z.B. Tipps): ohne eigenen Wert keine Slide
+            if (!array_key_exists($managerId, $values)) continue;
             $stats[$key] = $this->wrappedStat($values, $managerId);
         }
         // welcher Spieltag der beste bzw. schlechteste war
@@ -166,6 +168,8 @@ trait WrappedTrait
                 'top_buy' => $market['top_buy'],
             ];
         }
+        // Tipps: dazu Anzahl, Einsätze und Gewinne
+        if (isset($stats['bets'])) $stats['bets']['betting'] = $this->wrappedBets()[$managerId];
         return [
             'year'           => $cfg['year'],
             'league'         => ['id' => $league['id'], 'name' => $league['name']],
@@ -209,7 +213,49 @@ trait WrappedTrait
             'bench_goals'      => $data['bench_goals'],
             // gekaufte Spieler (Gebot, Sofortkauf, Direktangebot — ohne Zulosung und Tausch)
             'purchases'        => array_map(fn($t) => (float) $t['purchases'], $this->wrappedTransfers()),
+            // richtige Tipps im Bestico — nur Manager mit mindestens einem Tipp (Vergleich auch nur unter ihnen)
+            'bets'             => array_map(fn($b) => (float) $b['correct'], $this->wrappedBets()),
         ];
+    }
+
+    private ?array $wrappedBetsCache = null;
+
+    /**
+     * Tipps im Bestico auf H2H-Matches der Spieltage des Jahres → [manager_id => {tips, correct, stakes, payouts}],
+     * nur Manager der Vergleichsgruppe mit mindestens einem Tipp. payouts = Einsatz × Quote der gewonnenen Tipps.
+     */
+    private function wrappedBets(): array
+    {
+        if ($this->wrappedBetsCache !== null) return $this->wrappedBetsCache;
+        $totals = $this->wrappedRatingTotals();
+        $league = $this->wrappedLeague();
+        $ids = $league ? $this->wrappedMatchdayIds() : [];
+        if (!$ids || !$totals) return $this->wrappedBetsCache = [];
+        $ph = implode(',', array_fill(0, count($ids), '?'));
+
+        $q = $this->wrappedCon($league)->prepare(
+            "SELECT hp.manager_id,
+                    COUNT(*)                         AS tips,
+                    SUM(hp.result = 'won')           AS correct,
+                    SUM(COALESCE(hp.stake, 0))       AS stakes,
+                    SUM(CASE WHEN hp.result = 'won' THEN COALESCE(hp.stake, 0) * hp.odds ELSE 0 END) AS payouts
+             FROM h2h_prediction hp
+             JOIN h2h_match hm ON hm.id = hp.match_id
+             WHERE hm.matchday_id IN ($ph)
+             GROUP BY hp.manager_id"
+        );
+        $q->execute($ids);
+        $out = [];
+        foreach ($q->fetchAll(PDO::FETCH_ASSOC) as $r) {
+            if (!isset($totals[$r['manager_id']])) continue;
+            $out[$r['manager_id']] = [
+                'tips'    => (int) $r['tips'],
+                'correct' => (int) $r['correct'],
+                'stakes'  => (float) $r['stakes'],
+                'payouts' => round((float) $r['payouts'], 2),
+            ];
+        }
+        return $this->wrappedBetsCache = $out;
     }
 
     private ?array $wrappedTransfersCache = null;

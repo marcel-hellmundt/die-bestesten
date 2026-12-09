@@ -32,7 +32,8 @@ export interface StatSlideConfig {
   /**
    * kleine Zeile unter dem Satz — {matchday} = Nummer, {season} = "2025/26" (bester/schlechtester Spieltag),
    * {matchdays} = so oft war der beste Spieler aufgestellt, {top_buy}/{top_buy_price}/{sales}/{spent}/{earned} =
-   * teuerster Kauf, Verkäufe und Summen (Käufe); fehlt ein Wert, entfällt die Zeile
+   * teuerster Kauf, Verkäufe und Summen (Käufe), {tips} = "12 Tipps", {saldo} = "Saldo +550 Lukaten" bzw. "ohne
+   * Einsatz" (Bestico); fehlt ein Wert, entfällt die Zeile
    */
   detail?: string;
   /** Mehr ist besser? (bei Karten z.B. nicht) — steuert den Vergleichssatz */
@@ -168,6 +169,17 @@ export const STAT_SLIDES: StatSlideConfig[] = [
     detail: 'Teuerster Kauf: {top_buy} für {top_buy_price}',
     background: 'linear-gradient(160deg, #117a8b 0%, #04242a 100%)',
   },
+  {
+    // richtige Tipps im Bestico — nur für Manager mit mindestens einem Tipp, Vergleich nur unter ihnen
+    // — Titel vorläufig
+    key: 'bets',
+    label: 'Bestico',
+    titles: ['Orakel', 'Treffsicher', 'Mal so, mal so', 'Glaskugel beschlagen'],
+    text: 'Du hast {year} {value} H2H-Spiele richtig getippt',
+    textOne: 'Du hast {year} {value} H2H-Spiel richtig getippt',
+    detail: '{tips} · {saldo}',
+    background: 'linear-gradient(160deg, #3d3d9e 0%, #0e0f2b 100%)',
+  },
 ];
 
 /** Eine Slide, fertig für die Anzeige */
@@ -204,6 +216,13 @@ function detailValues(stat: WrappedStat): Record<string, string> {
     v['spent'] = money(m.spent);
     v['earned'] = money(m.earned);
     if (m.top_buy?.displayname) { v['top_buy'] = m.top_buy.displayname; v['top_buy_price'] = money(m.top_buy.price); }
+  }
+  const b = stat.betting;
+  if (b) {
+    v['tips'] = b.tips === 1 ? '1 Tipp' : `${fmt(b.tips, 0)} Tipps`;
+    const saldo = Math.round(b.payouts - b.stakes);
+    v['saldo'] = b.stakes <= 0 ? 'ohne Einsatz'
+      : `Saldo ${saldo > 0 ? '+' : saldo < 0 ? '−' : '±'}${fmt(Math.abs(saldo), 0)} Lukaten`;
   }
   return v;
 }
