@@ -6,6 +6,7 @@ import { ApiService } from '../core/api.service';
 import { AuthService } from '../auth/auth.service';
 import { Wrapped, WrappedService } from '../core/wrapped.service';
 import { WrappedSlide, buildSlides } from './wrapped-slides';
+import { renderShareCard } from './share-card';
 import { environment } from '../../environments/environment';
 
 /** Ab so vielen Pixeln waagerecht gilt eine Bewegung als Wischen statt Tippen */
@@ -42,6 +43,20 @@ export class WrappedComponent {
   /** Gruppenfoto der letzten Slide (img/wrapped/{Jahr}/gruppenfoto.jpg) fehlt → ohne Foto */
   readonly photoFailed = signal(false);
   readonly index = signal(0);
+
+  /** Wrapped-Karte zum Teilen (vorletzte Slide): gezeichnet, sobald das Wrapped geladen ist */
+  readonly shareFile = signal<File | null>(null);
+  readonly shareUrl = signal<string | null>(null);
+  readonly shareFailed = signal(false);
+  /** Teilen-Menü des Geräts mit Bild (Handy, z.B. direkt in die WhatsApp-Gruppe) — sonst nur Speichern */
+  readonly canShareFiles = (() => {
+    try {
+      return typeof navigator.canShare === 'function'
+        && navigator.canShare({ files: [new File([new Blob()], 'karte.png', { type: 'image/png' })] });
+    } catch {
+      return false;
+    }
+  })();
 
   /** Vorschau: Wrapped eines anderen Managers bzw. vor/nach dem Zeitfenster (nur Admins) */
   readonly previewManagerId = signal<string | null>(null);
@@ -81,7 +96,11 @@ export class WrappedComponent {
 
     // Seite im Hintergrund nicht scrollen lassen, solange die Story offen ist
     document.body.style.overflow = 'hidden';
-    inject(DestroyRef).onDestroy(() => (document.body.style.overflow = ''));
+    inject(DestroyRef).onDestroy(() => {
+      document.body.style.overflow = '';
+      const url = this.shareUrl();
+      if (url) URL.revokeObjectURL(url);
+    });
   }
 
   private load(managerId: string | null): void {
@@ -90,6 +109,7 @@ export class WrappedComponent {
       next: w => {
         this.data.set(w);
         this.loading.set(false);
+        this.prepareShareCard(w);
         if (!managerId && this.svc.available()) this.svc.markViewed();
       },
       error: (e: HttpErrorResponse) => {
@@ -97,6 +117,37 @@ export class WrappedComponent {
         this.loading.set(false);
       },
     });
+  }
+
+  private prepareShareCard(w: Wrapped): void {
+    renderShareCard(w, this.slides())
+      .then(blob => {
+        if (!blob) { this.shareFailed.set(true); return; }
+        this.shareFile.set(new File([blob], `die-bestesten-wrapped-${w.year}.png`, { type: 'image/png' }));
+        this.shareUrl.set(URL.createObjectURL(blob));
+      })
+      .catch(() => this.shareFailed.set(true));
+  }
+
+  /** Teilen-Menü des Geräts mit der Karte; klappt es nicht (nicht abgebrochen), wird sie gespeichert */
+  async shareCard(): Promise<void> {
+    const file = this.shareFile();
+    if (!file) return;
+    try {
+      await navigator.share({ files: [file] });
+    } catch (e) {
+      if ((e as DOMException)?.name !== 'AbortError') this.saveCard();
+    }
+  }
+
+  saveCard(): void {
+    const url = this.shareUrl();
+    const file = this.shareFile();
+    if (!url || !file) return;
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = file.name;
+    a.click();
   }
 
   next(): void {
@@ -149,9 +200,9 @@ export class WrappedComponent {
 
   onPointerCancel(): void { this.pointerStart = null; }
 
-  /** Buttons und Links in der Slide bedienen sich selbst */
+  /** Buttons und Links in der Slide bedienen sich selbst; die Karte zum Teilen blättert nicht (lange drücken = Bild) */
   private isControl(e: Event): boolean {
-    return !!(e.target as HTMLElement).closest('button, a');
+    return !!(e.target as HTMLElement).closest('button, a, .wr__share');
   }
 
   /** Position des Werts auf der Skala min..max der Liga, in Prozent */

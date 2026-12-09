@@ -127,6 +127,26 @@
               }
             }
           }
+          @case ('share') {
+            <div class="wr__slide wr__slide--center">
+              <h1 appFitWords class="wr__title wr-in">Dein Jahr in einem Bild</h1>
+              <div class="wr__share wr-in">
+                @if (shareUrl(); as url) {
+                  <img [src]="url" alt="Deine Wrapped-Karte" />
+                } @else {
+                  <p class="wr__hint">{{ shareFailed() ? 'Die Karte ließ sich nicht malen.' : 'Deine Karte wird gemalt …' }}</p>
+                }
+              </div>
+              <div class="wr__actions wr-in">
+                @if (canShareFiles) {
+                  <button type="button" class="wr__btn" [disabled]="!shareFile()" (click)="shareCard()">Teilen</button>
+                }
+                <button type="button" class="wr__btn" [class.wr__btn--ghost]="canShareFiles" [disabled]="!shareFile()"
+                        (click)="saveCard()">Bild speichern</button>
+              </div>
+              <p class="wr__hint wr-in">Zum Beispiel in die WhatsApp-Gruppe</p>
+            </div>
+          }
           @case ('outro') {
             <div class="wr__slide wr__slide--center">
               <h1 appFitWords class="wr__title wr__title--big wr-in">Frohe Weihnachten!</h1>

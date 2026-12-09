@@ -404,6 +404,29 @@ $red: #c0392b;
   &--br { top: calc(100% - 4px); left: calc(100% - 4px); rotate: -40deg; }
 }
 
+// Wrapped-Karte zum Teilen (Bild 4:5): so groß, wie neben Titel, Buttons und Hinweis Platz ist
+.wr__share {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: clamp(150px, calc((100cqh - 400px) * 0.8), 100%);
+  aspect-ratio: 4 / 5;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.06);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+  overflow: hidden;
+  cursor: default;
+
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .wr__hint { padding: 0 16px; }
+}
+
 .wr__actions {
   display: flex;
   flex-direction: column;
@@ -423,7 +446,8 @@ $red: #c0392b;
   font-size: $font-lg;
   font-weight: 800;
   cursor: pointer;
-  &:hover { filter: brightness(1.08); }
+  &:hover:not(:disabled) { filter: brightness(1.08); }
+  &:disabled { opacity: 0.5; cursor: default; }
 
   &--ghost {
     background: rgba(255, 255, 255, 0.12);

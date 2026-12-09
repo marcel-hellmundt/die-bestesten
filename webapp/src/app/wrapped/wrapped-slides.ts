@@ -211,6 +211,8 @@ export type WrappedSlide =
       runnersUp: string;
       /** Platz 1 (mit Wert > 0) in einer Kategorie, in der mehr besser ist → Konfetti */
       celebrate: boolean }
+  /** die Wrapped-Karte als Bild zum Teilen (share-card.ts) */
+  | { kind: 'share' }
   | { kind: 'outro' };
 
 const fmt = (n: number, decimals = 1) =>
@@ -303,6 +305,6 @@ export function buildSlides(w: Wrapped): WrappedSlide[] {
       celebrate: stat.rank === 1 && stat.value > 0 && (cfg.higherIsBetter ?? true),
     });
   }
-  slides.push({ kind: 'outro' });
+  slides.push({ kind: 'share' }, { kind: 'outro' });
   return slides;
 }
