@@ -11,6 +11,11 @@ import { environment } from '../../environments/environment';
 /** Ab so vielen Pixeln waagerecht gilt eine Bewegung als Wischen statt Tippen */
 const SWIPE_PX = 50;
 
+/** Konfetti für Platz 1 — Farben des Motivs (Gold, Weiß, Rot, helles Grün — Tanne ginge auf grünen Slides unter) */
+const CONFETTI_COLORS = ['#f5c542', '#ffffff', '#e23b3b', '#8ee6a8', '#fff6d5'];
+/** Start des Konfettis in s — wenn die Zahl fertig hochgezählt hat (Verzögerung 0,45 s + Dauer 1,4 s) */
+const CONFETTI_START = 1.6;
+
 /**
  * /wrapped — der Jahresrückblick als Story: Slides über die ganze Fläche (Handy) bzw. als hochkante Karte (Desktop).
  * Weiter: rechts tippen, nach links wischen, Pfeiltaste rechts / Leertaste; zurück: links tippen, nach rechts wischen,
@@ -53,6 +58,18 @@ export class WrappedComponent {
   readonly isLast = computed(() => this.index() >= this.slides().length - 1);
 
   private pointerStart: { x: number; y: number } | null = null;
+
+  /** Konfetti-Teile, einmal gewürfelt — fällt bei jedem Erscheinen einer Platz-1-Slide neu */
+  readonly confetti = Array.from({ length: 60 }, (_, i) => ({
+    left: Math.random() * 100,
+    w: 6 + Math.random() * 6,
+    h: 8 + Math.random() * 8,
+    color: CONFETTI_COLORS[i % CONFETTI_COLORS.length],
+    dx: (Math.random() - 0.5) * 160,
+    rot: (Math.random() < 0.5 ? -1 : 1) * (360 + Math.random() * 720),
+    delay: CONFETTI_START + Math.random() * 0.7,
+    duration: 2.2 + Math.random() * 1.4,
+  }));
 
   constructor() {
     const params = this.route.snapshot.queryParamMap;

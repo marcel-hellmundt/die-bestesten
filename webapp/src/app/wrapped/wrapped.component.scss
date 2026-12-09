@@ -372,11 +372,39 @@ $red: #c0392b;
   @media (max-width: $mobile-breakpoint) { display: none; }
 }
 
+// Konfetti für Platz 1: fällt von oben über die Karte, dreht sich, driftet zur Seite und verblasst unten
+.wr__confetti {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.wr__confetti-piece {
+  position: absolute;
+  top: -24px;
+  border-radius: 2px;
+  opacity: 0;
+  animation-name: wr-confetti;
+  animation-timing-function: cubic-bezier(0.3, 0.5, 0.5, 1);
+  animation-fill-mode: forwards;
+
+  &:nth-child(3n) { border-radius: 50%; }
+}
+
+@keyframes wr-confetti {
+  0% { opacity: 1; transform: translate(0, 0) rotate(0); }
+  80% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--dx), 900px) rotate(var(--rot)); }
+}
+
 @keyframes wr-fade { from { opacity: 0; } }
 @keyframes wr-in { from { opacity: 0; transform: translateY(24px) scale(0.96); } }
 @keyframes wr-slide { from { left: 0; opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) {
   .wr, .wr-in, .wr__mark--you { animation: none; }
+  .wr__confetti { display: none; }
   .wr__bar::after, .wr__card { transition: none; }
 }

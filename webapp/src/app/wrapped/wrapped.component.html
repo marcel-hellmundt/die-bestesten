@@ -101,6 +101,17 @@
                   </div>
                 }
               </div>
+              <!-- Platz 1: Konfetti, sobald die Zahl fertig hochgezählt hat -->
+              @if (st.celebrate) {
+                <div class="wr__confetti" aria-hidden="true">
+                  @for (c of confetti; track $index) {
+                    <span class="wr__confetti-piece"
+                          [style.left.%]="c.left" [style.width.px]="c.w" [style.height.px]="c.h" [style.background]="c.color"
+                          [style.--dx]="c.dx + 'px'" [style.--rot]="c.rot + 'deg'"
+                          [style.animation-delay.s]="c.delay" [style.animation-duration.s]="c.duration"></span>
+                  }
+                </div>
+              }
             }
           }
           @case ('outro') {

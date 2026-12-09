@@ -43,7 +43,9 @@ export const STAT_SLIDES: StatSlideConfig[] = [
 export type WrappedSlide =
   | { kind: 'intro' }
   | { kind: 'stat'; key: string; title: string; before: string; after: string; stat: WrappedStat; decimals: number;
-      comparison: string; background: string }
+      comparison: string; background: string;
+      /** Platz 1 (mit Wert > 0) in einer Kategorie, in der mehr besser ist → Konfetti */
+      celebrate: boolean }
   | { kind: 'outro' };
 
 const fmt = (n: number, decimals = 1) =>
@@ -71,6 +73,7 @@ export function buildSlides(w: Wrapped): WrappedSlide[] {
     slides.push({
       kind: 'stat', key: cfg.key, title, before, after, stat, decimals: cfg.decimals ?? 0,
       comparison: comparisonText(stat, cfg.higherIsBetter ?? true), background: cfg.background,
+      celebrate: stat.rank === 1 && stat.value > 0 && (cfg.higherIsBetter ?? true),
     });
   }
   slides.push({ kind: 'outro' });
