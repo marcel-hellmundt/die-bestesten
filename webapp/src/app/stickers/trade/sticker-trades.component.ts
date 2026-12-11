@@ -59,6 +59,30 @@ export class StickerTradesComponent {
     pending: 'offen', accepted: 'getauscht', declined: 'abgelehnt', cancelled: 'zurückgezogen', void: 'hinfällig',
   };
 
+  // ── Verlauf: Filter nach Ausgang, getrennt nach von mir / an mich ──
+  readonly historyFilters = [
+    { key: 'all', label: 'Alle' },
+    { key: 'accepted', label: 'Getauscht' },
+    { key: 'declined', label: 'Abgelehnt' },
+    { key: 'void', label: 'Hinfällig' },
+  ] as const;
+  historyFilter = signal<'all' | 'accepted' | 'declined' | 'void'>('all');
+  private filteredHistory = computed(() => {
+    const f = this.historyFilter();
+    return (this.trades()?.history ?? []).filter(t => f === 'all' || t.status === f);
+  });
+  historyOutgoing = computed(() => this.filteredHistory().filter(t => t.direction === 'outgoing'));
+  historyIncoming = computed(() => this.filteredHistory().filter(t => t.direction === 'incoming'));
+  /** Anzahl je Filter (beide Richtungen zusammen) */
+  historyCount = computed(() => {
+    const counts: Record<string, number> = { all: 0 };
+    for (const t of this.trades()?.history ?? []) {
+      counts['all']++;
+      counts[t.status] = (counts[t.status] ?? 0) + 1;
+    }
+    return counts;
+  });
+
   // ── Aktionen ──
   busyId = signal<string | null>(null);
   message = signal<string | null>(null);

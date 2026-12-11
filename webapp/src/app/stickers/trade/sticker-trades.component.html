@@ -109,9 +109,35 @@
     @if (tr.history.length) {
       <section class="block">
         <h2 class="block__title">Verlauf</h2>
-        @for (t of tr.history; track t.id) {
-          <ng-container *ngTemplateOutlet="tradeTpl; context: { $implicit: t }" />
-        }
+        <div class="segmented-row history-filter">
+          <div class="segmented" role="tablist" aria-label="Verlauf filtern">
+            @for (f of historyFilters; track f.key) {
+              <button type="button" class="segmented__option" [class.segmented__option--active]="historyFilter() === f.key"
+                      (click)="historyFilter.set(f.key)">
+                {{ f.label }} <span class="history-filter__count">{{ historyCount()[f.key] ?? 0 }}</span>
+              </button>
+            }
+          </div>
+        </div>
+
+        <div class="history">
+          <div class="history__col">
+            <h3 class="history__title">Von dir <small>{{ historyOutgoing().length }}</small></h3>
+            @for (t of historyOutgoing(); track t.id) {
+              <ng-container *ngTemplateOutlet="tradeTpl; context: { $implicit: t }" />
+            } @empty {
+              <p class="block__empty">Keine Angebote von dir.</p>
+            }
+          </div>
+          <div class="history__col">
+            <h3 class="history__title">An dich <small>{{ historyIncoming().length }}</small></h3>
+            @for (t of historyIncoming(); track t.id) {
+              <ng-container *ngTemplateOutlet="tradeTpl; context: { $implicit: t }" />
+            } @empty {
+              <p class="block__empty">Keine Angebote an dich.</p>
+            }
+          </div>
+        </div>
       </section>
     }
   }

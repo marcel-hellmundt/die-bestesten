@@ -1511,7 +1511,7 @@ class Routing
                     [
                         'method' => 'GET',
                         'path' => '/sticker/trade',
-                        'description' => 'Tauschbörse: eigene Tauschangebote der aktiven Saison → {available (Tabellen vorhanden), incoming:[…offen an mich], outgoing:[…offen von mir], history:[…letzte 20 abgeschlossene]} je {id,status (pending|accepted|declined|cancelled|void),direction (incoming|outgoing),partner{manager_id,manager_name},give:[sticker_key] (was ich abgebe),get:[sticker_key] (was ich bekomme),created_at,responded_at}; offene Angebote, bei denen ein Sticker inzwischen kein Doppelter mehr ist, werden dabei auf void (hinfällig) gesetzt — Auth',
+                        'description' => 'Tauschbörse: eigene Tauschangebote der aktiven Saison → {available (Tabellen vorhanden), incoming:[…offen an mich], outgoing:[…offen von mir], history:[…letzte 50 abgeschlossene]} je {id,status (pending|accepted|declined|cancelled|void),direction (incoming|outgoing),partner{manager_id,manager_name},give:[sticker_key] (was ich abgebe),get:[sticker_key] (was ich bekomme),created_at,responded_at}; offene Angebote, bei denen ein Sticker inzwischen kein Doppelter mehr ist, werden dabei auf void (hinfällig) gesetzt — Auth',
                     ],
                     [
                         'method' => 'POST',
