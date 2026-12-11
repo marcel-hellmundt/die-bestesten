@@ -59,54 +59,44 @@
   } @else {
     @let tr = trades()!;
 
-    <!-- oben: Tauschpartner als Fotos (Klick = Angebot machen) + Bilanz -->
-    <div class="top">
-      <section class="card panel mates-card">
-        <h2 class="panel__title">Tauschpartner <small>{{ partners().length }}</small></h2>
-        @if (partners().length === 0) {
-          <p class="panel__empty">Gerade passt niemand – sammle weiter Doppelte!</p>
-        } @else {
-          <ul class="mates">
-            @for (p of partners(); track p.manager_id) {
-              <li>
-                <button type="button" class="mate" [class.mate--busy]="openingId() === p.manager_id"
-                        [disabled]="openingId() !== null"
-                        [title]="p.manager_name + ': hat ' + p.trade_get + ' für dich · braucht ' + p.trade_give + ' von dir'"
-                        (click)="startTrade(p.manager_id, p.manager_name)">
+    <!-- oben, ohne Card über die ganze Breite: alle anderen Sammler, nach eingeklebten Stickern — farbig mit Ring, wer
+         mit mir tauschen kann (Klick = Angebot machen), grau, wer gerade nichts passendes hat -->
+    <section class="mates-area">
+      <h2 class="panel__title">Tauschpartner <small>{{ partnerCount() }}</small></h2>
+      @if (mates().length === 0) {
+        <p class="panel__empty">Noch niemand sonst sammelt.</p>
+      } @else {
+        <ul class="mates">
+          @for (p of mates(); track p.manager_id) {
+            @let n = tradeable(p);
+            <li>
+              <button type="button" class="mate" [class.mate--off]="n === 0" [class.mate--busy]="openingId() === p.manager_id"
+                      [disabled]="n === 0 || openingId() !== null"
+                      [title]="n > 0
+                        ? p.manager_name + ': hat ' + p.trade_get + ' für dich · braucht ' + p.trade_give + ' von dir'
+                        : p.manager_name + ': gerade nichts zum Tauschen'"
+                      (click)="startTrade(p.manager_id, p.manager_name)">
+                <span class="mate__ring">
                   <span class="mate__photo">
                     @if (photoUrl(p.manager_id); as url) {
                       @if (!photoFailed().has(p.manager_id)) {
                         <img [src]="url" alt="" (error)="onPhotoError(p.manager_id)" />
                       } @else { {{ initials(p.manager_name) }} }
                     } @else { {{ initials(p.manager_name) }} }
-                    <span class="mate__badge">{{ tradeable(p) }}</span>
                   </span>
-                  <span class="mate__name">{{ p.manager_name }}</span>
-                </button>
-              </li>
-            }
-          </ul>
-        }
-      </section>
+                  @if (n > 0) { <span class="mate__badge">{{ n }}</span> }
+                </span>
+                <span class="mate__name">{{ p.manager_name }}</span>
+                <span class="mate__have">{{ p.have }}</span>
+              </button>
+            </li>
+          }
+        </ul>
+      }
+    </section>
 
-      <section class="card panel stats-card">
-        <h2 class="panel__title">Deine Tausche</h2>
-        @let st = tr.stats;
-        <div class="stats">
-          <div class="stats__main">
-            <span class="stats__value">{{ st?.trades ?? 0 }}</span>
-            <span class="stats__label">{{ statsLabel(st) }}</span>
-          </div>
-          <div class="stats__flow">
-            <span class="stats__in"><b>{{ st?.received ?? 0 }}</b> bekommen</span>
-            <span class="stats__out"><b>{{ st?.given ?? 0 }}</b> abgegeben</span>
-          </div>
-        </div>
-      </section>
-    </div>
-
-    <!-- offene Angebote: an mich | von mir -->
-    <div class="panels">
+    <!-- offene Angebote: an mich | von mir | Bilanz -->
+    <div class="panels panels--top">
       <section class="card panel">
         <h2 class="panel__title">Offene Angebote <small>{{ tr.incoming.length }}</small></h2>
         <div class="list">
@@ -125,6 +115,21 @@
           } @empty {
             <p class="panel__empty">Du wartest gerade auf keine Antwort.</p>
           }
+        </div>
+      </section>
+
+      <section class="card panel stats-card">
+        <h2 class="panel__title">Deine Tausche</h2>
+        @let st = tr.stats;
+        <div class="stats">
+          <div class="stats__main">
+            <span class="stats__value">{{ st?.trades ?? 0 }}</span>
+            <span class="stats__label">{{ statsLabel(st) }}</span>
+          </div>
+          <div class="stats__flow">
+            <span class="stats__in"><b>{{ st?.received ?? 0 }}</b> bekommen</span>
+            <span class="stats__out"><b>{{ st?.given ?? 0 }}</b> abgegeben</span>
+          </div>
         </div>
       </section>
     </div>
