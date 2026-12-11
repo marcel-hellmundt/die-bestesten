@@ -125,13 +125,13 @@ $wide: 1100px;
   &:disabled { cursor: default; }
   &--busy { opacity: 0.5; }
 
-  // bunter Ring mit etwas Abstand zum Foto (eigenes Motiv: feste Farben)
+  // Ring im Verlauf Weinrot → Spielzeugblau, mit etwas Abstand zum Foto (eigenes Motiv: feste Farben)
   &__ring {
     position: relative;
     display: flex;
     padding: 3px;
     border-radius: 50%;
-    background: conic-gradient(from 210deg, #f7b733, #fc4a1a, #e84393, #8854d0, #4b7bec, #20bf6b, #f7b733);
+    background: linear-gradient(135deg, #8e1b3a, #2b6fe0); // Weinrot → Spielzeugblau
     transition: transform 0.15s;
   }
 
