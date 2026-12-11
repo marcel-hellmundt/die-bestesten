@@ -95,6 +95,12 @@ export class StickerTradesComponent {
     return keys.flatMap(k => { const s = m.get(k); return s ? [s] : []; });
   }
 
+  /** Tauschsumme einer Seite: Summe der Sticker-Marktwerte, "7,4 Mio" */
+  sumOf(stickers: Sticker[]): string {
+    const sum = stickers.reduce((a, s) => a + (s.price ?? 0), 0);
+    return sum ? (sum / 1e6).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' Mio' : '';
+  }
+
   photoUrl(managerId: string): string | null { return this.cache.managerPhotoUrl(managerId); }
   photoFailed = signal(new Set<string>());
   onPhotoError(id: string): void { this.photoFailed.update(s => new Set(s).add(id)); }

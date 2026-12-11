@@ -19,14 +19,20 @@
     </div>
 
     <div class="trade__sides">
+      @let get = stickersOf(t.get);
+      @let give = stickersOf(t.give);
       <div class="trade__side">
-        <span class="trade__label">Du bekommst</span>
-        @for (s of stickersOf(t.get); track s.id) { <app-sticker-chip [sticker]="s" /> }
+        <span class="trade__label">Du bekommst <span class="trade__sum">{{ sumOf(get) }}</span></span>
+        <div class="trade__stickers">
+          @for (s of get; track s.id) { <app-sticker-chip [sticker]="s" [compact]="true" /> }
+        </div>
       </div>
       <span class="trade__arrow" aria-hidden="true">⇄</span>
       <div class="trade__side">
-        <span class="trade__label">Du gibst</span>
-        @for (s of stickersOf(t.give); track s.id) { <app-sticker-chip [sticker]="s" /> }
+        <span class="trade__label">Du gibst <span class="trade__sum">{{ sumOf(give) }}</span></span>
+        <div class="trade__stickers">
+          @for (s of give; track s.id) { <app-sticker-chip [sticker]="s" [compact]="true" /> }
+        </div>
       </div>
     </div>
 
