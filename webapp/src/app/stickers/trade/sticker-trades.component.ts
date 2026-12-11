@@ -10,8 +10,9 @@ import { ALBUM_SOURCE, Collection, StickerAlbumService } from '../album/sticker-
 import { Sticker } from '../album/album.model';
 
 /**
- * Tauschbörse (/klebrigsten/tausch): offene Tauschangebote an mich (annehmen/ablehnen), meine offenen
- * (zurückziehen), Verlauf — und Tauschpartner: wer hat Doppelte, die mir fehlen, und braucht meine?
+ * Tauschbörse (/klebrigsten/tausch): oben Tauschpartner als Fotos (Klick = Angebot machen) + Bilanz, darunter offene
+ * Angebote an mich (annehmen/ablehnen) neben meinen gesendeten
+ * (zurückziehen), unten der Verlauf — gefiltert, getrennt nach von mir / an mich.
  */
 @Component({
   selector: 'app-sticker-trades',
@@ -43,6 +44,18 @@ export class StickerTradesComponent {
   partners = computed(() => (this.collectors()?.collectors ?? [])
     .filter(c => (c.trade_get ?? 0) > 0 && (c.trade_give ?? 0) > 0)
     .sort((a, b) => Math.min(b.trade_get!, b.trade_give!) - Math.min(a.trade_get!, a.trade_give!)));
+
+  /** So viele Sticker lassen sich mit ihm tauschen: Paare aus seinen Doppelten für mich und meinen für ihn */
+  tradeable(p: { trade_get?: number; trade_give?: number }): number {
+    return Math.min(p.trade_get ?? 0, p.trade_give ?? 0);
+  }
+
+  /** "Tausche mit 4 Managern" unter der Zahl der Bilanz */
+  statsLabel(st: StickerTrades['stats']): string {
+    const word = st?.trades === 1 ? 'Tausch' : 'Tausche';
+    if (!st?.partners) return word;
+    return `${word} mit ${st.partners} ${st.partners === 1 ? 'Manager' : 'Managern'}`;
+  }
 
   private byKey = computed(() => new Map(this.album.stickers().map(s => [s.id, s])));
   stickersOf(keys: string[]): Sticker[] {

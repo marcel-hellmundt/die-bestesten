@@ -193,8 +193,22 @@ trait StickerTradeTrait
     public function getStickerTrades(string $managerId): array
     {
         $seasonId = $this->getActiveSeasonId();
-        $result = ['available' => $this->stickerTradeReady(), 'incoming' => [], 'outgoing' => [], 'history' => []];
+        $result = [
+            'available' => $this->stickerTradeReady(), 'incoming' => [], 'outgoing' => [], 'history' => [],
+            'stats' => ['trades' => 0, 'partners' => 0, 'received' => 0, 'given' => 0],
+        ];
         if (!$result['available'] || $seasonId === null) return $result;
+
+        // Bilanz der ganzen Saison (der Verlauf ist begrenzt): angenommene Tausche, mit wie vielen, Sticker rein/raus
+        $sq = $this->con->prepare(
+            "SELECT COUNT(DISTINCT t.id) AS trades,
+                    COUNT(DISTINCT IF(t.from_manager_id = :m1, t.to_manager_id, t.from_manager_id)) AS partners,
+                    COALESCE(SUM(i.giver_id <> :m2), 0) AS received, COALESCE(SUM(i.giver_id = :m3), 0) AS given
+             FROM sticker_trade t JOIN sticker_trade_item i ON i.trade_id = t.id
+             WHERE t.season_id = :s AND t.status = 'accepted' AND (t.from_manager_id = :m4 OR t.to_manager_id = :m5)"
+        );
+        $sq->execute([':m1' => $managerId, ':m2' => $managerId, ':m3' => $managerId, ':s' => $seasonId, ':m4' => $managerId, ':m5' => $managerId]);
+        $result['stats'] = array_map('intval', $sq->fetch(PDO::FETCH_ASSOC));
 
         $q = $this->con->prepare(
             "(SELECT t.*, mf.manager_name AS from_name, mt.manager_name AS to_name
