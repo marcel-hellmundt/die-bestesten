@@ -59,86 +59,115 @@
   } @else {
     @let tr = trades()!;
 
-    <section class="block">
-      <h2 class="block__title">An dich <small>{{ tr.incoming.length }}</small></h2>
-      @for (t of tr.incoming; track t.id) {
-        <ng-container *ngTemplateOutlet="tradeTpl; context: { $implicit: t }" />
-      } @empty {
-        <p class="block__empty">Gerade keine Angebote an dich.</p>
-      }
-    </section>
-
-    <!-- Tauschpartner: beide haben etwas füreinander -->
-    <section class="block">
-      <h2 class="block__title">Tauschpartner</h2>
-      @if (partners().length === 0) {
-        <p class="block__empty">Gerade passt niemand – sammle weiter Doppelte!</p>
-      } @else {
-        <ul class="partners">
-          @for (p of partners(); track p.manager_id) {
-            <li class="partner">
-              <span class="avatar">
-                @if (photoUrl(p.manager_id); as url) {
-                  @if (!photoFailed().has(p.manager_id)) {
-                    <img [src]="url" alt="" (error)="onPhotoError(p.manager_id)" />
-                  } @else { {{ initials(p.manager_name) }} }
-                } @else { {{ initials(p.manager_name) }} }
-              </span>
-              <span class="partner__text">
-                <b>{{ p.manager_name }}</b>
-                <small>hat {{ p.trade_get }} für dich · braucht {{ p.trade_give }} von dir</small>
-              </span>
-              <a class="btn btn-ghost btn-sm hide-mobile" [routerLink]="['/klebrigsten/klebebande', p.manager_id]">Album</a>
-              <button type="button" class="btn btn-secondary btn-sm" [disabled]="openingId() === p.manager_id"
-                      (click)="startTrade(p.manager_id, p.manager_name)">Tauschen</button>
-            </li>
-          }
-        </ul>
-      }
-    </section>
-
-    @if (tr.outgoing.length) {
-      <section class="block">
-        <h2 class="block__title">Von dir <small>{{ tr.outgoing.length }}</small></h2>
-        @for (t of tr.outgoing; track t.id) {
-          <ng-container *ngTemplateOutlet="tradeTpl; context: { $implicit: t }" />
+    <!-- oben: Tauschpartner als Fotos (Klick = Angebot machen) + Bilanz -->
+    <div class="top">
+      <section class="card panel mates-card">
+        <h2 class="panel__title">Tauschpartner <small>{{ partners().length }}</small></h2>
+        @if (partners().length === 0) {
+          <p class="panel__empty">Gerade passt niemand – sammle weiter Doppelte!</p>
+        } @else {
+          <ul class="mates">
+            @for (p of partners(); track p.manager_id) {
+              <li>
+                <button type="button" class="mate" [class.mate--busy]="openingId() === p.manager_id"
+                        [disabled]="openingId() !== null"
+                        [title]="p.manager_name + ': hat ' + p.trade_get + ' für dich · braucht ' + p.trade_give + ' von dir'"
+                        (click)="startTrade(p.manager_id, p.manager_name)">
+                  <span class="mate__photo">
+                    @if (photoUrl(p.manager_id); as url) {
+                      @if (!photoFailed().has(p.manager_id)) {
+                        <img [src]="url" alt="" (error)="onPhotoError(p.manager_id)" />
+                      } @else { {{ initials(p.manager_name) }} }
+                    } @else { {{ initials(p.manager_name) }} }
+                    <span class="mate__badge">{{ tradeable(p) }}</span>
+                  </span>
+                  <span class="mate__name">{{ p.manager_name }}</span>
+                </button>
+              </li>
+            }
+          </ul>
         }
       </section>
-    }
 
-    @if (tr.history.length) {
-      <section class="block">
-        <h2 class="block__title">Verlauf</h2>
-        <div class="segmented-row history-filter">
-          <div class="segmented" role="tablist" aria-label="Verlauf filtern">
-            @for (f of historyFilters; track f.key) {
-              <button type="button" class="segmented__option" [class.segmented__option--active]="historyFilter() === f.key"
-                      (click)="historyFilter.set(f.key)">
-                {{ f.label }} <span class="history-filter__count">{{ historyCount()[f.key] ?? 0 }}</span>
-              </button>
-            }
+      <section class="card panel stats-card">
+        <h2 class="panel__title">Deine Tausche</h2>
+        @let st = tr.stats;
+        <div class="stats">
+          <div class="stats__main">
+            <span class="stats__value">{{ st?.trades ?? 0 }}</span>
+            <span class="stats__label">{{ statsLabel(st) }}</span>
           </div>
-        </div>
-
-        <div class="history">
-          <div class="history__col">
-            <h3 class="history__title">Von dir <small>{{ historyOutgoing().length }}</small></h3>
-            @for (t of historyOutgoing(); track t.id) {
-              <ng-container *ngTemplateOutlet="tradeTpl; context: { $implicit: t }" />
-            } @empty {
-              <p class="block__empty">Keine Angebote von dir.</p>
-            }
-          </div>
-          <div class="history__col">
-            <h3 class="history__title">An dich <small>{{ historyIncoming().length }}</small></h3>
-            @for (t of historyIncoming(); track t.id) {
-              <ng-container *ngTemplateOutlet="tradeTpl; context: { $implicit: t }" />
-            } @empty {
-              <p class="block__empty">Keine Angebote an dich.</p>
-            }
+          <div class="stats__flow">
+            <span class="stats__in"><b>{{ st?.received ?? 0 }}</b> bekommen</span>
+            <span class="stats__out"><b>{{ st?.given ?? 0 }}</b> abgegeben</span>
           </div>
         </div>
       </section>
+    </div>
+
+    <!-- offene Angebote: an mich | von mir -->
+    <div class="panels">
+      <section class="card panel">
+        <h2 class="panel__title">Offene Angebote <small>{{ tr.incoming.length }}</small></h2>
+        <div class="list">
+          @for (t of tr.incoming; track t.id) {
+            <ng-container *ngTemplateOutlet="tradeTpl; context: { $implicit: t }" />
+          } @empty {
+            <p class="panel__empty">Gerade keine Angebote an dich.</p>
+          }
+        </div>
+      </section>
+      <section class="card panel">
+        <h2 class="panel__title">Gesendete Angebote <small>{{ tr.outgoing.length }}</small></h2>
+        <div class="list">
+          @for (t of tr.outgoing; track t.id) {
+            <ng-container *ngTemplateOutlet="tradeTpl; context: { $implicit: t }" />
+          } @empty {
+            <p class="panel__empty">Du wartest gerade auf keine Antwort.</p>
+          }
+        </div>
+      </section>
+    </div>
+
+    <!-- Verlauf: Filter, dann von mir | an mich -->
+    @if (tr.history.length) {
+      <div class="history">
+      <div class="segmented-row">
+        <div class="segmented history-filter" role="tablist" aria-label="Verlauf filtern">
+          @for (f of historyFilters; track f.key) {
+            <button type="button" class="segmented__option" [class.segmented__option--active]="historyFilter() === f.key"
+                    (click)="historyFilter.set(f.key)">
+              {{ f.label }} <span class="history-filter__count">{{ historyCount()[f.key] || 0 }}</span>
+            </button>
+          }
+        </div>
+      </div>
+      <section class="card panel">
+        <h2 class="panel__title">Verlauf</h2>
+        <div class="panels panels--inner">
+          <div class="history-col">
+            <h3 class="history-col__title">Von dir <small>{{ historyOutgoing().length }}</small></h3>
+            <div class="list">
+              @for (t of historyOutgoing(); track t.id) {
+                <ng-container *ngTemplateOutlet="tradeTpl; context: { $implicit: t }" />
+              } @empty {
+                <p class="panel__empty">Keine Angebote von dir.</p>
+              }
+            </div>
+          </div>
+          <div class="history-col">
+            <h3 class="history-col__title">An dich <small>{{ historyIncoming().length }}</small></h3>
+            <div class="list">
+              @for (t of historyIncoming(); track t.id) {
+                <ng-container *ngTemplateOutlet="tradeTpl; context: { $implicit: t }" />
+              } @empty {
+                <p class="panel__empty">Keine Angebote an dich.</p>
+              }
+            </div>
+          </div>
+        </div>
+      </section>
+      </div>
     }
   }
 
