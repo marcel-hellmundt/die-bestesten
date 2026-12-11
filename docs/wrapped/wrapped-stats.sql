@@ -373,6 +373,27 @@ LEFT JOIN (
 ORDER BY achievements DESC;
 
 
+-- ── 15. Bieterduelle: wer wen wie oft überboten hat (Transferphasen mit Ende 2026) ───────────────────────
+-- überboten = sein Gebot hat gewonnen (success), das des anderen verloren (lost) und war nicht höher —
+-- wer nur wegen Positionslimit oder Budget verlor, zählt nicht. Je Paar eine Zeile, häufigste zuerst.
+
+SELECT mw.manager_name AS hat_ueberboten, ml.manager_name AS wurde_ueberboten, COUNT(*) AS anzahl,
+       GROUP_CONCAT(p.displayname ORDER BY w.offer_value DESC SEPARATOR ', ') AS spieler
+FROM offer w
+JOIN team tw ON tw.id = w.team_id
+JOIN offer l ON l.transferwindow_id = w.transferwindow_id AND l.player_id = w.player_id
+            AND l.status = 'lost' AND l.offer_value <= w.offer_value
+JOIN team tl ON tl.id = l.team_id
+JOIN usr_ud16_151_1.transferwindow twd ON twd.id = w.transferwindow_id
+JOIN usr_ud16_151_1.manager mw ON mw.id = tw.manager_id
+JOIN usr_ud16_151_1.manager ml ON ml.id = tl.manager_id
+JOIN usr_ud16_151_1.player p ON p.id = w.player_id
+WHERE w.status = 'success' AND twd.end_date >= @von AND twd.end_date < @bis AND twd.end_date < NOW()
+  AND tw.manager_id <> tl.manager_id
+GROUP BY mw.manager_name, ml.manager_name
+ORDER BY anzahl DESC, hat_ueberboten;
+
+
 -- Nicht hier, weil die Rechnung nur im PHP-Code steht (kommen direkt in die API, wenn gewünscht):
 --   • Strafen in € (Kegelkasse) — assignFines() je Spieltag
 --   • H2H-Bilanz (Siege/Unentschieden/Niederlagen, Tore) — H2HTrait::h2hGoals()

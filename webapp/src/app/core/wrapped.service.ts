@@ -70,6 +70,18 @@ export interface Wrapped {
   top_players?: WrappedPlayer[];
   /** beste gültige Aufstellung aus allen im Jahr aufgestellten Spielern (jeder einmal), Tor → Sturm; null ohne */
   best_xi?: { formation: string; points: number; players: WrappedPlayer[] } | null;
+  /** Bieterduelle: wen er am häufigsten überboten hat und wer ihn (fehlt bei älterer API) */
+  rivals?: { overbid: WrappedDuel | null; overbid_by: WrappedDuel | null };
+}
+
+/** ein Bieterduell (GET /wrapped → rivals) */
+export interface WrappedDuel {
+  manager_id: string;
+  manager_name: string | null;
+  /** so oft überboten */
+  count: number;
+  /** Spieler dieser Duelle (bis zu 3, teuerstes Gebot zuerst) */
+  players: string[];
 }
 
 /**

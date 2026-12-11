@@ -1,4 +1,5 @@
-import { Wrapped, WrappedPlayer, WrappedStat } from '../core/wrapped.service';
+import { Wrapped, WrappedDuel, WrappedPlayer, WrappedStat } from '../core/wrapped.service';
+import { environment } from '../../environments/environment';
 
 /**
  * Inhalt der Slides — die API liefert nur Zahlen (GET /wrapped → stats), Titel und Sätze stehen hier.
@@ -31,6 +32,13 @@ export interface StatSlideConfig {
   text: string;
   /** Satz, wenn der Wert genau 1 oder -1 ist (Einzahl) — sonst gilt text */
   textOne?: string;
+  /**
+   * Satz für Werte unter dem Schnitt (tier 3 und 4) — z.B. mit "nur", damit man schon beim Lesen weiß, dass es wenig
+   * ist; sonst gilt text bzw. textOne
+   */
+  textLow?: string;
+  /** wie textLow, aber Einzahl */
+  textOneLow?: string;
   /**
    * kleine Zeile unter dem Satz — {matchday} = Nummer, {season} = "2025/26" (bester/schlechtester Spieltag),
    * {matchdays} = so oft war der beste Spieler aufgestellt, {top_buy}/{top_buy_price}/{sales}/{spent}/{earned} =
@@ -143,6 +151,8 @@ export const STAT_SLIDES: StatSlideConfig[] = [
     titles: ['Was frisst der Bieber? Holz Holz Holz', 'Verschenkte Punkte', 'Gutes Gespür', 'Aufstellungsprofi'],
     text: 'Du hast {year} {value} Punkte auf der Bank liegen lassen',
     textOne: 'Du hast {year} {value} Punkt auf der Bank liegen lassen',
+    textLow: 'Du hast {year} nur {value} Punkte auf der Bank liegen lassen',
+    textOneLow: 'Du hast {year} nur {value} Punkt auf der Bank liegen lassen',
     higherIsBetter: false,
     background: 'linear-gradient(180deg, #7d6608 0%, #241d02 100%)',
   },
@@ -213,9 +223,35 @@ export type WrappedSlide =
       celebrate: boolean }
   /** Beste 11 des Jahres: Spielfeld, Sturm oben, Tor unten */
   | { kind: 'xi'; title: string; year: number; formation: string; stat: WrappedStat | null; total: number; background: string; rows: XiPlayer[][] }
+  /** Bieterduelle: wen du am häufigsten überboten hast, wer dich */
+  | { kind: 'rivals'; title: string; background: string; duels: RivalDuel[] }
   /** die Wrapped-Karte als Bild zum Teilen (share-card.ts) */
   | { kind: 'share' }
   | { kind: 'outro' };
+
+/** ein Bieterduell, fertig für die Anzeige */
+export interface RivalDuel { label: string; name: string; photo: string; initials: string; count: number; players: string }
+
+function duel(label: string, d: WrappedDuel | null): RivalDuel | null {
+  if (!d) return null;
+  const name = d.manager_name ?? '?';
+  return {
+    label, name, count: d.count,
+    photo: `${environment.imageApiUrl}/manager/${d.manager_id}.jpg`,
+    initials: name.split(/\s+/).filter(Boolean).map(s => s[0]).join('').slice(0, 2).toUpperCase(),
+    players: d.players.length ? 'u. a. ' + d.players.join(', ') : '',
+  };
+}
+
+/** Bieterduelle — direkt hinter den Käufen; entfällt ohne überbotene oder verlorene Gebote */
+function rivalsSlide(w: Wrapped): WrappedSlide | null {
+  const duels = [
+    duel('Am häufigsten überboten hast du', w.rivals?.overbid ?? null),
+    duel('Am häufigsten überboten hat dich', w.rivals?.overbid_by ?? null),
+  ].filter((d): d is RivalDuel => !!d);
+  if (!duels.length) return null;
+  return { kind: 'rivals', title: 'Bieterduelle', duels, background: 'linear-gradient(180deg, #a3471b 0%, #2a1006 100%)' };
+}
 
 /** ein Spieler der Besten 11 */
 export interface XiPlayer { id: string; name: string; points: number; photo: string | null; initials: string;
@@ -311,7 +347,10 @@ export function buildSlides(w: Wrapped): WrappedSlide[] {
     if (!stat) continue;
     const title = cfg.title ?? (stat.count === 0 ? cfg.titleSolo : undefined)
       ?? cfg.titles?.[(stat.tier || 1) - 1] ?? cfg.titles?.[0] ?? '';
-    const text = Math.abs(stat.value) === 1 && cfg.textOne ? cfg.textOne : cfg.text;
+    const low = stat.count > 0 && stat.tier >= 3;
+    const one = Math.abs(stat.value) === 1;
+    const text = (low && one ? cfg.textOneLow : undefined) ?? (low ? cfg.textLow : undefined)
+      ?? (one ? cfg.textOne : undefined) ?? cfg.text;
     const top = stat.players?.[0];
     if (text.includes('{player}') && !top) continue;
     const [before, after = ''] = text.replaceAll('{year}', String(w.year))
@@ -331,6 +370,12 @@ export function buildSlides(w: Wrapped): WrappedSlide[] {
       const xi = xiSlide(w);
       if (xi) slides.push(xi);
     }
+  }
+  // Bieterduelle hinter die Käufe (ohne Käufe-Slide vor die übrigen, sonst vor die Karte zum Teilen)
+  const rivals = rivalsSlide(w);
+  if (rivals) {
+    const after = slides.findIndex(s => s.kind === 'stat' && s.key === 'purchases');
+    slides.splice(after >= 0 ? after + 1 : slides.length, 0, rivals);
   }
   slides.push({ kind: 'share' }, { kind: 'outro' });
   return slides;

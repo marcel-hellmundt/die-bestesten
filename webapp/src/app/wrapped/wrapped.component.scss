@@ -315,6 +315,68 @@ $pattern-svg: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' ";
   text-align: center;
 }
 
+// Bieterduelle: je Duell eine Zeile — Foto des Gegners, darunter wer, wie oft und bei wem
+.wr__duel {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px;
+  border-radius: 16px;
+  background: rgba(0, 0, 0, 0.22);
+}
+
+.wr__duel-photo {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 76px;
+  aspect-ratio: 1;
+  border: 3px solid $gold;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+  font-family: $font-display;
+  font-size: 24px;
+  font-weight: 800;
+
+  img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+}
+
+.wr__duel-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.wr__duel-label {
+  font-size: $font-xs;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.75;
+}
+
+.wr__duel-name {
+  font-family: $font-display;
+  font-size: $font-xl;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.wr__duel-count {
+  font-size: $font-md;
+  font-weight: 600;
+
+  .wr__value { margin-left: 0; font-size: 1.6em; }
+}
+
+.wr__duel-players {
+  font-size: $font-xs;
+  opacity: 0.7;
+}
+
 // Beste 11: Spielfeld (eigenes Motiv, feste Farben), Sturm oben, Tor unten
 .wr__slide--xi { gap: 12px; }
 
