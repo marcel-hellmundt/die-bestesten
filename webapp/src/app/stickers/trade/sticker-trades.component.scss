@@ -333,7 +333,7 @@ $wide: 1100px;
   height: 32px;
   border-radius: 50%;
   overflow: hidden;
-  background: $color-surface-alt;
+  background: $color-surface; // auf dem grauen Grund des Angebots
   color: $color-text-muted;
   font-size: 11px;
   font-weight: $font-weight-bold;
@@ -347,9 +347,8 @@ $wide: 1100px;
   flex-direction: column;
   gap: $space-3;
   padding: $space-3;
-  border: 1px solid $color-border;
   border-radius: $radius-lg;
-  background: $color-surface;
+  background: $color-surface-alt; // grauer Grund statt Rahmen — sonst Card in Card
 
   &--done { opacity: 0.75; }
 
@@ -386,9 +385,25 @@ $wide: 1100px;
   }
 
   &__label {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: $space-2;
     font-size: $font-xs;
     font-weight: $font-weight-semibold;
     color: $color-text-muted;
+  }
+
+  // Tauschsumme der Seite (Summe der Marktwerte)
+  &__sum {
+    color: $color-text;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__stickers {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
   }
 
   &__arrow {
@@ -416,7 +431,7 @@ $wide: 1100px;
 .badge {
   padding: 1px 8px;
   border-radius: $radius-full;
-  background: $color-surface-alt;
+  background: $color-surface; // auf dem grauen Grund des Angebots
   color: $color-text-muted;
   font-size: 11px;
   font-weight: $font-weight-semibold;

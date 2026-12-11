@@ -4,13 +4,23 @@ import { POSITION_LABEL, Sticker, TIER_LABEL } from '../album/album.model';
 
 /**
  * Kleine Sticker-Kachel für Tauschangebote: Bild (Spielerfoto/Wappen/Stadion), Name, Verein, Marktwert,
- * Rand in Seltenheitsfarbe. Braucht einen StickerAlbumService im Injector der Seite.
+ * Rand in Seltenheitsfarbe; compact = nur Bild mit Wert-Badge (Tauschangebote). Braucht einen StickerAlbumService im Injector der Seite.
  */
 @Component({
   selector: 'app-sticker-chip',
   standalone: false,
   template: `
     @let s = sticker();
+    @if (compact()) {
+      <!-- kompakt: nur das Bild im Seltenheitsrahmen, Wert als Badge, Rest im Tooltip -->
+      <span class="mini mini--{{ s.tier }}" [title]="compactTitle()">
+        <span class="mini__img">
+          @if (image(); as url) { <img [src]="url" alt="" loading="lazy" /> }
+          @else { <img class="chip__placeholder" src="img/placeholders/player.png" alt="" /> }
+        </span>
+        @if (shortValue(); as v) { <span class="mini__value">{{ v }}</span> }
+      </span>
+    } @else {
     <span class="chip chip--{{ s.tier }}" [class.chip--selected]="selected()" [title]="tierLabel[s.tier]">
       <span class="chip__img">
         @if (image(); as url) { <img [src]="url" alt="" loading="lazy" /> }
@@ -26,6 +36,7 @@ import { POSITION_LABEL, Sticker, TIER_LABEL } from '../album/album.model';
       </span>
       @if (selected()) { <span class="chip__check" aria-hidden="true">✓</span> }
     </span>
+    }
   `,
   styleUrl: './sticker-chip.component.scss',
 })
@@ -34,6 +45,8 @@ export class StickerChipComponent {
 
   sticker = input.required<Sticker>();
   selected = input(false);
+  /** Nur Bild + Wert-Badge (Tauschangebote), Name usw. im Tooltip */
+  compact = input(false);
 
   image = computed(() => this.album.stickerImageUrl(this.sticker()));
   clubLogo = computed(() => this.album.clubLogoUrl(this.album.clubs()[this.sticker().clubIdx]));
@@ -42,6 +55,17 @@ export class StickerChipComponent {
   marketValue = computed(() => {
     const p = this.sticker().price;
     return p ? (p / 1e6).toLocaleString('de-DE', { maximumFractionDigits: 2 }) + ' Mio' : null;
+  });
+
+  /** "2,5" (Mio) für die Badge der kompakten Kachel */
+  shortValue = computed(() => {
+    const p = this.sticker().price;
+    return p ? (p / 1e6).toLocaleString('de-DE', { maximumFractionDigits: 1 }) : null;
+  });
+  compactTitle = computed(() => {
+    const s = this.sticker();
+    const what = s.kind === 'logo' ? 'Wappen' : s.kind === 'stadium' ? 'Stadion' : (s.position ? POSITION_LABEL[s.position] : '');
+    return [s.displayname, what, this.marketValue(), TIER_LABEL[s.tier]].filter(Boolean).join(' · ');
   });
 
   readonly tierLabel = TIER_LABEL;

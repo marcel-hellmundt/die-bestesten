@@ -79,3 +79,48 @@ $tier-colors: (common: #15803d, rare: #eab308, epic: #dc2626, legendary: #9333ea
     font-weight: $font-weight-bold;
   }
 }
+
+// ── kompakt: Bild + Wert-Badge ───────────────────────────────────────────────
+:host:has(.mini) { display: inline-block; }
+
+.mini {
+  --tier: #9ca3af;
+  position: relative;
+  display: block;
+  padding-bottom: 6px; // Platz für die Badge unter dem Bild
+
+  @each $tier, $color in $tier-colors {
+    &--#{$tier} { --tier: #{$color}; }
+  }
+
+  &__img {
+    display: block;
+    width: 40px;
+    height: 40px;
+    border: 2px solid var(--tier);
+    border-radius: $radius-md;
+    overflow: hidden;
+    background: $color-surface;
+
+    img { width: 100%; height: 100%; object-fit: cover; }
+  }
+
+  // Wert in Mio unten mittig, in Seltenheitsfarbe (eigenes Motiv: Farbe auf Farbe)
+  &__value {
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 0 5px;
+    border-radius: $radius-full;
+    background: var(--tier);
+    color: #fff;
+    font-size: 10px;
+    font-weight: $font-weight-bold;
+    line-height: 15px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  &--rare .mini__value { color: #1f2937; } // Gelb braucht dunkle Schrift
+}
