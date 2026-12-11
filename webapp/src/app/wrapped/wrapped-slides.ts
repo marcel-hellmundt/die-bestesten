@@ -33,6 +33,13 @@ export interface StatSlideConfig {
   /** Satz, wenn der Wert genau 1 oder -1 ist (Einzahl) — sonst gilt text */
   textOne?: string;
   /**
+   * Satz für Werte unter dem Schnitt (tier 3 und 4) — z.B. mit "nur", damit man schon beim Lesen weiß, dass es wenig
+   * ist; sonst gilt text bzw. textOne
+   */
+  textLow?: string;
+  /** wie textLow, aber Einzahl */
+  textOneLow?: string;
+  /**
    * kleine Zeile unter dem Satz — {matchday} = Nummer, {season} = "2025/26" (bester/schlechtester Spieltag),
    * {matchdays} = so oft war der beste Spieler aufgestellt, {top_buy}/{top_buy_price}/{sales}/{spent}/{earned} =
    * teuerster Kauf, Verkäufe und Summen (Käufe), {correct}/{evaluated} = richtige/ausgewertete Tipps, {entries_participation}/{entries_note}/
@@ -144,6 +151,8 @@ export const STAT_SLIDES: StatSlideConfig[] = [
     titles: ['Was frisst der Bieber? Holz Holz Holz', 'Verschenkte Punkte', 'Gutes Gespür', 'Aufstellungsprofi'],
     text: 'Du hast {year} {value} Punkte auf der Bank liegen lassen',
     textOne: 'Du hast {year} {value} Punkt auf der Bank liegen lassen',
+    textLow: 'Du hast {year} nur {value} Punkte auf der Bank liegen lassen',
+    textOneLow: 'Du hast {year} nur {value} Punkt auf der Bank liegen lassen',
     higherIsBetter: false,
     background: 'linear-gradient(180deg, #7d6608 0%, #241d02 100%)',
   },
@@ -338,7 +347,10 @@ export function buildSlides(w: Wrapped): WrappedSlide[] {
     if (!stat) continue;
     const title = cfg.title ?? (stat.count === 0 ? cfg.titleSolo : undefined)
       ?? cfg.titles?.[(stat.tier || 1) - 1] ?? cfg.titles?.[0] ?? '';
-    const text = Math.abs(stat.value) === 1 && cfg.textOne ? cfg.textOne : cfg.text;
+    const low = stat.count > 0 && stat.tier >= 3;
+    const one = Math.abs(stat.value) === 1;
+    const text = (low && one ? cfg.textOneLow : undefined) ?? (low ? cfg.textLow : undefined)
+      ?? (one ? cfg.textOne : undefined) ?? cfg.text;
     const top = stat.players?.[0];
     if (text.includes('{player}') && !top) continue;
     const [before, after = ''] = text.replaceAll('{year}', String(w.year))
