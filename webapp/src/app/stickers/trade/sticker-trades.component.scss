@@ -29,14 +29,6 @@ $wide: 1100px;
 }
 
 // ── Raster ───────────────────────────────────────────────────────────────────
-.top {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: $space-4;
-
-  @media (min-width: $wide) { grid-template-columns: minmax(0, 1fr) 300px; }
-}
-
 .panels {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -44,6 +36,12 @@ $wide: 1100px;
   align-items: start;
 
   @media (min-width: $wide) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+  // offen | gesendet | Bilanz — schmal steht die Bilanz zuoberst
+  &--top {
+    @media (min-width: $wide) { grid-template-columns: repeat(2, minmax(0, 1fr)) 260px; }
+    @media (max-width: #{$wide - 1px}) { .stats-card { order: -1; } }
+  }
 
   &--inner { gap: $space-4 $space-5; }
 }
@@ -83,23 +81,36 @@ $wide: 1100px;
   container-type: inline-size;
 }
 
-// ── Tauschpartner ────────────────────────────────────────────────────────────
+// ── Tauschpartner (ohne Card, volle Breite) ─────────────────────────────────
+.mates-area {
+  display: flex;
+  flex-direction: column;
+  gap: $space-2;
+}
+
 .mates {
   display: flex;
-  gap: $space-2;
+  flex-wrap: wrap;
+  gap: $space-1;
   margin: 0 (-$space-2);
-  padding: $space-1 $space-2 $space-2;
+  padding: 0;
   list-style: none;
-  overflow-x: auto;
-  scrollbar-width: thin;
+
+  // Handy: eine Zeile zum Wischen statt vieler Reihen
+  @media (max-width: $mobile-breakpoint) {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin: 0;
+  }
 }
 
 .mate {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
-  width: 76px;
+  gap: 4px;
+  width: 80px;
   padding: $space-2 4px;
   border: none;
   border-radius: $radius-lg;
@@ -110,35 +121,46 @@ $wide: 1100px;
   transition: background-color 0.15s;
 
   &:hover:not(:disabled) { background: $color-surface-alt; }
-  &:hover:not(:disabled) .mate__photo { transform: scale(1.06); }
+  &:hover:not(:disabled) .mate__ring { transform: scale(1.06); }
   &:disabled { cursor: default; }
   &--busy { opacity: 0.5; }
 
-  &__photo {
+  // bunter Ring mit etwas Abstand zum Foto (eigenes Motiv: feste Farben)
+  &__ring {
     position: relative;
+    display: flex;
+    padding: 3px;
+    border-radius: 50%;
+    background: conic-gradient(from 210deg, #f7b733, #fc4a1a, #e84393, #8854d0, #4b7bec, #20bf6b, #f7b733);
+    transition: transform 0.15s;
+  }
+
+  &__photo {
     display: flex;
     align-items: center;
     justify-content: center;
     width: 56px;
     height: 56px;
+    overflow: hidden;
+    border: 3px solid $color-bg; // Abstand zwischen Ring und Foto
     border-radius: 50%;
     background: $color-surface-alt;
     color: $color-text-muted;
     font-size: $font-sm;
     font-weight: $font-weight-bold;
-    transition: transform 0.15s;
+    box-sizing: content-box;
 
-    img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+    img { width: 100%; height: 100%; object-fit: cover; }
   }
 
   &__badge {
     position: absolute;
-    top: -3px;
-    right: -5px;
+    top: -2px;
+    right: -4px;
     min-width: 22px;
     height: 22px;
     padding: 0 6px;
-    border: 2px solid $color-surface;
+    border: 2px solid $color-bg;
     border-radius: $radius-full;
     background: $color-accent;
     color: #fff; // Farbe auf Akzent
@@ -153,8 +175,24 @@ $wide: 1100px;
     max-width: 100%;
     overflow: hidden;
     font-size: $font-xs;
+    font-weight: $font-weight-semibold;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  // eingeklebte Sticker — danach ist sortiert
+  &__have {
+    margin-top: -3px;
+    font-size: 11px;
+    color: $color-text-muted;
+    font-variant-numeric: tabular-nums;
+  }
+
+  // nichts zu tauschen: grau, ohne Ring (Platz bleibt gleich)
+  &--off {
+    .mate__ring { background: none; }
+    .mate__photo { filter: grayscale(1); opacity: 0.45; }
+    .mate__name { font-weight: normal; color: $color-text-muted; }
   }
 }
 
