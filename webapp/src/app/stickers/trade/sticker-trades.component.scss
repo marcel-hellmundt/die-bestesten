@@ -49,6 +49,40 @@
   }
 }
 
+// ── Verlauf ──────────────────────────────────────────────────────────────────
+.history-filter {
+  margin-bottom: 0;
+
+  // auf schmalen Handys passen vier Optionen samt Zahl nur knapp
+  .segmented { overflow-x: auto; }
+
+  &__count {
+    margin-left: 2px;
+    font-size: $font-xs;
+    opacity: 0.7;
+  }
+}
+
+.history {
+  display: flex;
+  flex-direction: column;
+  gap: $space-4;
+
+  &__col {
+    display: flex;
+    flex-direction: column;
+    gap: $space-2;
+  }
+
+  &__title {
+    margin: 0;
+    font-size: $font-sm;
+    font-weight: $font-weight-semibold;
+
+    small { margin-left: 4px; font-weight: normal; color: $color-text-muted; }
+  }
+}
+
 .avatar {
   display: flex;
   align-items: center;

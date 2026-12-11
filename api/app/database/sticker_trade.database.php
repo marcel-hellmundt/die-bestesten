@@ -186,7 +186,7 @@ trait StickerTradeTrait
     }
 
     /**
-     * GET /sticker/trade — offene Angebote (eingehend/ausgehend) + die letzten 20 abgeschlossenen der aktiven
+     * GET /sticker/trade — offene Angebote (eingehend/ausgehend) + die letzten 50 abgeschlossenen der aktiven
      * Saison, aus Sicht des Managers: give = was er abgibt, get = was er bekommt. Offene Angebote, die nicht
      * mehr möglich sind (ein Sticker kein Doppelter mehr), werden dabei auf void gesetzt.
      */
@@ -204,7 +204,7 @@ trait StickerTradeTrait
              (SELECT t.*, mf.manager_name, mt.manager_name
               FROM sticker_trade t JOIN manager mf ON mf.id = t.from_manager_id JOIN manager mt ON mt.id = t.to_manager_id
               WHERE t.season_id = :s2 AND (t.from_manager_id = :m3 OR t.to_manager_id = :m4) AND t.status != 'pending'
-              ORDER BY COALESCE(t.responded_at, t.created_at) DESC LIMIT 20)"
+              ORDER BY COALESCE(t.responded_at, t.created_at) DESC LIMIT 50)"
         );
         $q->execute([':s1' => $seasonId, ':m1' => $managerId, ':m2' => $managerId, ':s2' => $seasonId, ':m3' => $managerId, ':m4' => $managerId]);
         $trades = $q->fetchAll(PDO::FETCH_ASSOC);
