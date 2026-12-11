@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { catchError, of, switchMap } from 'rxjs';
 import { ApiService } from '../../core/api.service';
@@ -9,6 +9,8 @@ import {
 } from '../../core/sticker-status.service';
 import { ALBUM_SOURCE, Collection, StickerAlbumService } from '../album/sticker-album.service';
 import { Sticker } from '../album/album.model';
+
+type Mate = StickerCollectors['collectors'][number];
 
 /**
  * Tauschbörse (/klebrigsten/tausch): oben alle anderen Sammler als Fotos (wer mit mir tauschen kann, farbig mit
@@ -28,6 +30,13 @@ export class StickerTradesComponent {
   private cache = inject(DataCacheService);
   private auth = inject(AuthService);
   status = inject(StickerStatusService);
+
+  constructor() {
+    // beim Scrollen (auch im Inhaltsbereich) passt die fixierte Position nicht mehr → Tooltip weg
+    const hide = () => this.tip.set(null);
+    window.addEventListener('scroll', hide, true);
+    inject(DestroyRef).onDestroy(() => window.removeEventListener('scroll', hide, true));
+  }
 
   private reloadTick = signal(0);
   private reload(): void { this.reloadTick.update(n => n + 1); }
@@ -49,6 +58,22 @@ export class StickerTradesComponent {
       .filter(c => c.manager_id !== me)
       .sort((a, b) => b.have - a.have || a.manager_name.localeCompare(b.manager_name, 'de'));
   });
+  /** Bilanz mit einem Manager (Tooltip am Foto) */
+  private byPartner = computed(() => new Map((this.trades()?.by_partner ?? []).map(p => [p.manager_id, p])));
+  partnerStats(managerId: string) {
+    return this.byPartner().get(managerId) ?? { offers: 0, accepted: 0, received: 0, given: 0 };
+  }
+  /** Tooltip am Foto: welcher Manager, Mitte (left) am Fensterrand begrenzt, Pfeil (arrow = Versatz zur Mitte) über dem Foto */
+  tip = signal<{ mate: Mate; left: number; top: number; arrow: number } | null>(null);
+  showTip(mate: Mate, event: MouseEvent): void {
+    if (!matchMedia('(hover: hover)').matches) return; // Handy: kein Hover, Tippen öffnet den Dialog
+    const r = (event.currentTarget as HTMLElement).getBoundingClientRect();
+    const center = r.left + r.width / 2;
+    const half = 130; // halbe Maximalbreite + Rand
+    const left = Math.min(Math.max(center, half), window.innerWidth - half);
+    this.tip.set({ mate, left, top: r.bottom + 2, arrow: center - left });
+  }
+
   /** Tauschpartner: beide Seiten haben etwas füreinander */
   partnerCount = computed(() => this.mates().filter(m => this.tradeable(m) > 0).length);
 
@@ -129,6 +154,7 @@ export class StickerTradesComponent {
   openingId = signal<string | null>(null);
 
   startTrade(managerId: string, name: string): void {
+    this.tip.set(null);
     this.openingId.set(managerId);
     this.api.get<OtherCollection>(`sticker/collection/${managerId}`).subscribe({
       next: c => {

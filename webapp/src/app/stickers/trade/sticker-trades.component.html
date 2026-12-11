@@ -69,12 +69,9 @@
         <ul class="mates">
           @for (p of mates(); track p.manager_id) {
             @let n = tradeable(p);
-            <li>
+            <li (mouseenter)="showTip(p, $event)" (mouseleave)="tip.set(null)">
               <button type="button" class="mate" [class.mate--off]="n === 0" [class.mate--busy]="openingId() === p.manager_id"
-                      [disabled]="n === 0 || openingId() !== null"
-                      [title]="n > 0
-                        ? p.manager_name + ': hat ' + p.trade_get + ' für dich · braucht ' + p.trade_give + ' von dir'
-                        : p.manager_name + ': gerade nichts zum Tauschen'"
+                      [disabled]="n === 0 || openingId() !== null" [attr.aria-label]="p.manager_name"
                       (click)="startTrade(p.manager_id, p.manager_name)">
                 <span class="mate__ring">
                   <span class="mate__photo">
@@ -87,13 +84,37 @@
                   @if (n > 0) { <span class="mate__badge">{{ n }}</span> }
                 </span>
                 <span class="mate__name">{{ p.manager_name }}</span>
-                <span class="mate__have">{{ p.have }}</span>
               </button>
             </li>
           }
         </ul>
       }
     </section>
+
+    <!-- Tooltip am Foto: bisherige Angebote und welche Sticker in welche Richtung gingen (fixiert, am Fensterrand begrenzt) -->
+    @if (tip(); as t) {
+      @let p = t.mate;
+      @let ps = partnerStats(p.manager_id);
+      @let n = tradeable(p);
+      <div class="mate-tip" role="tooltip" [style.left.px]="t.left" [style.top.px]="t.top" [style.--arrow-x]="t.arrow + 'px'">
+        <b class="mate-tip__name">{{ p.manager_name }}</b>
+        @if (ps.offers) {
+          <span class="mate-tip__line">
+            <b>{{ ps.offers }}</b> {{ ps.offers === 1 ? 'Angebot' : 'Angebote' }} · <b>{{ ps.accepted }}</b> angenommen
+          </span>
+          <span class="mate-tip__flow">
+            <span><b>{{ ps.received }}</b> bekommen</span>
+            <span class="mate-tip__swap" aria-hidden="true">⇄</span>
+            <span><b>{{ ps.given }}</b> abgegeben</span>
+          </span>
+        } @else {
+          <span class="mate-tip__line">Noch keine Angebote</span>
+        }
+        <span class="mate-tip__hint">
+          {{ n > 0 ? 'Jetzt: hat ' + p.trade_get + ' für dich, braucht ' + p.trade_give + ' von dir' : 'Gerade nichts zum Tauschen' }}
+        </span>
+      </div>
+    }
 
     <!-- offene Angebote: an mich | von mir | Bilanz -->
     <div class="panels panels--top">

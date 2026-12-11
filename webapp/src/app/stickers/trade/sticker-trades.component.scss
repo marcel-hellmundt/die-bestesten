@@ -121,7 +121,6 @@ $wide: 1100px;
   transition: background-color 0.15s;
 
   &:hover:not(:disabled) { background: $color-surface-alt; }
-  &:hover:not(:disabled) .mate__ring { transform: scale(1.06); }
   &:disabled { cursor: default; }
   &--busy { opacity: 0.5; }
 
@@ -132,7 +131,6 @@ $wide: 1100px;
     padding: 3px;
     border-radius: 50%;
     background: linear-gradient(135deg, #3fa34d, #2b6fe0); // Blattgrün → Spielzeugblau
-    transition: transform 0.15s;
   }
 
   &__photo {
@@ -180,20 +178,62 @@ $wide: 1100px;
     white-space: nowrap;
   }
 
-  // eingeklebte Sticker — danach ist sortiert
-  &__have {
-    margin-top: -3px;
-    font-size: 11px;
-    color: $color-text-muted;
-    font-variant-numeric: tabular-nums;
-  }
-
   // nichts zu tauschen: grau, ohne Ring (Platz bleibt gleich)
   &--off {
     .mate__ring { background: none; }
     .mate__photo { filter: grayscale(1); opacity: 0.45; }
     .mate__name { font-weight: normal; color: $color-text-muted; }
   }
+}
+
+// Tooltip am Foto — eigener statt title, damit die Zahlen lesbar stehen; fixiert und per JS am Fensterrand
+// begrenzt (showTip), --arrow-x = Versatz des Pfeils zur Mitte, damit er über dem Foto bleibt
+.mate-tip {
+  position: fixed;
+  z-index: 900;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: max-content;
+  max-width: 240px;
+  padding: $space-2 $space-3;
+  border-radius: $radius-md;
+  background: $color-contrast-bg;
+  color: $color-contrast-text;
+  font-size: $font-xs;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
+  pointer-events: none;
+  transform: translateX(-50%);
+  animation: mate-tip-in 0.12s ease-out;
+
+  // kleiner Pfeil zum Foto
+  &::before {
+    content: '';
+    position: absolute;
+    bottom: 100%;
+    left: calc(50% + var(--arrow-x, 0px));
+    margin-left: -5px;
+    border: 5px solid transparent;
+    border-bottom-color: $color-contrast-bg;
+  }
+
+  @media (hover: none) { display: none; }
+
+  &__name { font-size: $font-sm; }
+
+  &__flow {
+    display: flex;
+    align-items: center;
+    gap: $space-2;
+  }
+
+  &__swap { font-size: $font-lg; line-height: 1; opacity: 0.7; }
+
+  &__hint { opacity: 0.65; }
+}
+
+@keyframes mate-tip-in {
+  from { opacity: 0; }
 }
 
 // ── Bilanz ───────────────────────────────────────────────────────────────────

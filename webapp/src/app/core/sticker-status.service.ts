@@ -100,6 +100,8 @@ export interface StickerTrades {
   history: StickerTrade[];
   /** Bilanz der Saison aus allen angenommenen Tauschen (fehlt bei älterer API) */
   stats?: { trades: number; partners: number; received: number; given: number };
+  /** dieselbe Bilanz je Tauschpartner: Angebote (beide Richtungen), davon angenommen, Sticker bekommen/abgegeben */
+  by_partner?: { manager_id: string; offers: number; accepted: number; received: number; given: number }[];
 }
 
 /** Response von GET /sticker/collection/:manager_id (fremdes Album, nur ansehen). */

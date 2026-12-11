@@ -195,7 +195,7 @@ trait StickerTradeTrait
         $seasonId = $this->getActiveSeasonId();
         $result = [
             'available' => $this->stickerTradeReady(), 'incoming' => [], 'outgoing' => [], 'history' => [],
-            'stats' => ['trades' => 0, 'partners' => 0, 'received' => 0, 'given' => 0],
+            'stats' => ['trades' => 0, 'partners' => 0, 'received' => 0, 'given' => 0], 'by_partner' => [],
         ];
         if (!$result['available'] || $seasonId === null) return $result;
 
@@ -209,6 +209,26 @@ trait StickerTradeTrait
         );
         $sq->execute([':m1' => $managerId, ':m2' => $managerId, ':m3' => $managerId, ':s' => $seasonId, ':m4' => $managerId, ':m5' => $managerId]);
         $result['stats'] = array_map('intval', $sq->fetch(PDO::FETCH_ASSOC));
+
+        // dieselbe Bilanz je Tauschpartner (Tooltip an den Fotos): Angebote in beide Richtungen, davon angenommen,
+        // Sticker bekommen/abgegeben
+        $pq = $this->con->prepare(
+            "SELECT IF(t.from_manager_id = :m1, t.to_manager_id, t.from_manager_id) AS manager_id,
+                    COUNT(DISTINCT t.id) AS offers,
+                    COUNT(DISTINCT IF(t.status = 'accepted', t.id, NULL)) AS accepted,
+                    COALESCE(SUM(t.status = 'accepted' AND i.giver_id <> :m2), 0) AS received,
+                    COALESCE(SUM(t.status = 'accepted' AND i.giver_id = :m3), 0) AS given
+             FROM sticker_trade t JOIN sticker_trade_item i ON i.trade_id = t.id
+             WHERE t.season_id = :s AND (t.from_manager_id = :m4 OR t.to_manager_id = :m5)
+             GROUP BY 1"
+        );
+        $pq->execute([':m1' => $managerId, ':m2' => $managerId, ':m3' => $managerId, ':s' => $seasonId, ':m4' => $managerId, ':m5' => $managerId]);
+        foreach ($pq->fetchAll(PDO::FETCH_ASSOC) as $r) {
+            $result['by_partner'][] = [
+                'manager_id' => $r['manager_id'], 'offers' => (int) $r['offers'], 'accepted' => (int) $r['accepted'],
+                'received' => (int) $r['received'], 'given' => (int) $r['given'],
+            ];
+        }
 
         $q = $this->con->prepare(
             "(SELECT t.*, mf.manager_name AS from_name, mt.manager_name AS to_name
