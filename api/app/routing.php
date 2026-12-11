@@ -1516,7 +1516,7 @@ class Routing
                     [
                         'method' => 'POST',
                         'path' => '/sticker/trade',
-                        'description' => 'Tauschangebot machen: eigene Doppelte (give) gegen Doppelte des anderen (get) — nur Doppelte (das letzte Exemplar bleibt immer im Album), je Seite 1–10 Sticker, max. 20 offene eigene Angebote, keine Reservierung → {status, id}; benachrichtigt den Empfänger (Einstellung sticker_trade); 400 fehlende Felder/leere Seite, 404 Empfänger ohne Album, 409 kein Doppelter / zu viele offene / Album fehlt / Tabellen fehlen, 422 unbekannter Sticker, zu viele Sticker oder Tausch mit sich selbst — Auth',
+                        'description' => 'Tauschangebot machen: eigene Doppelte (give) gegen Doppelte des anderen (get) — nur Doppelte (das letzte Exemplar bleibt immer im Album), je Seite 1–10 Sticker, max. 20 offene eigene Angebote, keine Reservierung; genau dasselbe Angebot (gleiche Sticker auf beiden Seiten) an denselben Manager geht in der Saison nur einmal: wurde es abgelehnt, nie wieder, ist es noch offen, nicht doppelt → {status, id}; benachrichtigt den Empfänger (Einstellung sticker_trade); 400 fehlende Felder/leere Seite, 404 Empfänger ohne Album, 409 kein Doppelter / zu viele offene / dasselbe Angebot schon abgelehnt oder offen / Album fehlt / Tabellen fehlen, 422 unbekannter Sticker, zu viele Sticker oder Tausch mit sich selbst — Auth',
                         'body' => ['to_manager_id' => 'UUID des Tauschpartners', 'give' => 'Array eigener sticker_keys (Doppelte)', 'get' => 'Array sticker_keys des Partners (seine Doppelten)'],
                     ],
                     [

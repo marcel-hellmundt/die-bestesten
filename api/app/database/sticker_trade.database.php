@@ -5,7 +5,8 @@
  * Doppelte an; to_manager nimmt an (Karten wechseln sofort den Besitzer) oder lehnt ab, from_manager kann
  * zurückziehen. Getauscht werden nur Doppelte — das letzte Exemplar bleibt immer im Album. Ist beim Annehmen
  * ein Sticker kein Doppelter mehr, wird das Angebot hinfällig (void); offene Angebote werden beim Auflisten
- * genauso geprüft. Keine Gegenangebote, keine Reservierung.
+ * genauso geprüft. Keine Gegenangebote, keine Reservierung. Ein abgelehntes Angebot lässt sich nicht genauso
+ * wiederholen (gleiche Sticker auf beiden Seiten, gleicher Empfänger, gleiche Saison).
  */
 trait StickerTradeTrait
 {
@@ -80,6 +81,12 @@ trait StickerTradeTrait
         $sq->execute([$seasonId, ...$keys]);
         $ids = $sq->fetchAll(PDO::FETCH_KEY_PAIR);
         foreach ($keys as $k) if (!isset($ids[$k])) return ['error' => 422, 'message' => 'Unbekannter Sticker'];
+
+        // genau dasselbe Angebot an denselben Manager nicht noch einmal: abgelehnt bleibt abgelehnt, offen ist offen
+        $same = $this->sameStickerTradeStatus($fromId, $toId, $seasonId,
+            array_map(fn($k) => $ids[$k], $give), array_map(fn($k) => $ids[$k], $get));
+        if ($same === 'declined') return ['error' => 409, 'message' => 'Genau dieses Angebot wurde schon einmal abgelehnt'];
+        if ($same === 'pending') return ['error' => 409, 'message' => 'Genau dieses Angebot ist schon offen'];
 
         $mine = $this->stickerCounts($fromId, $seasonId);
         $theirs = $this->stickerCounts($toId, $seasonId);
@@ -245,6 +252,38 @@ trait StickerTradeTrait
             else $result['history'][] = $row;
         }
         return $result;
+    }
+
+    /**
+     * Hat $fromId $toId in der Saison schon genau dieses Angebot gemacht (gleiche Sticker auf beiden Seiten)?
+     * → 'declined' (abgelehnt — darf nicht wiederholt werden), 'pending' (ist noch offen) oder null.
+     */
+    private function sameStickerTradeStatus(string $fromId, string $toId, string $seasonId, array $giveIds, array $getIds): ?string
+    {
+        sort($giveIds);
+        sort($getIds);
+        $q = $this->con->prepare(
+            "SELECT t.id, t.status, i.sticker_id, i.giver_id
+             FROM sticker_trade t JOIN sticker_trade_item i ON i.trade_id = t.id
+             WHERE t.season_id = ? AND t.from_manager_id = ? AND t.to_manager_id = ? AND t.status IN ('declined', 'pending')"
+        );
+        $q->execute([$seasonId, $fromId, $toId]);
+        $trades = [];
+        foreach ($q->fetchAll(PDO::FETCH_ASSOC) as $r) {
+            $trades[$r['id']]['status'] = $r['status'];
+            $trades[$r['id']][$r['giver_id'] === $fromId ? 'give' : 'get'][] = $r['sticker_id'];
+        }
+        $found = null;
+        foreach ($trades as $t) {
+            $give = $t['give'] ?? [];
+            $get = $t['get'] ?? [];
+            sort($give);
+            sort($get);
+            if ($give !== $giveIds || $get !== $getIds) continue;
+            if ($t['status'] === 'declined') return 'declined';
+            $found = 'pending';
+        }
+        return $found;
     }
 
     private function loadStickerTrade(string $tradeId): ?array
