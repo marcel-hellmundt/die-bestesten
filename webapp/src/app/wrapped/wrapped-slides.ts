@@ -46,7 +46,8 @@ export interface StatSlideConfig {
    * {matchdays} = so oft war der beste Spieler aufgestellt, {top_buy}/{top_buy_price}/{sales}/{spent}/{earned} =
    * teuerster Kauf, Verkäufe und Summen (Käufe), {correct}/{evaluated} = richtige/ausgewertete Tipps, {entries_participation}/{entries_note}/
    * {entries_stats} = "4.088 Einsätze" usw. (Einträge), {saldo} = "Saldo +550 Lukaten" bzw. "ohne
-   * Einsatz" (Bestico); fehlt ein Wert, entfällt die Zeile
+   * Einsatz" (Bestico), {trade_offers}{top_decliner} = "109 Angebote verschickt" + " · Größter Korbgeber: …" (Körbe); fehlt ein Wert,
+   * entfällt die Zeile
    */
   detail?: string;
   /** Einheit im Vergleichssatz ("8 Prozentpunkte mehr als …") — ohne: nur die Zahl */
@@ -199,6 +200,17 @@ export const STAT_SLIDES: StatSlideConfig[] = [
     background: 'linear-gradient(180deg, #3d3d9e 0%, #0e0f2b 100%)',
   },
   {
+    // Körbe: abgelehnte eigene Angebote in der Sticker-Tauschbörse — nur für Manager, die eins verschickt haben
+    key: 'trade_rejections',
+    label: 'Körbe in der Tauschbörse',
+    titles: ['Kennt kein Nein', 'Hartnäckig', 'Fast unwiderstehlich', 'Charmeur'],
+    text: 'Du hast dir {year} mit deinen Tauschangeboten {value} Körbe geholt',
+    textOne: 'Du hast dir {year} mit deinen Tauschangeboten {value} Korb geholt',
+    detail: '{trade_offers}{top_decliner}',
+    higherIsBetter: false,
+    background: 'linear-gradient(180deg, #bb4a69 0%, #32101b 100%)',
+  },
+  {
     // Einträge auf /daten/ratings (Einsatz, Note, Statistik — es zählt, was jetzt gilt)
     key: 'entries',
     label: 'Einträge',
@@ -307,6 +319,15 @@ function detailValues(stat: WrappedStat): Record<string, string> {
     const saldo = Math.round(b.payouts - b.stakes);
     v['saldo'] = b.stakes <= 0 ? 'ohne Einsatz'
       : `Saldo ${saldo > 0 ? '+' : saldo < 0 ? '−' : '±'}${fmt(Math.abs(saldo), 0)} Lukaten`;
+  }
+  const t = stat.trading;
+  if (t) {
+    v['trade_offers'] = `${fmt(t.offers, 0)} ${t.offers === 1 ? 'Angebot' : 'Angebote'} verschickt`;
+    // ab drei gleichauf sticht niemand heraus → weglassen
+    const top = t.top_decliners;
+    v['top_decliner'] = top.length === 1 || top.length === 2
+      ? ` · ${top.length > 1 ? 'Größte' : 'Größter'} Korbgeber: ${top.map(d => d.manager_name).join(' und ')} (${top.length > 1 ? 'je ' : ''}${top[0].count}×)`
+      : '';
   }
   const e = stat.entries;
   if (e) {

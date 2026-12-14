@@ -179,6 +179,13 @@ trait WrappedTrait
             ];
         }
         if (isset($stats['bets']) && $bets) $stats['bets']['betting'] = $bets;
+        // Körbe in der Tauschbörse: dazu wie viele Angebote und wer am häufigsten abgelehnt hat
+        $trades = $this->wrappedTradeOffers()[$managerId] ?? null;
+        if (isset($stats['trade_rejections']) && $trades) {
+            $stats['trade_rejections']['trading'] = [
+                'offers' => $trades['offers'], 'declined' => $trades['declined'], 'top_decliners' => $trades['top_decliners'],
+            ];
+        }
         // Einträge: aufgeteilt nach Art
         $entries = $this->wrappedEntries()[$managerId] ?? null;
         if (isset($stats['entries']) && $entries) {
@@ -239,6 +246,8 @@ trait WrappedTrait
                 fn($b) => $this->wrappedHitRate($b),
                 array_filter($this->wrappedBets(), fn($b) => $b['evaluated'] >= $this->wrappedConfig()['bets_min'])
             ),
+            // Körbe: eigene Tauschangebote, die abgelehnt wurden — nur wer im Jahr mindestens eins verschickt hat
+            'trade_rejections' => array_map(fn($t) => (float) $t['declined'], $this->wrappedTradeOffers()),
             // Einträge auf /daten/ratings (Einsatz, Note, Statistik)
             'entries'          => array_map(fn($e) => (float) $e['total'], $this->wrappedEntries()),
             // Beste 11 ("Was wäre, wenn …"): Punkte der besten Elf, je Spieler sein bester Spieltag — nur wer eine
@@ -283,6 +292,45 @@ trait WrappedTrait
             $out[$m]['total'] += (int) $r['n'];
         }
         return $this->wrappedEntriesCache = $out;
+    }
+
+    private ?array $wrappedTradeOffersCache = null;
+
+    /**
+     * Eigene Angebote in der Sticker-Tauschbörse, verschickt im Jahr → [manager_id => {offers, declined,
+     * top_decliners:[{manager_id, manager_name, count}]}], nur Manager der Vergleichsgruppe mit mindestens einem
+     * Angebot. declined = vom Empfänger abgelehnt (zurückgezogen/hinfällig zählt nicht), top_decliners = wer am
+     * häufigsten abgelehnt hat (mehrere bei Gleichstand, leer ohne Ablehnung).
+     */
+    private function wrappedTradeOffers(): array
+    {
+        if ($this->wrappedTradeOffersCache !== null) return $this->wrappedTradeOffersCache;
+        $totals = $this->wrappedRatingTotals();
+        $year   = $this->wrappedConfig()['year'];
+        $q = $this->con->prepare(
+            "SELECT t.from_manager_id, t.to_manager_id, m.manager_name,
+                    COUNT(*) AS offers, SUM(t.status = 'declined') AS declined
+             FROM sticker_trade t
+             JOIN manager m ON m.id = t.to_manager_id
+             WHERE t.created_at >= ? AND t.created_at < ?
+             GROUP BY t.from_manager_id, t.to_manager_id, m.manager_name
+             ORDER BY m.manager_name"
+        );
+        $q->execute([sprintf('%d-01-01 00:00:00', $year), sprintf('%d-01-01 00:00:00', $year + 1)]);
+        $out = [];
+        foreach ($q->fetchAll(PDO::FETCH_ASSOC) as $r) {
+            $id = $r['from_manager_id'];
+            if (!isset($totals[$id])) continue;
+            $out[$id] ??= ['offers' => 0, 'declined' => 0, 'top_decliners' => []];
+            $n = (int) $r['declined'];
+            $out[$id]['offers']   += (int) $r['offers'];
+            $out[$id]['declined'] += $n;
+            $max = $out[$id]['top_decliners'][0]['count'] ?? 0;
+            if ($n === 0 || $n < $max) continue;
+            if ($n > $max) $out[$id]['top_decliners'] = [];
+            $out[$id]['top_decliners'][] = ['manager_id' => $r['to_manager_id'], 'manager_name' => $r['manager_name'], 'count' => $n];
+        }
+        return $this->wrappedTradeOffersCache = $out;
     }
 
     private ?array $wrappedBetsCache = null;

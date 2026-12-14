@@ -40,6 +40,8 @@ export interface WrappedStat {
   market?: { sales: number; spent: number; earned: number; top_buy: { displayname: string | null; price: number } | null };
   /** nur bets: Tipps im Bestico — Anzahl, davon richtig, ausgewertet, Einsätze und Gewinne (Einsatz × Quote) in Lukaten */
   betting?: { tips: number; correct: number; evaluated: number; stakes: number; payouts: number };
+  /** nur trade_rejections: verschickte Tauschangebote, davon abgelehnt, wer am häufigsten abgelehnt hat (mehrere bei Gleichstand) */
+  trading?: { offers: number; declined: number; top_decliners: { manager_id: string; manager_name: string; count: number }[] };
   /** nur entries: Einträge auf /daten/ratings nach Art */
   entries?: { participation: number; note: number; stats: number };
 }
