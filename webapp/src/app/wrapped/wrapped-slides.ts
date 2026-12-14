@@ -23,6 +23,8 @@ export interface StatSlideConfig {
    * kommen dann nicht aus stats, sondern aus personalStat()
    */
   title?: string;
+  /** eigener Titel für genau 0 (z.B. gar kein Eintrag) — sonst der Titel der Gruppe */
+  titleZero?: string;
   /** Titel, wenn der Manager nicht verglichen wird (count 0, z.B. zu wenige Tipps) — sonst der erste aus titles */
   titleSolo?: string;
   /**
@@ -201,6 +203,7 @@ export const STAT_SLIDES: StatSlideConfig[] = [
     key: 'entries',
     label: 'Einträge',
     titles: ['Datenkrake', 'Fleißiges Bienchen', 'Gelegentlicher Helfer', 'Teilzeitkraft'],
+    titleZero: 'Zuschauer',
     text: 'Du hast {year} {value} Einträge zu Spielern gemacht',
     textOne: 'Du hast {year} {value} Eintrag zu einem Spieler gemacht',
     detail: '{entries_participation} · {entries_note} · {entries_stats}',
@@ -346,6 +349,7 @@ export function buildSlides(w: Wrapped): WrappedSlide[] {
     const stat = cfg.title ? personalStat(w, cfg.key) : w.stats[cfg.key];
     if (!stat) continue;
     const title = cfg.title ?? (stat.count === 0 ? cfg.titleSolo : undefined)
+      ?? (stat.count > 0 && stat.value === 0 ? cfg.titleZero : undefined)
       ?? cfg.titles?.[(stat.tier || 1) - 1] ?? cfg.titles?.[0] ?? '';
     const low = stat.count > 0 && stat.tier >= 3;
     const one = Math.abs(stat.value) === 1;

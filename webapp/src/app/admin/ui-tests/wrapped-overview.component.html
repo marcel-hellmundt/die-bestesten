@@ -40,8 +40,8 @@
               [class.wo__photo--dim]="selectedId() && m.id !== selectedId()"
               [style.left.%]="m.x"
               [style.bottom.px]="laneBottom(m.lane)"
-              [title]="m.name + ': ' + fmt(m.value) + ' · Platz ' + m.rank + ' · ' + c.titles[m.tier - 1]"
-              [attr.aria-label]="m.name + ', ' + fmt(m.value) + ', ' + c.titles[m.tier - 1]"
+              [title]="m.name + ': ' + fmt(m.value) + ' · Platz ' + m.rank + ' · ' + m.title"
+              [attr.aria-label]="m.name + ', ' + fmt(m.value) + ', ' + m.title"
               (click)="pick.emit(m.id)"
             >
               @if (failedPhotos().has(m.id)) {
@@ -59,7 +59,7 @@
         </div>
 
         <ul class="wo__groups">
-          @for (g of c.groups; track g.tier) {
+          @for (g of c.groups; track g.title) {
             <li class="wo__group" [attr.data-tier]="g.tier">
               <span class="wo__swatch" aria-hidden="true"></span>
               <span class="wo__group-title">{{ g.title }}</span>

@@ -22,6 +22,8 @@ interface Marker {
   value: number;
   rank: number;
   tier: 1 | 2 | 3 | 4;
+  /** Titel der Slide (der Gruppe bzw. titleZero) */
+  title: string;
   /** Position auf der Leiste in Prozent (Anfang … max) */
   x: number;
   /** Reihe von unten, damit sich Fotos nicht verdecken */
@@ -30,8 +32,6 @@ interface Marker {
 
 interface CategoryView {
   cfg: StatSlideConfig;
-  /** die vier Titel je Gruppe */
-  titles: [string, string, string, string];
   average: number;
   /** Anfang der Leiste: niedrigster Wert der Liga bzw. 0 */
   from: number;
@@ -100,6 +100,7 @@ export class WrappedOverviewComponent implements OnDestroy {
       const pos = (v: number) => (span > 0 ? ((v - from) / span) * 100 : 50);
       const markers: Marker[] = s.values.map(v => ({
         id: v.manager_id, name: names.get(v.manager_id) ?? '?', value: v.value, rank: v.rank, tier: v.tier,
+        title: (v.value === 0 ? cfg.titleZero : undefined) ?? titles[v.tier - 1],
         x: pos(v.value), lane: 0,
       }));
 
@@ -121,13 +122,18 @@ export class WrappedOverviewComponent implements OnDestroy {
       // von gut nach schlecht: tier 1 = höchste Werte, bei "weniger ist besser" also umgekehrt
       const better = cfg.higherIsBetter ?? true;
       const tiers = better ? ([1, 2, 3, 4] as const) : ([4, 3, 2, 1] as const);
-      const groups = tiers.map(tier => ({
-        tier, title: titles[tier - 1],
-        members: markers.filter(m => m.tier === tier)
+      // ein eigener Titel für 0 (titleZero) steht als eigene Zeile hinter seiner Gruppe
+      const rows = tiers.flatMap(tier => {
+        const zero = markers.find(m => m.tier === tier && m.title !== titles[tier - 1]);
+        return [{ tier, title: titles[tier - 1] }, ...(zero ? [{ tier, title: zero.title }] : [])];
+      });
+      const groups = rows.map(row => ({
+        ...row,
+        members: markers.filter(m => m.title === row.title)
           .sort((a, b) => (better ? b.value - a.value : a.value - b.value) || a.name.localeCompare(b.name)),
       }));
       return {
-        cfg, titles, average: s.average, from, max: s.max, avgX: pos(s.average),
+        cfg, average: s.average, from, max: s.max, avgX: pos(s.average),
         lanes: Math.max(1, lastX.length), markers, zones, groups,
       };
     });
