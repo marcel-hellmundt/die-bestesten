@@ -200,7 +200,7 @@ export const STAT_SLIDES: StatSlideConfig[] = [
     // Einträge auf /daten/ratings (Einsatz, Note, Statistik — es zählt, was jetzt gilt)
     key: 'entries',
     label: 'Einträge',
-    titles: ['Datenkrake', 'Fleißiges Bienchen', 'Gelegentlicher Helfer', 'Zuschauer'],
+    titles: ['Datenkrake', 'Fleißiges Bienchen', 'Gelegentlicher Helfer', 'Teilzeitkraft'],
     text: 'Du hast {year} {value} Einträge zu Spielern gemacht',
     textOne: 'Du hast {year} {value} Eintrag zu einem Spieler gemacht',
     detail: '{entries_participation} · {entries_note} · {entries_stats}',
