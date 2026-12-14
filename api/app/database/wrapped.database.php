@@ -22,7 +22,7 @@ trait WrappedTrait
         return [
             'year'      => 2026,
             'timezone'  => 'Europe/Berlin',
-            'starts_at' => '2026-12-14 06:00:00', // ab dann Banner + Seite
+            'starts_at' => '2026-12-14 12:00:00', // ab dann Banner + Seite
             'ends_at'   => '2027-01-05 00:00:00', // der 4.1. noch ganz
             'league'    => 'die-bestesten',       // league.slug — nur für diese Liga
             'bets_min'  => 5,                     // Trefferquote erst ab so vielen ausgewerteten Tipps im Vergleich
