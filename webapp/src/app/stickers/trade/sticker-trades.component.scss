@@ -322,6 +322,8 @@ $wide: 1100px;
 
     small { margin-left: 4px; font-weight: normal; color: $color-text-muted; }
   }
+
+  &__more { align-self: center; min-height: 44px; }
 }
 
 .avatar {
