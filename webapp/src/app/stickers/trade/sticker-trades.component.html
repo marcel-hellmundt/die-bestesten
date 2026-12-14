@@ -168,7 +168,7 @@
         <div class="segmented history-filter" role="tablist" aria-label="Verlauf filtern">
           @for (f of historyFilters; track f.key) {
             <button type="button" class="segmented__option" [class.segmented__option--active]="historyFilter() === f.key"
-                    (click)="historyFilter.set(f.key)">
+                    (click)="setHistoryFilter(f.key)">
               {{ f.label }} <span class="history-filter__count">{{ historyCount()[f.key] || 0 }}</span>
             </button>
           }
@@ -180,20 +180,30 @@
           <div class="history-col">
             <h3 class="history-col__title">Von dir <small>{{ historyOutgoing().length }}</small></h3>
             <div class="list">
-              @for (t of historyOutgoing(); track t.id) {
+              @for (t of historyOutgoing().slice(0, historyShown().outgoing); track t.id) {
                 <ng-container *ngTemplateOutlet="tradeTpl; context: { $implicit: t }" />
               } @empty {
                 <p class="panel__empty">Keine Angebote von dir.</p>
+              }
+              @if (historyOutgoing().length > historyShown().outgoing) {
+                <button type="button" class="btn btn-secondary history-col__more" (click)="showMore('outgoing')">
+                  Mehr anzeigen <small>(noch {{ historyOutgoing().length - historyShown().outgoing }})</small>
+                </button>
               }
             </div>
           </div>
           <div class="history-col">
             <h3 class="history-col__title">An dich <small>{{ historyIncoming().length }}</small></h3>
             <div class="list">
-              @for (t of historyIncoming(); track t.id) {
+              @for (t of historyIncoming().slice(0, historyShown().incoming); track t.id) {
                 <ng-container *ngTemplateOutlet="tradeTpl; context: { $implicit: t }" />
               } @empty {
                 <p class="panel__empty">Keine Angebote an dich.</p>
+              }
+              @if (historyIncoming().length > historyShown().incoming) {
+                <button type="button" class="btn btn-secondary history-col__more" (click)="showMore('incoming')">
+                  Mehr anzeigen <small>(noch {{ historyIncoming().length - historyShown().incoming }})</small>
+                </button>
               }
             </div>
           </div>

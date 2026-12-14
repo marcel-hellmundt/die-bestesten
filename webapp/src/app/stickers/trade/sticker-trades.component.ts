@@ -118,6 +118,16 @@ export class StickerTradesComponent {
     { key: 'void', label: 'Hinfällig' },
   ] as const;
   historyFilter = signal<'all' | 'accepted' | 'declined' | 'void'>('all');
+  /** So viele Angebote stehen je Spalte da — "Mehr anzeigen" legt eine Seite nach, ein anderer Filter beginnt von vorn */
+  private readonly historyPage = 10;
+  historyShown = signal({ outgoing: this.historyPage, incoming: this.historyPage });
+  setHistoryFilter(key: 'all' | 'accepted' | 'declined' | 'void'): void {
+    this.historyFilter.set(key);
+    this.historyShown.set({ outgoing: this.historyPage, incoming: this.historyPage });
+  }
+  showMore(side: 'outgoing' | 'incoming'): void {
+    this.historyShown.update(s => ({ ...s, [side]: s[side] + this.historyPage }));
+  }
   private filteredHistory = computed(() => {
     const f = this.historyFilter();
     return (this.trades()?.history ?? []).filter(t => f === 'all' || t.status === f);
