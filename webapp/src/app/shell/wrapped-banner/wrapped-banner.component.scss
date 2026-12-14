@@ -44,6 +44,8 @@ $red: #e23b3b;
 .wb__snow {
   position: absolute;
   inset: 0;
+  // Flocken fallen weiter als das Banner hoch ist — hier abschneiden, sonst wächst dessen Scrollbereich mit
+  overflow: hidden;
   pointer-events: none;
 }
 
