@@ -27,7 +27,8 @@ export interface WrappedStat {
   /** so viele Manager liegen auf oder über dem Durchschnitt */
   above: number;
   /**
-   * Gruppe für den Titel: 1 = höchste … 4 = niedrigste Werte (am Durchschnitt geteilt, jede Hälfte halbiert);
+   * Gruppe für den Titel: 1 = höchste … 4 = niedrigste Werte (am Durchschnitt geteilt, jede Seite in der Mitte ihres
+   * Wertebereichs — nach Werten, nicht nach Plätzen);
    * 0 = nicht verglichen (count 0, z.B. zu wenige Tipps)
    */
   tier: 0 | 1 | 2 | 3 | 4;

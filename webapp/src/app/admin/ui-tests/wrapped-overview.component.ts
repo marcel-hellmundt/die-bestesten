@@ -40,6 +40,8 @@ interface CategoryView {
   avgX: number;
   lanes: number;
   markers: Marker[];
+  /** Bereiche der vier Gruppen (Hintergrund), von links nach rechts in Prozent; leer ohne Spanne */
+  zones: { tier: 1 | 2 | 3 | 4; left: number; width: number }[];
   /** Gruppen von gut nach schlecht (higherIsBetter beachtet) — Titel + wer drin ist, ebenfalls gut → schlecht */
   groups: { tier: 1 | 2 | 3 | 4; title: string; members: Marker[] }[];
 }
@@ -110,6 +112,12 @@ export class WrappedOverviewComponent implements OnDestroy {
         m.lane = lane;
       }
 
+      // Grenzen wie in der API (wrappedStat): am Durchschnitt, jede Seite in der Mitte ihres Wertebereichs
+      const edges = [0, pos((s.min + s.average) / 2), pos(s.average), pos((s.average + s.max) / 2), 100];
+      const zones = s.max > s.min
+        ? ([4, 3, 2, 1] as const).map((tier, i) => ({ tier, left: edges[i], width: edges[i + 1] - edges[i] }))
+        : [];
+
       // von gut nach schlecht: tier 1 = höchste Werte, bei "weniger ist besser" also umgekehrt
       const better = cfg.higherIsBetter ?? true;
       const tiers = better ? ([1, 2, 3, 4] as const) : ([4, 3, 2, 1] as const);
@@ -120,7 +128,7 @@ export class WrappedOverviewComponent implements OnDestroy {
       }));
       return {
         cfg, titles, average: s.average, from, max: s.max, avgX: pos(s.average),
-        lanes: Math.max(1, lastX.length), markers, groups,
+        lanes: Math.max(1, lastX.length), markers, zones, groups,
       };
     });
   });

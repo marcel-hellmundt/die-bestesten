@@ -64,6 +64,25 @@ $bar: 8px;
   margin: 0 calc($photo / 2);
 }
 
+// Bereich einer Titel-Gruppe als leichter Hintergrund — die äußeren reichen so weit wie die Leiste
+.wo__zone {
+  position: absolute;
+  top: calc(-1 * #{$space-1});
+  bottom: calc(-1 * #{$space-1});
+  box-sizing: content-box;
+  background: color-mix(in srgb, var(--wo) 14%, transparent);
+
+  &[data-tier='4'] {
+    margin-left: calc(-1 * $photo / 2);
+    padding-left: calc($photo / 2);
+    border-radius: $radius-sm 0 0 $radius-sm;
+  }
+  &[data-tier='1'] {
+    padding-right: calc($photo / 2);
+    border-radius: 0 $radius-sm $radius-sm 0;
+  }
+}
+
 .wo__bar {
   position: absolute;
   left: calc(-1 * $photo / 2);
@@ -124,7 +143,7 @@ $bar: 8px;
 .wo__axis {
   position: relative;
   height: 14px;
-  margin: 0 calc($photo / 2);
+  margin: $space-1 calc($photo / 2) 0;
   font-size: $font-2xs;
   color: $color-text-muted;
 

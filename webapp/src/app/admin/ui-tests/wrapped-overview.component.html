@@ -26,6 +26,9 @@
         </header>
 
         <div class="wo__track" #track [style.height.px]="areaHeight(c.lanes)">
+          @for (z of c.zones; track z.tier) {
+            <span class="wo__zone" [attr.data-tier]="z.tier" [style.left.%]="z.left" [style.width.%]="z.width" aria-hidden="true"></span>
+          }
           <span class="wo__bar" aria-hidden="true"></span>
           <span class="wo__avg" [style.left.%]="c.avgX" aria-hidden="true"></span>
           @for (m of c.markers; track m.id) {
@@ -72,7 +75,8 @@
     }
   </div>
   <p class="wo__note">
-    Ring = Titel-Gruppe: Blau über dem Schnitt, Rot darunter, kräftig = äußere Hälfte. Leiste bis zum höchsten Wert, ab dem
+    Ring = Titel-Gruppe: Blau über dem Schnitt, Rot darunter, kräftig = äußere Hälfte. Geteilt wird nach Werten: am
+    Schnitt und je Seite in der Mitte bis zum höchsten bzw. niedrigsten Wert (eingefärbter Hintergrund). Leiste bis zum höchsten Wert, ab dem
     niedrigsten Wert oder ab 0 (Umschalter oben), die gestrichelte Linie ist der Schnitt. Klick auf ein Foto wählt den Manager unten aus. Zählt live wie das Wrapped.
   </p>
 }

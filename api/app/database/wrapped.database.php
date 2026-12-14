@@ -689,9 +689,10 @@ trait WrappedTrait
     /**
      * Wert eines Managers im Vergleich: {value, average, rank (Wettkampf-Rang, 1 = höchster Wert), count, min, max,
      * above, tier}. tier = Gruppe für den Titel der Slide (1 = höchste Werte … 4 = niedrigste): die Liga wird am
-     * Durchschnitt geteilt (above = so viele liegen auf oder über ihm), jede Hälfte nach Platz halbiert — die äußere
-     * Gruppe bekommt bei ungerader Zahl den einen mehr. So passt der Titel immer zum Vergleichssatz ("mehr"/"weniger
-     * als der Durchschnitt"). Gleichstand an einer Grenze = beide in die bessere Gruppe.
+     * Durchschnitt geteilt (above = so viele liegen auf oder über ihm), jede Seite in der Mitte ihres Wertebereichs
+     * (Durchschnitt … max bzw. min … Durchschnitt) — nach Werten, nicht nach Plätzen: ein Ausreißer kann allein in der
+     * äußeren Gruppe stehen, fast gleiche Werte landen nicht wegen eines Platzes in verschiedenen. So passt der Titel
+     * immer zum Vergleichssatz ("mehr"/"weniger als der Durchschnitt"). Genau auf einer Grenze = die höhere Gruppe.
      */
     private function wrappedStat(array $values, string $managerId): array
     {
@@ -700,17 +701,18 @@ trait WrappedTrait
         $average = $count ? array_sum($values) / $count : 0.0;
         $rank    = 1 + count(array_filter($values, fn($v) => $v > $value));
         $above   = count(array_filter($values, fn($v) => $v >= $average));
-        $below   = $count - $above;
+        $min     = $count ? (float) min($values) : 0.0;
+        $max     = $count ? (float) max($values) : 0.0;
         $tier = $value >= $average
-            ? ($rank <= (int) ceil($above / 2) ? 1 : 2)
-            : ($rank > $count - (int) ceil($below / 2) ? 4 : 3);
+            ? ($value >= ($average + $max) / 2 ? 1 : 2)
+            : ($value >= ($min + $average) / 2 ? 3 : 4);
         return [
             'value'   => $value,
             'average' => round($average, 2),
             'rank'    => $rank,
             'count'   => $count,
-            'min'     => $count ? (float) min($values) : 0.0,
-            'max'     => $count ? (float) max($values) : 0.0,
+            'min'     => $min,
+            'max'     => $max,
             'above'   => $above,
             'tier'    => $tier,
         ];
