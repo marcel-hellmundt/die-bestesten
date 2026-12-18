@@ -72,7 +72,12 @@ const TIP_SIDES = ['bank', 'arcade', 'shop'];
 const BANK_COLOR = '#7f8c8d';
 const SHOP_COLOR = '#0f766e';
 const ARCADE_COLOR = '#c0392b';
-const MONTHS = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
+/**
+ * Erster Tag im Verlauf-Chart: die API rechnet ab Saisonbeginn (1.7.), Lukaten gibt es aber erst seit dem 3.9. —
+ * die Tage davor werden abgeschnitten (die Stände am 3.9. enthalten alles bis dahin, z.B. den Startbonus).
+ */
+const CHART_START = '2026-09-03';
+const MONTHS =['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
 
 /**
  * Farbe eines Manager-Kontos im Verlauf: ein gleichmäßiger Verlauf von kräftigem Gelb (unten, größtes Konto) zu
@@ -170,9 +175,27 @@ export class LukatenOverviewComponent {
       error: () => this.overview.set(null),
     });
     this.api.get<LukatenHistory>('lukaten/history').subscribe({
-      next: h => this.history.set(h.ready && h.days.length > 1 ? h : null),
+      next: h => {
+        const cut = this.cropHistory(h);
+        this.history.set(cut.ready && cut.days.length > 1 ? cut : null);
+      },
       error: () => this.history.set(null),
     });
+  }
+
+  /** Verlauf erst ab CHART_START — alle Reihen um dieselbe Zahl Tage vorne gekürzt */
+  private cropHistory(h: LukatenHistory): LukatenHistory {
+    const start = h.days.findIndex(d => d >= CHART_START);
+    if (start <= 0) return h;
+    return {
+      ...h,
+      since: h.days[start],
+      days: h.days.slice(start),
+      managers: h.managers.map(m => ({ ...m, balance: m.balance.slice(start) })),
+      bank: h.bank.slice(start),
+      shop: h.shop.slice(start),
+      arcade: h.arcade?.slice(start),
+    };
   }
 
   // ── Verlauf: Lukaten je Tag seit dem Stichtag ──
