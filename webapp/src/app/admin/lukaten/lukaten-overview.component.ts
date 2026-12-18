@@ -362,11 +362,15 @@ export class LukatenOverviewComponent {
     this.hoverIndex.set(Math.min(h.days.length - 1, Math.max(0, Math.round(ratio * (h.days.length - 1)))));
   }
 
-  /** nächste "runde" Obergrenze für die Achse */
+  /**
+   * Obergrenze der Achse: die Achse hat 4 Abschnitte (Ticks bei 0/25/50/75/100 %), also ein "runder" Abschnitt, der
+   * ein Viertel des Werts abdeckt — fein genug gestuft, dass die Achse dem Wert eng folgt (12.900 → 14.000, nicht 20.000)
+   */
   private niceMax(v: number): number {
-    const pow = Math.pow(10, Math.floor(Math.log10(v)));
-    const step = [1, 2, 2.5, 4, 5, 10].find(f => f * pow >= v) ?? 10;
-    return step * pow;
+    const quarter = v / 4;
+    const pow = Math.pow(10, Math.floor(Math.log10(quarter)));
+    const step = [1, 1.25, 1.5, 2, 2.5, 3, 3.5, 4, 5, 6, 7.5, 8, 10].find(f => f * pow >= quarter) ?? 10;
+    return step * pow * 4;
   }
 
   managerPhotoUrl(managerId: string): string {
