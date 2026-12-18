@@ -281,10 +281,10 @@ export class LukatenOverviewComponent {
         l.upper = l.upper.map((v, i) => base[i] > 0 ? v / base[i] * 100 : 0);
       }
     }
-    // Total: die nächste Schwelle der Preisstufen mit ins Bild nehmen, damit man sieht, wie weit sie noch weg ist
+    // Total: die Achse passt sich dem höchsten Stapel der eingeblendeten Flächen an — blendet man Bank, Shop oder
+    // Spielhalle aus, wird sie kürzer; Schwellen der Preisstufen erscheinen nur, soweit sie in den Bereich fallen
     const top = Math.max(1, ...base);
-    const nextThreshold = (this.priceLevel()?.levels ?? []).map(l => l.from).find(f => f > top) ?? 0;
-    const max = relative ? 100 : this.niceMax(Math.max(top, nextThreshold));
+    const max = relative ? 100 : this.niceMax(top);
     const width = this.chartWidth();
     const x = (i: number) => CHART.left + (i / (n - 1)) * (width - CHART.left - CHART.right);
     const y = (v: number) => CHART.top + (1 - v / max) * (CHART.height - CHART.top - CHART.bottom);
