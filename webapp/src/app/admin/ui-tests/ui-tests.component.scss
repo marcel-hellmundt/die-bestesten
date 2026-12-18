@@ -48,3 +48,23 @@
 }
 
 .wrapped-test__select { min-width: 200px; }
+
+// Glücksrad: das Rad wie in der Einblendung (schmal), darunter Betrag + Felder
+.wheel-test {
+  &__stage { max-width: 440px; }
+
+  &__base {
+    display: flex;
+    align-items: center;
+    gap: $space-2;
+    font-size: $font-sm;
+    color: $color-text-muted;
+
+    input { width: 90px; }
+  }
+
+  &__table {
+    max-width: 440px;
+    td, th { text-align: left; }
+  }
+}

@@ -6,8 +6,9 @@ import { ApiService } from '../../core/api.service';
 import { WrappedService } from '../../core/wrapped.service';
 import { StickerStatusService } from '../../core/sticker-status.service';
 import { isSaleBannerDismissed, resetSaleBannerDismissed } from '../../shell/sale-banner/sale-banner.component';
+import { EXAMPLE_WHEEL_SEGMENTS, MatchdaySummary, MatchdaySummaryService, WheelSpin } from '../../core/matchday-summary.service';
 
-type UiTest = 'spieltag' | 'packs' | 'preise' | 'sale' | 'wrapped';
+type UiTest = 'spieltag' | 'packs' | 'preise' | 'sale' | 'wrapped' | 'rad';
 
 /** Die Test-Oberflächen — eine neue kommt hier als weitere Option dazu (+ ihr Baustein im Template). */
 const TESTS: { key: UiTest; label: string }[] = [
@@ -16,7 +17,21 @@ const TESTS: { key: UiTest; label: string }[] = [
   { key: 'preise', label: 'Preise' },
   { key: 'sale', label: 'Nacht-Sale' },
   { key: 'wrapped', label: 'Wrapped' },
+  { key: 'rad', label: 'Glücksrad' },
 ];
+
+/** Zusammenfassung nur fürs Glücksrad: ohne Team und Ergebnis, nur die Lukaten für Einträge — id null = Vorschau */
+function wheelSummary(base: number): MatchdaySummary {
+  return {
+    id: null, created_at: null, seen_at: null,
+    matchday: { id: 'preview', number: 17, season_id: '' }, // Beispiel-Spieltag für die Überschrift
+    league: { id: null, name: 'Vorschau' },
+    team: null,
+    result: null,
+    extras: { lukaten_entries: { amount: base, by_type: { participation: base, note: 0, stats: 0 } }, bets: null, packs: [], achievements: [] },
+    wheel: { segments: EXAMPLE_WHEEL_SEGMENTS, spin: null },
+  };
+}
 
 /**
  * /verwaltung/ui-tests: alle Test-Oberflächen für Admins an einer Stelle — was hier liegt, sieht sonst niemand, und
@@ -28,6 +43,8 @@ const TESTS: { key: UiTest; label: string }[] = [
  *   Nacht-Sale          — Banner "Peitschig" zeigen, Sale im Shop simulieren (nur dieser Tab, Kaufen gesperrt)
  *   Wrapped             — Gruppen je Slide (wrapped-overview), Jahresrückblick eines Managers ansehen
  *                         (/wrapped?manager=…), Banner zeigen
+ *   Glücksrad           — "Dreh den Nils" beliebig oft drehen (nur im Browser), Felder + Chancen, Strichliste;
+ *                         auch in der Einblendung der Spieltags-Zusammenfassung
  */
 @Component({
   selector: 'app-ui-tests',
@@ -78,6 +95,42 @@ export class UiTestsComponent {
         this.wrappedManagerId.set(managers[0]?.manager_id ?? null);
       });
     });
+  }
+
+  // ── Glücksrad "Dreh den Nils" ──
+  private summaries = inject(MatchdaySummaryService);
+  /** Lukaten für Einträge, die das Rad vervielfacht */
+  wheelBase = signal(20);
+  /** neue Runde = neue Zusammenfassung → das Rad (eine Instanz je Runde, siehe @for im Template) steht wieder bereit */
+  wheelRound = signal(0);
+  wheelSummary = computed(() => (this.wheelRound(), wheelSummary(this.wheelBase())));
+  /** Strichliste der Drehs hier: je Faktor wie oft */
+  wheelSpins = signal<WheelSpin[]>([]);
+  /** Felder zusammengefasst: Faktor, wie viele Felder, Chance — höchster Faktor zuerst */
+  readonly wheelFields = [...new Set(EXAMPLE_WHEEL_SEGMENTS)].sort((a, b) => b - a).map(m => {
+    const count = EXAMPLE_WHEEL_SEGMENTS.filter(s => s === m).length;
+    return { multiplier: m, count, chance: count / EXAMPLE_WHEEL_SEGMENTS.length };
+  });
+  readonly wheelExpected = EXAMPLE_WHEEL_SEGMENTS.reduce((a, m) => a + m, 0) / EXAMPLE_WHEEL_SEGMENTS.length;
+  wheelSpinCount(m: number): number {
+    return this.wheelSpins().filter(s => s.multiplier === m).length;
+  }
+  wheelAverage = computed(() => {
+    const spins = this.wheelSpins();
+    return spins.length ? spins.reduce((a, s) => a + s.multiplier, 0) / spins.length : null;
+  });
+
+  setWheelBase(value: string): void {
+    const n = Math.round(Number(value));
+    this.wheelBase.set(Number.isFinite(n) ? Math.min(Math.max(n, 2), 9999) : 20);
+    this.wheelRound.update(r => r + 1);
+  }
+  wheelSpun(spin: WheelSpin): void {
+    this.wheelSpins.update(list => [...list, spin]);
+  }
+  /** das Rad in der echten Einblendung — ohne Team und Ergebnis, nur die Lukaten für Einträge */
+  openWheelInSummary(): void {
+    this.summaries.show([wheelSummary(this.wheelBase())], true);
   }
 
   openWrapped(): void {

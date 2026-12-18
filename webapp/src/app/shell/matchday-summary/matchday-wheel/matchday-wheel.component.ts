@@ -18,7 +18,8 @@ const SPIN_MS_REDUCED = 400;
  */
 @Component({
   selector: 'app-matchday-wheel',
-  standalone: false,
+  // standalone: steckt in der Zusammenfassung (ShellModule) und im UI-Test "Glücksrad" (AdminModule)
+  standalone: true,
   templateUrl: './matchday-wheel.component.html',
   styleUrl: './matchday-wheel.component.scss',
 })

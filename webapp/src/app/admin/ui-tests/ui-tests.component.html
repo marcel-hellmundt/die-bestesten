@@ -99,6 +99,53 @@
       </div>
     </section>
   }
+  @case ('rad') {
+    <!-- Glücksrad "Dreh den Nils": beliebig oft drehen, nur im Browser -->
+    <section class="card sale-test wheel-test">
+      <h2 class="sale-test__title">Glücksrad „Dreh den Nils“</h2>
+      <p class="sale-test__text">
+        Erscheint in der Spieltags-Zusammenfassung, wenn du es für einen Spieltag anschaltest (Häkchen oben auf
+        <a routerLink="/daten/ratings">Daten → Ratings</a>, gilt für diese Liga) und jemand mindestens 2 Lukaten für Einträge
+        bekommen hat. Echt dreht jeder einmal, gewürfelt wird auf dem Server. Hier drehst du so oft du willst, nur im
+        Browser, gebucht wird nichts.
+      </p>
+
+      <div class="wheel-test__stage">
+        @for (r of [wheelRound()]; track r) {
+          <app-matchday-wheel [summary]="wheelSummary()" (spun)="wheelSpun($event)" />
+        }
+      </div>
+
+      <div class="sale-test__row">
+        <button type="button" class="btn btn-primary" (click)="wheelRound.set(wheelRound() + 1)">Nochmal</button>
+        <label class="wheel-test__base">
+          Lukaten für Einträge
+          <input type="number" min="2" max="9999" [value]="wheelBase()" (change)="setWheelBase($any($event.target).value)" />
+        </label>
+        <button type="button" class="btn btn-ghost" (click)="openWheelInSummary()">In der Einblendung ansehen</button>
+      </div>
+
+      <table class="data-table wheel-test__table">
+        <thead>
+          <tr><th>Feld</th><th>Felder</th><th>Chance</th><th>Hier gedreht</th></tr>
+        </thead>
+        <tbody>
+          @for (f of wheelFields; track f.multiplier) {
+            <tr>
+              <td><strong>×{{ f.multiplier | number:'1.0-2':'de' }}</strong></td>
+              <td>{{ f.count }} von 10</td>
+              <td>{{ f.chance | percent:'1.0-0':'de' }}</td>
+              <td>{{ wheelSpinCount(f.multiplier) }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      <p class="sale-test__note">
+        Im Schnitt ×{{ wheelExpected | number:'1.0-3':'de' }}
+        @if (wheelAverage(); as avg) { · hier bisher ×{{ avg | number:'1.0-2':'de' }} aus {{ wheelSpins().length }} Drehs }
+      </p>
+    </section>
+  }
   @default {
     <app-matchday-summary-preview />
   }

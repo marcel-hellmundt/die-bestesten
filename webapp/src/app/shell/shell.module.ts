@@ -44,13 +44,14 @@ const routes: Routes = [
 ];
 
 @NgModule({
-  declarations: [ShellComponent, NavComponent, TopbarComponent, IconComponent, AchievementNotificationComponent, BottomSheetComponent, CreateTeamComponent, MatchdaySummaryComponent, MatchdayWheelComponent, SaleBannerComponent, WrappedBannerComponent],
+  declarations: [ShellComponent, NavComponent, TopbarComponent, IconComponent, AchievementNotificationComponent, BottomSheetComponent, CreateTeamComponent, MatchdaySummaryComponent, SaleBannerComponent, WrappedBannerComponent],
   imports: [
     CommonModule,
     RouterModule.forChild(routes),
     StickerSharedModule, // "Die Klebrigsten": globale Ankündigung neuer Packs
     SaleCountdownComponent, // Countdown im Nacht-Sale-Banner
     FitTextDirective,    // Geburtstags-Hinweis im Benutzermenü passt sich einer Zeile an
+    MatchdayWheelComponent, // Glücksrad "Dreh den Nils" in der Spieltags-Zusammenfassung
   ]
 })
 export class ShellModule {}

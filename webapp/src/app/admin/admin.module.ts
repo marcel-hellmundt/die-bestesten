@@ -18,6 +18,7 @@ import { UiTestsComponent } from './ui-tests/ui-tests.component';
 import { WrappedOverviewComponent } from './ui-tests/wrapped-overview.component';
 import { PriceTriangleComponent } from './price-triangle/price-triangle.component';
 import { PackGalleryModule } from '../stickers/packs/pack-gallery.module';
+import { MatchdayWheelComponent } from '../shell/matchday-summary/matchday-wheel/matchday-wheel.component';
 
 // /verwaltung — nur Admin (AdminGuard an der Route in shell.module.ts, gilt für alle Unterseiten)
 const routes: Routes = [
@@ -61,6 +62,7 @@ const routes: Routes = [
     StuckDirective,
     SegmentedDirective,
     PackGalleryModule, // Pack-Testseite unter UI-Tests
+    MatchdayWheelComponent, // UI-Test "Glücksrad"
   ],
 })
 export class AdminModule {}
