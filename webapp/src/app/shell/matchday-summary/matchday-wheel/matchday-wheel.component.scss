@@ -41,8 +41,9 @@
   }
 
   &__rotor {
+    // Mittelpunkt der Scheibe ist (0,0) im SVG — bei view-box beginnt die Bezugsbox dort, "center" läge daneben
     transform-box: view-box;
-    transform-origin: center;
+    transform-origin: 0 0;
     transition-property: transform;
     // schnell anlaufen, lange auslaufen — wie ein Rad, das von Hand angeworfen wurde
     transition-timing-function: cubic-bezier(0.12, 0.6, 0.12, 1);
