@@ -602,7 +602,7 @@ CREATE TABLE IF NOT EXISTS lukaten_transaction (
     id         CHAR(36)      NOT NULL PRIMARY KEY DEFAULT (UUID()),
     manager_id CHAR(36)      NOT NULL,
     amount     DECIMAL(10,2) NOT NULL,      -- + Gutschrift, − Ausgabe
-    source     VARCHAR(20)   NOT NULL,      -- season_bonus | entries | eur | eur_cancel | pack | slot
+    source     VARCHAR(20)   NOT NULL,      -- season_bonus | entries | eur | eur_cancel | pack | slot | wheel
     source_key VARCHAR(120)  NOT NULL,      -- je Manager eindeutig → idempotent: 'season:{season_id}' (Startbonus, einer je Manager und Saison), 'entries:{matchday_id}' (Einträge eines Spieltags), 'eur:{purchase_id}' / 'eur_cancel:{purchase_id}' (Lukaten-Kauf / Storno, sticker_eur_purchase), 'pack:{pack_id}', 'slot:{spin_id}' (Dreh in der Spielhalle, Betrag = Gewinn − Einsatz)
     season_id  CHAR(36)      NULL,          -- Saison der Bewegung (nur zur Auswertung — das Konto ist saisonübergreifend)
     pack_id    CHAR(36)      NULL,          -- gekauftes Pack (source = pack)
@@ -653,6 +653,33 @@ CREATE TABLE IF NOT EXISTS matchday_summary (
     FOREIGN KEY (league_id)  REFERENCES league(id) ON DELETE CASCADE,
     UNIQUE KEY uk_matchday_summary (manager_id, league_id, matchday_id),
     KEY idx_matchday_summary_matchday (matchday_id)
+) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+-- Tabelle: matchday_wheel ("Dreh den Nils" — Glücksrad in der Spieltags-Zusammenfassung, siehe MatchdayWheelTrait:
+-- ein Admin schaltet es je Spieltag und Liga frei, keine Zeile = aus — Migration: 2026-12-18_matchday_wheel.sql)
+CREATE TABLE IF NOT EXISTS matchday_wheel (
+    league_id   CHAR(36) NOT NULL,
+    matchday_id CHAR(36) NOT NULL,  -- matchday.id (kein FK)
+    enabled_by  CHAR(36) NULL,      -- Admin (kein FK)
+    created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (league_id, matchday_id),
+    FOREIGN KEY (league_id) REFERENCES league(id) ON DELETE CASCADE
+) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+-- Tabelle: matchday_wheel_spin (je Manager und Spieltag höchstens ein Dreh am Glücksrad; der Bonus steht zusätzlich im
+-- Kontobuch: lukaten_transaction source 'wheel', Schlüssel wheel:{matchday_id} — Migration: 2026-12-18_matchday_wheel.sql)
+CREATE TABLE IF NOT EXISTS matchday_wheel_spin (
+    id          CHAR(36)      NOT NULL PRIMARY KEY DEFAULT (UUID()),
+    manager_id  CHAR(36)      NOT NULL,
+    matchday_id CHAR(36)      NOT NULL,  -- matchday.id (kein FK)
+    league_id   CHAR(36)      NOT NULL,  -- Liga der Zusammenfassung, in der gedreht wurde
+    segment     TINYINT       NOT NULL,  -- Feld des Rads (Index in MatchdayWheelTrait::matchdayWheelConfig() → segments)
+    multiplier  DECIMAL(4,2)  NOT NULL,
+    base        DECIMAL(10,2) NOT NULL,  -- Lukaten für Einträge vor dem Dreh
+    bonus       DECIMAL(10,2) NOT NULL,  -- Buchung: gerundetes base × multiplier − base (negativ bei ×0,75)
+    created_at  DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (manager_id) REFERENCES manager(id) ON DELETE CASCADE,
+    UNIQUE KEY uk_matchday_wheel_spin (manager_id, matchday_id)
 ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 -- Tabelle: wrapped_view (Wrapped = Jahresrückblick in der Weihnachtszeit, siehe WrappedTrait: je Manager und Jahr,

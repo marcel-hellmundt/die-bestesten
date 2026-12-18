@@ -25,6 +25,18 @@
 
   <div class="ratings-layout">
   <div class="main-col">
+  <!-- Admin: Glücksrad "Dreh den Nils" in der Spieltags-Zusammenfassung — je Spieltag und Liga, standardmäßig aus -->
+  @if (isAdmin() && wheel(); as w) {
+    <label class="wheel-setting" [class.wheel-setting--off]="!w.ready">
+      <input type="checkbox" [checked]="w.enabled" [disabled]="!w.ready || wheelSaving()"
+             (change)="setWheel($any($event.target).checked)" />
+      <span>
+        <strong>Dreh den Nils</strong> — Glücksrad für die Lukaten für Einträge in der Zusammenfassung
+        @if (w.league.name) { <span class="wheel-setting__hint">(nur {{ w.league.name }})</span> }
+        @if (!w.ready) { <span class="wheel-setting__hint">· noch nicht eingerichtet (Migration fehlt)</span> }
+      </span>
+    </label>
+  }
   <!-- Punkte validieren (CSV-Validierung) -->
   @if (selectedMatchday() && !selectedMatchday()!.completed && allClubsDone()) {
     <div class="close-matchday-bar">

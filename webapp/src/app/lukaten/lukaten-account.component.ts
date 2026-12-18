@@ -7,7 +7,7 @@ import { PackInfo } from '../stickers/album/pack.model';
 import { PackKind } from '../stickers/shop/shop.model';
 
 type EntryType = 'participation' | 'note' | 'stats';
-type LukatenSource = 'season_bonus' | 'entries' | 'eur' | 'eur_cancel' | 'pack' | 'slot' | 'admin';
+type LukatenSource = 'season_bonus' | 'entries' | 'eur' | 'eur_cancel' | 'pack' | 'slot' | 'wheel' | 'admin';
 
 interface LukatenTransaction {
   source: LukatenSource;
@@ -243,6 +243,7 @@ export class LukatenAccountComponent {
       case 'eur_cancel':   return 'Kauf storniert';
       case 'pack':         return (t.pack_name ?? 'Sticker-Pack') + (t.club_name ? ` · ${t.club_name}` : '');
       case 'slot':         return `Spielhalle · ${t.spins ?? 0} ${t.spins === 1 ? 'Dreh' : 'Drehs'}`;
+      case 'wheel':        return t.matchday_number != null ? `Dreh den Nils · Spieltag ${t.matchday_number}` : 'Dreh den Nils';
       default:             return 'Buchung';
     }
   }

@@ -1,5 +1,5 @@
 import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
-import { Observable, tap } from 'rxjs';
+import { Observable, of, tap } from 'rxjs';
 import { ApiService } from './api.service';
 import { AuthService } from '../auth/auth.service';
 import { LukatenService } from './lukaten.service';
@@ -74,6 +74,27 @@ export interface SummaryExtras {
   achievements: SummaryAchievement[];
 }
 
+/** Ein Dreh am Glücksrad: Feld, Faktor, Lukaten für Einträge vorher (base), Differenz (bonus) und danach (total) */
+export interface WheelSpin {
+  segment: number;
+  multiplier: number;
+  base: number;
+  bonus: number;
+  total: number;
+}
+
+/**
+ * Glücksrad "Dreh den Nils": vervielfacht die Lukaten für Einträge eines Spieltags. segments = Faktor je Feld in der
+ * Reihenfolge auf dem Rad, spin = schon gedreht (dann steht das Rad dort), sonst null.
+ */
+export interface SummaryWheel {
+  segments: number[];
+  spin: WheelSpin | null;
+}
+
+/** Felder wie in der API (MatchdayWheelTrait::matchdayWheelConfig()) — nur für Beispiele in der Vorschau */
+export const EXAMPLE_WHEEL_SEGMENTS = [1, 2, 1, 3, 1, 2, 1, 0.75, 1, 2];
+
 /** Spieltags-Zusammenfassung eines Managers in einer Liga (GET /matchday_summary). */
 export interface MatchdaySummary {
   id: string | null;                 // null = Vorschau
@@ -84,6 +105,7 @@ export interface MatchdaySummary {
   team: SummaryTeam | null;          // null = kein Team in dieser Liga (nur Extras)
   result: SummaryResult | null;
   extras: SummaryExtras;
+  wheel?: SummaryWheel | null;       // null/fehlt = kein Glücksrad für diesen Spieltag
 }
 
 /** Nach einer Abfrage so lange keine weitere (der erste Stand der Benachrichtigungen kommt direkt nach dem Start) */
@@ -191,5 +213,23 @@ export class MatchdaySummaryService {
   close(): void {
     this.shown.set([]);
     this.preview.set(false);
+  }
+
+  /**
+   * Am Glücksrad einer Zusammenfassung drehen. Gewürfelt wird auf dem Server, der neue Kontostand landet gleich in
+   * der Topbar. In der Vorschau (ohne id) nur im Browser gewürfelt, nichts gebucht.
+   */
+  spinWheel(s: MatchdaySummary): Observable<WheelSpin> {
+    const segments = s.wheel?.segments ?? [];
+    const base = s.extras.lukaten_entries?.amount ?? 0;
+    if (!s.id || this.preview()) {
+      const segment = Math.floor(Math.random() * segments.length);
+      const multiplier = segments[segment] ?? 1;
+      const bonus = Math.round(base * multiplier) - base;
+      return of({ segment, multiplier, base, bonus, total: base + bonus });
+    }
+    return this.api.post<WheelSpin & { balance: number }>(`matchday_summary/${s.id}/wheel`, {}).pipe(
+      tap(r => this.lukaten.set(r.balance)),
+    );
   }
 }

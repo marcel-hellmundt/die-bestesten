@@ -46,6 +46,7 @@ require_once 'sticker_shop_eur.database.php';
 require_once 'sticker_trade.database.php';
 require_once 'lukaten_account.database.php';
 require_once 'matchday_summary.database.php';
+require_once 'matchday_wheel.database.php';
 require_once 'appearance.database.php';
 require_once 'slot.database.php';
 require_once 'wrapped.database.php';
@@ -99,6 +100,7 @@ class Database
     use StickerTradeTrait;
     use LukatenAccountTrait;
     use MatchdaySummaryTrait;
+    use MatchdayWheelTrait;
     use AppearanceTrait;
     use SlotTrait;
     use WrappedTrait;

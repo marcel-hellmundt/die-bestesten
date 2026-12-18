@@ -5,7 +5,7 @@ import { LukatenService } from '../../core/lukaten.service';
 import { PackInfo } from '../../stickers/album/pack.model';
 import {
   MatchdaySummary, MatchdaySummaryService, SummaryAchievement, SummaryExtras, SummaryH2H, SummaryHighlight,
-  SummaryPack, SummaryResult, SummaryTeam,
+  SummaryPack, SummaryResult, SummaryTeam, WheelSpin,
 } from '../../core/matchday-summary.service';
 
 /**
@@ -58,11 +58,17 @@ export class MatchdaySummaryComponent {
     }));
   });
 
+  /** Lukaten für Einträge nach einem Dreh am Glücksrad, je Position — der Betrag im "Außerdem"-Feld zieht mit */
+  private wheelTotals = signal<Record<number, number>>({});
+
   constructor() {
     // neue Einblendung → wieder bei der ersten anfangen
     effect(() => {
       this.svc.shown();
-      untracked(() => this.index.set(0));
+      untracked(() => {
+        this.index.set(0);
+        this.wheelTotals.set({});
+      });
     });
     // Shell weg (Abmelden): nichts für den nächsten Manager stehen lassen
     inject(DestroyRef).onDestroy(() => this.svc.close());
@@ -167,6 +173,15 @@ export class MatchdaySummaryComponent {
   /** "Außerdem": Lukaten für Einträge und Tipps, je nur Symbol + Betrag */
   hasExtras(e: SummaryExtras): boolean {
     return !!e.lukaten_entries || !!e.bets;
+  }
+
+  /** Lukaten für Einträge — nach einem Dreh am Glücksrad der neue Betrag */
+  entriesAmount(position: number, s: MatchdaySummary): number {
+    return this.wheelTotals()[position] ?? s.wheel?.spin?.total ?? s.extras.lukaten_entries?.amount ?? 0;
+  }
+
+  onWheelSpun(position: number, spin: WheelSpin): void {
+    this.wheelTotals.update(t => ({ ...t, [position]: spin.total }));
   }
 
   /** z.B. "für 12 Einträge: 6 Einsätze, 4 Noten, 2× Statistik" */

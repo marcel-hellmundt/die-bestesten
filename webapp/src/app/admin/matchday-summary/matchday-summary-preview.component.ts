@@ -1,7 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { forkJoin, switchMap } from 'rxjs';
 import { ApiService } from '../../core/api.service';
-import { MatchdaySummary, MatchdaySummaryService } from '../../core/matchday-summary.service';
+import { EXAMPLE_WHEEL_SEGMENTS, MatchdaySummary, MatchdaySummaryService } from '../../core/matchday-summary.service';
 
 interface MatchdayOption {
   id: string;
@@ -45,6 +45,8 @@ function withExamples(s: MatchdaySummary): MatchdaySummary {
         { name: 'Beispiel-Achievement', icon: 'cup', level: 'silver', reason: 'So steht hier der Anlass des Achievements' },
       ],
     },
+    // Glücksrad "Dreh den Nils": in der Vorschau immer da, gedreht wird nur im Browser
+    wheel: s.wheel ?? { segments: EXAMPLE_WHEEL_SEGMENTS, spin: null },
   };
 }
 

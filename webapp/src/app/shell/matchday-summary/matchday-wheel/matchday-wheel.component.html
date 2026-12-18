@@ -1,0 +1,41 @@
+<section class="wheel" [class.wheel--done]="result()" [class.wheel--jackpot]="(result()?.multiplier ?? 0) >= 3">
+  <div class="wheel__window" [class.wheel__window--spinning]="spinning()">
+    <div class="wheel__strip" [style.--offset]="offset()" [style.transition-duration.ms]="duration()">
+      @for (m of cells; track $index) {
+        <div class="wheel__cell">
+          <span class="wheel__value wheel__value--{{ tone(m) }}">{{ label(m) }}</span>
+        </div>
+      }
+    </div>
+    <span class="wheel__payline" aria-hidden="true"></span>
+  </div>
+
+  <div class="wheel__side">
+    <h3 class="wheel__title">Dreh den Nils</h3>
+    @if (result(); as r) {
+      <p class="wheel__result">
+        <strong class="wheel__factor">{{ label(r.multiplier) }}</strong>
+        @if (r.bonus !== 0) {
+          <span [class.is-plus]="r.bonus > 0" [class.is-minus]="r.bonus < 0">{{ signed(r.bonus) }}</span>
+        } @else {
+          <span>bleibt gleich</span>
+        }
+      </p>
+      <p class="wheel__text">
+        {{ lukaten(r.base) }} → <strong>{{ lukaten(r.total) }}</strong>
+        <img src="img/icons/lukat.png" alt="Lukaten" />
+      </p>
+    } @else {
+      <p class="wheel__text">
+        Vervielfache deine <strong>{{ lukaten(base) }}</strong>
+        <img src="img/icons/lukat.png" alt="Lukaten" /> für Einträge — einmal drehen.
+      </p>
+      <button type="button" class="btn btn-primary wheel__button" [disabled]="spinning()" (click)="spin()">
+        {{ spinning() ? 'Dreht…' : 'Drehen' }}
+      </button>
+      @if (error(); as e) {
+        <p class="wheel__error">{{ e }}</p>
+      }
+    }
+  </div>
+</section>

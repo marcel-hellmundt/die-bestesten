@@ -1072,6 +1072,36 @@ export class RatingsDataComponent {
     });
   }
 
+  // ── Glücksrad "Dreh den Nils" (Admin): je Spieltag und Liga freischalten ──
+  /** null = lädt bzw. nicht Admin; ready = Migration vorhanden */
+  wheel = signal<{ ready: boolean; enabled: boolean; league: { name: string | null } } | null>(null);
+  wheelSaving = signal(false);
+  private wheelLoad = toSignal(
+    toObservable(computed(() => (this.isAdmin() ? this.selectedMatchday()?.id ?? null : null))).pipe(
+      switchMap(id => id
+        ? this.api.get<{ ready: boolean; enabled: boolean; league: { name: string | null } }>(`matchday_summary/wheel?matchday_id=${id}`)
+            .pipe(catchError(() => of(null)), startWith(null))
+        : of(null)),
+    ),
+  );
+  private wheelSync = effect(() => this.wheel.set(this.wheelLoad() ?? null));
+
+  setWheel(enabled: boolean): void {
+    const md = this.selectedMatchday();
+    if (!md || this.wheelSaving()) return;
+    this.wheelSaving.set(true);
+    this.api.patch<{ enabled: boolean }>('matchday_summary/wheel', { matchday_id: md.id, enabled }).subscribe({
+      next: r => {
+        this.wheelSaving.set(false);
+        this.wheel.update(w => w && { ...w, enabled: r.enabled });
+      },
+      error: () => {
+        this.wheelSaving.set(false);
+        this.wheel.update(w => w && { ...w }); // Schalter springt auf den gespeicherten Stand zurück
+      },
+    });
+  }
+
   // ── Matchday close ────────────────────────────────────────────────
   closingMatchday = signal(false);
 

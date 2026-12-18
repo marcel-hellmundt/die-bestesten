@@ -12,6 +12,7 @@ import { BottomSheetComponent } from './bottom-sheet/bottom-sheet.component';
 import { CreateTeamComponent } from './create-team/create-team.component';
 import { StickerSharedModule } from '../stickers/sticker-shared.module';
 import { MatchdaySummaryComponent } from './matchday-summary/matchday-summary.component';
+import { MatchdayWheelComponent } from './matchday-summary/matchday-wheel/matchday-wheel.component';
 import { FitTextDirective } from '../core/fit-text.directive';
 import { SaleBannerComponent } from './sale-banner/sale-banner.component';
 import { WrappedBannerComponent } from './wrapped-banner/wrapped-banner.component';
@@ -43,7 +44,7 @@ const routes: Routes = [
 ];
 
 @NgModule({
-  declarations: [ShellComponent, NavComponent, TopbarComponent, IconComponent, AchievementNotificationComponent, BottomSheetComponent, CreateTeamComponent, MatchdaySummaryComponent, SaleBannerComponent, WrappedBannerComponent],
+  declarations: [ShellComponent, NavComponent, TopbarComponent, IconComponent, AchievementNotificationComponent, BottomSheetComponent, CreateTeamComponent, MatchdaySummaryComponent, MatchdayWheelComponent, SaleBannerComponent, WrappedBannerComponent],
   imports: [
     CommonModule,
     RouterModule.forChild(routes),

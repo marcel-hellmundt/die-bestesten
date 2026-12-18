@@ -1,0 +1,200 @@
+@use '../../../../styles/variables' as *;
+
+// Eigenständiges Motiv wie der Automat der Spielhalle: rotes Gehäuse mit Goldrand, weiße Walze — feste Farben
+.wheel {
+  --cell: 44px;
+  --gold: #f6c453;
+
+  display: flex;
+  align-items: center;
+  gap: $space-4;
+  padding: $space-3 $space-4;
+  border: 3px solid var(--gold);
+  border-radius: $radius-lg;
+  background:
+    radial-gradient(120% 70% at 50% 0%, #e0453a 0%, transparent 70%),
+    linear-gradient(180deg, #b3261e 0%, #7a1410 100%);
+  color: #fff;
+
+  &--jackpot {
+    animation: wheel-glow 1.2s ease-in-out 3;
+  }
+
+  // ── die Walze ──
+  &__window {
+    position: relative;
+    flex-shrink: 0;
+    width: 92px;
+    height: calc(var(--cell) * 3);
+    overflow: hidden;
+    border: 2px solid var(--gold);
+    border-radius: $radius-md;
+    background: linear-gradient(180deg, #bdbdbd 0%, #fff 24%, #fff 76%, #bdbdbd 100%);
+
+    // leicht gewölbt: oben und unten abgedunkelt wie eine Trommel
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: linear-gradient(180deg, rgba(0, 0, 0, 0.28) 0%, transparent 30%, transparent 70%, rgba(0, 0, 0, 0.28) 100%);
+    }
+
+    &--spinning .wheel__strip {
+      filter: blur(0.6px);
+    }
+  }
+
+  &__strip {
+    transform: translateY(calc(var(--cell) * var(--offset) * -1));
+    transition-property: transform;
+    // langsam auslaufen und leicht überschwingen, wie eine Walze, die einrastet
+    transition-timing-function: cubic-bezier(0.15, 0.7, 0.2, 1.04);
+    will-change: transform;
+  }
+
+  &__cell {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: var(--cell);
+  }
+
+  &__value {
+    min-width: 62px;
+    padding: 3px $space-2;
+    border-radius: $radius-full;
+    font-family: $font-display;
+    font-size: 20px;
+    font-weight: 800;
+    line-height: 1.1;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+
+    &--plain { color: #2d3436; }
+    &--green { background: #20bf6b; color: #fff; }
+    &--gold  { background: linear-gradient(180deg, #ffe08a, #e6a817); color: #5a3b00; }
+    &--grey  { background: #b2bec3; color: #2d3436; }
+  }
+
+  // Gewinnlinie: Pfeile links und rechts der mittleren Reihe
+  &__payline {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    right: 0;
+    height: 0;
+    pointer-events: none;
+
+    &::before,
+    &::after {
+      content: '';
+      position: absolute;
+      top: -7px;
+      border: 7px solid transparent;
+    }
+    &::before { left: 0;  border-left-color: var(--gold); }
+    &::after  { right: 0; border-right-color: var(--gold); }
+  }
+
+  // ── Text daneben ──
+  &__side {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: $space-2;
+    min-width: 0;
+  }
+
+  &__title {
+    margin: 0;
+    font-family: $font-display;
+    font-size: $font-lg;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    color: var(--gold);
+    text-shadow: 0 2px 0 rgba(0, 0, 0, 0.3);
+  }
+
+  &__text {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    margin: 0;
+    font-size: $font-sm;
+    line-height: 1.35;
+    color: rgba(255, 255, 255, 0.9);
+
+    strong { color: #fff; }
+
+    img {
+      width: 18px;
+      height: 18px;
+      object-fit: contain;
+    }
+  }
+
+  &__button {
+    min-width: 120px;
+    border-color: var(--gold);
+    background: var(--gold);
+    color: #5a3b00;
+    font-weight: 800;
+
+    &:hover:not(:disabled) {
+      background: #ffd56b;
+    }
+  }
+
+  &__result {
+    display: flex;
+    align-items: baseline;
+    gap: $space-2;
+    margin: 0;
+    font-size: $font-lg;
+    font-weight: 800;
+    animation: wheel-pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+
+    // auf Rot lesbar: helle Varianten statt der Theme-Farben
+    .is-plus  { color: #7bed9f; }
+    .is-minus { color: #ffd1cc; }
+  }
+
+  &__factor {
+    font-family: $font-display;
+    font-size: 28px;
+    color: var(--gold);
+  }
+
+  &__error {
+    margin: 0;
+    font-size: $font-xs;
+    color: #ffd1cc;
+  }
+
+  @media (max-width: $mobile-breakpoint) {
+    gap: $space-3;
+    padding: $space-3;
+
+    &__window { width: 80px; }
+  }
+}
+
+@keyframes wheel-pop {
+  from { opacity: 0; transform: scale(0.7); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+@keyframes wheel-glow {
+  0%, 100% { box-shadow: 0 0 0 rgba(246, 196, 83, 0); }
+  50%      { box-shadow: 0 0 24px rgba(246, 196, 83, 0.9); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wheel--jackpot,
+  .wheel__result {
+    animation: none;
+  }
+}

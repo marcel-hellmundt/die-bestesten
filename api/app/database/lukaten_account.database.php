@@ -370,9 +370,10 @@ trait LukatenAccountTrait
         usort($rows, fn($a, $b) => strcmp((string) $b['created_at'], (string) $a['created_at']));
         $rows = array_slice($rows, 0, 50);
 
-        // der Spieltag steht bei Einträgen als ID im Buchungsschlüssel (entries:{matchday_id})
+        // der Spieltag steht bei Einträgen und beim Glücksrad als ID im Buchungsschlüssel (entries:/wheel:{matchday_id})
         $keyPart = fn(array $r, int $i) => explode(':', (string) $r['source_key'])[$i] ?? '';
-        $matchdayIds = array_values(array_unique(array_map(fn($r) => $keyPart($r, 1), array_filter($rows, fn($r) => $r['source'] === 'entries'))));
+        $byMatchday = fn(array $r) => in_array($r['source'], ['entries', 'wheel'], true);
+        $matchdayIds = array_values(array_unique(array_map(fn($r) => $keyPart($r, 1), array_filter($rows, $byMatchday))));
         $mdNumbers = [];
         if ($matchdayIds) {
             $mq = $this->con->prepare('SELECT id, number FROM matchday WHERE id IN (' . implode(',', array_fill(0, count($matchdayIds), '?')) . ')');
@@ -387,7 +388,7 @@ trait LukatenAccountTrait
             'amount'          => (float) $r['amount'],
             'created_at'      => $r['created_at'],
             'season_start'    => $r['season_start'],
-            'matchday_number' => $r['source'] === 'entries' && isset($mdNumbers[$keyPart($r, 1)]) ? (int) $mdNumbers[$keyPart($r, 1)] : null,
+            'matchday_number' => $byMatchday($r) && isset($mdNumbers[$keyPart($r, 1)]) ? (int) $mdNumbers[$keyPart($r, 1)] : null,
             'pack_name'       => $r['source'] === 'pack' ? ($kinds[$r['pack_kind']]['name'] ?? null) : null,
             'club_name'       => $r['club_name'],
             'spins'           => isset($r['spins']) ? (int) $r['spins'] : null,
@@ -400,7 +401,8 @@ trait LukatenAccountTrait
             'balance' => $parts['balance'],
             'totals'  => [
                 'start'   => $bySource['season_bonus'] ?? 0.0,
-                'entries' => $bySource['entries'] ?? 0.0,
+                // inkl. Glücksrad ("Dreh den Nils") — es vervielfacht die Lukaten für Einträge
+                'entries' => ($bySource['entries'] ?? 0.0) + ($bySource['wheel'] ?? 0.0),
                 'eur'     => ($bySource['eur'] ?? 0.0) + ($bySource['eur_cancel'] ?? 0.0),
                 'packs'   => ($bySource['pack'] ?? 0.0) - $parts['legacy_shop'],
                 'stakes'  => -$parts['stakes'],
@@ -463,7 +465,7 @@ trait LukatenAccountTrait
                 'manager_name' => $m['manager_name'],
                 'balance'      => $parts['balance'],
                 'start'        => $src['season_bonus'] ?? 0.0,
-                'entries'      => $src['entries'] ?? 0.0,
+                'entries'      => ($src['entries'] ?? 0.0) + ($src['wheel'] ?? 0.0), // inkl. Glücksrad
                 'eur'          => ($src['eur'] ?? 0.0) + ($src['eur_cancel'] ?? 0.0),
                 'packs'        => ($src['pack'] ?? 0.0) - $parts['legacy_shop'],
                 'bets'         => round($parts['payouts'] - $parts['stakes'], 2),

@@ -419,7 +419,8 @@ trait MatchdaySummaryTrait
         return [
             'ready'     => true,
             'show_days' => $days,
-            'summaries' => array_map(fn($r) => $this->matchdaySummaryFromRow($r), $q->fetchAll(PDO::FETCH_ASSOC)),
+            'summaries' => array_map(
+                fn($r) => $this->withMatchdayWheel($this->matchdaySummaryFromRow($r), $managerId), $q->fetchAll(PDO::FETCH_ASSOC)),
         ];
     }
 
@@ -430,7 +431,7 @@ trait MatchdaySummaryTrait
         $q = $this->con->prepare("SELECT id, payload, created_at, seen_at FROM matchday_summary WHERE id = ? AND manager_id = ?");
         $q->execute([$id, $managerId]);
         $row = $q->fetch(PDO::FETCH_ASSOC);
-        return $row ? $this->matchdaySummaryFromRow($row) : null;
+        return $row ? $this->withMatchdayWheel($this->matchdaySummaryFromRow($row), $managerId) : null;
     }
 
     /** Eigene Zusammenfassungen als gesehen markieren (beim Einblenden, geräteübergreifend). */
@@ -475,6 +476,7 @@ trait MatchdaySummaryTrait
             $stored = json_decode((string) ($q->fetchColumn() ?: ''), true) ?: [];
             $summary['extras']['achievements'] = $stored['extras']['achievements'] ?? [];
         }
+        $summary['wheel'] = $this->matchdayWheelPreview($summary); // Vorschau: dreht nur im Browser
         return ['id' => null, 'created_at' => null, 'seen_at' => null] + $summary;
     }
 }
