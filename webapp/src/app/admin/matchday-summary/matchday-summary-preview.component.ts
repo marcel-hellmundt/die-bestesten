@@ -45,8 +45,24 @@ function withExamples(s: MatchdaySummary): MatchdaySummary {
         { name: 'Beispiel-Achievement', icon: 'cup', level: 'silver', reason: 'So steht hier der Anlass des Achievements' },
       ],
     },
-    // Glücksrad "Dreh den Nils": in der Vorschau immer da, gedreht wird nur im Browser
-    wheel: s.wheel ?? { segments: EXAMPLE_WHEEL_SEGMENTS, spin: null },
+  };
+}
+
+/**
+ * Glücksrad "Dreh den Nils" in die Vorschau setzen (gedreht wird dort nur im Browser) bzw. herausnehmen. Echt erscheint
+ * es nur, wenn ein Admin es für Spieltag + Liga anschaltet — deshalb ein eigener Schalter. Ohne Lukaten für Einträge
+ * (das Rad vervielfacht sie) kommt ein Beispielbetrag dazu.
+ */
+function withWheel(s: MatchdaySummary, on: boolean): MatchdaySummary {
+  if (!on) return { ...s, wheel: null };
+  const entries = s.extras.lukaten_entries;
+  return {
+    ...s,
+    extras: {
+      ...s.extras,
+      lukaten_entries: entries && entries.amount >= 2 ? entries : { amount: 42, by_type: { participation: 22, note: 14, stats: 6 } },
+    },
+    wheel: { segments: s.wheel?.segments ?? EXAMPLE_WHEEL_SEGMENTS, spin: null },
   };
 }
 
@@ -72,6 +88,8 @@ export class MatchdaySummaryPreviewComponent {
   managerId = signal<string | null>(null);
   /** jeden Bereich zeigen, auch die, die der Manager an dem Spieltag nicht hatte */
   examples = signal(false);
+  /** Glücksrad "Dreh den Nils" in der Vorschau zeigen */
+  wheel = signal(false);
   loading = signal(false);
   error = signal<string | null>(null);
   /** Tabelle matchday_summary vorhanden? null = unbekannt */
@@ -111,7 +129,7 @@ export class MatchdaySummaryPreviewComponent {
     this.api.get<MatchdaySummary>(`matchday_summary/preview?manager_id=${managerId}&matchday_id=${matchdayId}`).subscribe({
       next: s => {
         this.loading.set(false);
-        this.summary.show([this.examples() ? withExamples(s) : s], true);
+        this.summary.show([withWheel(this.examples() ? withExamples(s) : s, this.wheel())], true);
       },
       error: err => {
         this.loading.set(false);

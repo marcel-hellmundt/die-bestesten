@@ -48,6 +48,18 @@
         </span>
       </label>
 
+      <label class="preview__toggle">
+        <span class="toggle">
+          <input type="checkbox" class="toggle__input" [checked]="wheel()"
+                 (change)="wheel.set($any($event.target).checked)" />
+          <span class="toggle__track"></span>
+        </span>
+        <span class="preview__toggle-text">
+          Glücksrad "Dreh den Nils" zeigen
+          <small>So sieht es aus, wenn du das Rad für den Spieltag anschaltest (Häkchen oben auf Daten → Ratings) und der Manager mindestens 2 Lukaten für Einträge bekommen hat. Gedreht wird nur hier im Browser, gebucht wird nichts; fehlen die Lukaten für Einträge, steht ein Beispielbetrag da.</small>
+        </span>
+      </label>
+
       <button type="button" class="btn btn-primary" [disabled]="loading() || !matchdayId() || !managerId()" (click)="open()">
         {{ loading() ? 'Lädt…' : 'Vorschau öffnen' }}
       </button>
