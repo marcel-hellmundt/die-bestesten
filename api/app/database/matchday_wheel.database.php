@@ -164,7 +164,15 @@ trait MatchdayWheelTrait
             if ($this->matchdayWheelSpin($managerId, $matchdayId) !== null) {
                 return ['error' => 409, 'message' => 'Du hast für diesen Spieltag schon gedreht'];
             }
-            $segments   = $this->matchdayWheelConfig()['segments'];
+            $segments = $this->matchdayWheelConfig()['segments'];
+            // Die Lukaten für Einträge sind beim Abschluss schon gebucht und können vor dem Dreh ausgegeben sein.
+            // Damit ×0,75 das Konto nicht ins Minus zieht, muss das Guthaben den schlechtesten Fall decken — geprüft
+            // vor dem Würfeln, damit niemand nur dann weiterkommt, wenn er gewinnt.
+            $worstLoss = $base - round($base * min($segments));
+            if ($worstLoss > 0 && $this->getLukatenBalance($managerId) < $worstLoss) {
+                return ['error' => 422, 'message' => 'Zum Drehen brauchst du noch mindestens '
+                    . number_format($worstLoss, 0, ',', '.') . ' Lukaten auf dem Konto — falls das Rad auf ×0,75 hält'];
+            }
             $segment    = random_int(0, count($segments) - 1);
             $multiplier = (float) $segments[$segment];
             $bonus      = round($base * $multiplier) - $base; // auf ganze Lukaten
