@@ -1,13 +1,29 @@
 <section class="wheel" [class.wheel--done]="result()" [class.wheel--jackpot]="(result()?.multiplier ?? 0) >= 3">
-  <div class="wheel__window" [class.wheel__window--spinning]="spinning()">
-    <div class="wheel__strip" [style.--offset]="offset()" [style.transition-duration.ms]="duration()">
-      @for (m of cells; track $index) {
-        <div class="wheel__cell">
-          <span class="wheel__value wheel__value--{{ tone(m) }}">{{ label(m) }}</span>
-        </div>
-      }
-    </div>
-    <span class="wheel__payline" aria-hidden="true"></span>
+  <div class="wheel__dial">
+    <span class="wheel__pointer" aria-hidden="true"></span>
+    <svg
+      class="wheel__disc"
+      [attr.viewBox]="'-' + (radius + 6) + ' -' + (radius + 6) + ' ' + (radius + 6) * 2 + ' ' + (radius + 6) * 2"
+      role="img"
+      [attr.aria-label]="ariaLabel"
+    >
+      <circle class="wheel__rim" r="105" />
+      <g class="wheel__rotor" [style.transform]="'rotate(' + rotation() + 'deg)'" [style.transition-duration.ms]="duration()">
+        @for (s of slices; track $index) {
+          <path
+            class="wheel__slice wheel__slice--{{ s.tone }}"
+            [class.wheel__slice--landed]="landed() === $index"
+            [attr.d]="s.path"
+          />
+          <text
+            class="wheel__label wheel__label--{{ s.tone }}"
+            [class.wheel__label--long]="label(s.multiplier).length > 3"
+            [attr.transform]="'rotate(' + s.angle + ') translate(0 -70)'"
+          >{{ label(s.multiplier) }}</text>
+        }
+      </g>
+      <circle class="wheel__hub" r="16" />
+    </svg>
   </div>
 
   <div class="wheel__side">

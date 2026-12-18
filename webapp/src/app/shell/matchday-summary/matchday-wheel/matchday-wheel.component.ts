@@ -2,19 +2,27 @@ import { Component, DestroyRef, EventEmitter, OnInit, Output, inject, input, sig
 import { LukatenService } from '../../../core/lukaten.service';
 import { MatchdaySummary, MatchdaySummaryService, WheelSpin } from '../../../core/matchday-summary.service';
 
-/** So oft steht das Rad hintereinander im Streifen — genug Vorlauf für ein paar Runden (siehe spin) */
-const COPIES = 8;
-const SPIN_MS = 2600;
+/** so viele volle Runden dreht das Rad, bevor es auf dem Feld hält */
+const TURNS = 5;
+const SPIN_MS = 3400;
 const SPIN_MS_REDUCED = 400;
+/** Radius der Scheibe im SVG (viewBox -R … R) */
+const R = 100;
+
+interface Slice {
+  path: string;
+  /** Mitte des Felds in Grad, im Uhrzeigersinn ab oben */
+  angle: number;
+  multiplier: number;
+  tone: string;
+}
 
 /**
- * "Dreh den Nils" — Glücksrad in der Spieltags-Zusammenfassung: eine einzelne Walze wie in der Spielhalle (man schaut
- * von vorn auf das Rad, die Felder fallen nach unten), jedes Feld ein Faktor für die Lukaten für Einträge dieses
- * Spieltags. Einmal drehen; gewürfelt wird auf dem Server, die Walze dreht danach genau auf das Feld. Das Ergebnis
- * (und der neue Betrag) erscheint, wenn sie steht. Ist schon gedreht, steht die Walze auf dem Feld von damals.
- *
- * Der Streifen steht im DOM von unten nach oben (umgekehrt), ein größerer pos schiebt ihn nach unten — wie bei
- * SlotMachineComponent.
+ * "Dreh den Nils" — Glücksrad in der Spieltags-Zusammenfassung: eine Scheibe mit allen Feldern (jedes ein Faktor für die
+ * Lukaten für Einträge dieses Spieltags), oben ein Zeiger. Alle Felder sind gleich groß und zu sehen — wie oft ein Faktor
+ * vorkommt, ist so seine Chance. Einmal drehen; gewürfelt wird auf dem Server, die Scheibe dreht danach ein paar Runden
+ * und hält mit dem gewürfelten Feld unter dem Zeiger. Das Ergebnis (und der neue Betrag) erscheint, wenn sie steht.
+ * Ist schon gedreht, steht sie auf dem Feld von damals.
  */
 @Component({
   selector: 'app-matchday-wheel',
@@ -28,16 +36,20 @@ export class MatchdayWheelComponent implements OnInit {
   private destroyRef = inject(DestroyRef);
 
   summary = input.required<MatchdaySummary>();
-  /** nach dem Dreh, sobald die Walze steht — die Zusammenfassung zeigt dann den neuen Betrag */
+  /** nach dem Dreh, sobald das Rad steht — die Zusammenfassung zeigt dann den neuen Betrag */
   @Output() spun = new EventEmitter<WheelSpin>();
 
+  readonly radius = R;
   segments: number[] = [];
-  cells: number[] = [];      // Streifen von unten nach oben (so steht er im DOM)
-  pos = signal(0);
+  slices: Slice[] = [];
+  /** Drehung der Scheibe in Grad (wächst nur, damit sie immer vorwärts dreht) */
+  rotation = signal(0);
   duration = signal(0);
   spinning = signal(false);
   result = signal<WheelSpin | null>(null);
   error = signal<string | null>(null);
+  /** Feld unter dem Zeiger, nachdem das Rad steht — wird hervorgehoben */
+  landed = signal<number | null>(null);
 
   private reducedMotion = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   private timer?: ReturnType<typeof setTimeout>;
@@ -46,12 +58,17 @@ export class MatchdayWheelComponent implements OnInit {
     this.destroyRef.onDestroy(() => clearTimeout(this.timer));
     const wheel = this.summary().wheel;
     this.segments = wheel?.segments ?? [];
-    this.cells = Array.from({ length: COPIES }, () => this.segments).flat().reverse();
+    this.slices = this.buildSlices(this.segments);
     const spin = wheel?.spin ?? null;
     this.result.set(spin);
+    this.landed.set(spin?.segment ?? null);
     // steht wie nach dem Dreh, sonst auf einem zufälligen Feld
-    const start = spin?.segment ?? Math.floor(Math.random() * this.segments.length);
-    this.pos.set(this.segments.length + start);
+    const start = spin?.segment ?? Math.floor(Math.random() * Math.max(1, this.segments.length));
+    this.rotation.set(this.targetAngle(start));
+  }
+
+  get ariaLabel(): string {
+    return 'Glücksrad mit den Feldern ' + this.segments.map(m => this.label(m)).join(', ');
   }
 
   get base(): number {
@@ -71,24 +88,47 @@ export class MatchdayWheelComponent implements OnInit {
     });
   }
 
-  /** ein paar Runden drehen und genau auf dem gewürfelten Feld einrasten, danach unauffällig zurücksetzen */
+  /** ein paar Runden vorwärts und mit dem gewürfelten Feld unter dem Zeiger halten — nicht genau mittig, wie echt */
   private animate(r: WheelSpin): void {
-    const length = this.segments.length;
     const ms = this.reducedMotion ? SPIN_MS_REDUCED : SPIN_MS;
+    const step = 360 / this.segments.length;
+    const jitter = (Math.random() - 0.5) * step * 0.6;
+    const current = this.rotation();
+    const target = this.targetAngle(r.segment) + jitter;
+    // nächste Drehung ≥ jetzt, die auf das Feld zeigt, plus volle Runden
+    let next = Math.ceil((current - target) / 360) * 360 + target + TURNS * 360;
+    if (this.reducedMotion) next -= (TURNS - 1) * 360;
+    this.landed.set(null);
     this.duration.set(ms);
-    this.pos.set((COPIES - 2) * length + r.segment);
+    this.rotation.set(next);
     this.timer = setTimeout(() => {
-      this.duration.set(0);
-      this.pos.set(length + r.segment);
       this.spinning.set(false);
+      this.landed.set(r.segment);
       this.result.set(r);
       this.spun.emit(r);
     }, ms + 80);
   }
 
-  /** Verschiebung des umgekehrten Streifens: Zelle pos steht in der mittleren Reihe des Fensters (in Zellenhöhen) */
-  offset(): number {
-    return this.cells.length - 2 - this.pos();
+  /** Drehung (0–360), bei der die Mitte von Feld i oben unter dem Zeiger steht */
+  private targetAngle(i: number): number {
+    const step = 360 / Math.max(1, this.segments.length);
+    return (360 - (i + 0.5) * step) % 360;
+  }
+
+  private buildSlices(segments: number[]): Slice[] {
+    const n = segments.length;
+    if (!n) return [];
+    const step = 360 / n;
+    const point = (deg: number) => {
+      const rad = ((deg - 90) * Math.PI) / 180;
+      return `${(R * Math.cos(rad)).toFixed(2)} ${(R * Math.sin(rad)).toFixed(2)}`;
+    };
+    return segments.map((m, i) => ({
+      path: `M 0 0 L ${point(i * step)} A ${R} ${R} 0 0 1 ${point((i + 1) * step)} Z`,
+      angle: (i + 0.5) * step,
+      multiplier: m,
+      tone: this.tone(m),
+    }));
   }
 
   label(m: number): string {

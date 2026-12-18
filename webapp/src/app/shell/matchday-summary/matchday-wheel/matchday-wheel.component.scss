@@ -20,81 +20,88 @@
     animation: wheel-glow 1.2s ease-in-out 3;
   }
 
-  // ── die Walze ──
-  &__window {
+  // ── die Scheibe ──
+  &__dial {
     position: relative;
     flex-shrink: 0;
-    width: 92px;
-    height: calc(var(--cell) * 3);
-    overflow: hidden;
-    border: 2px solid var(--gold);
-    border-radius: $radius-md;
-    background: linear-gradient(180deg, #bdbdbd 0%, #fff 24%, #fff 76%, #bdbdbd 100%);
-
-    // leicht gewölbt: oben und unten abgedunkelt wie eine Trommel
-    &::after {
-      content: '';
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-      background: linear-gradient(180deg, rgba(0, 0, 0, 0.28) 0%, transparent 30%, transparent 70%, rgba(0, 0, 0, 0.28) 100%);
-    }
-
-    &--spinning .wheel__strip {
-      filter: blur(0.6px);
-    }
+    width: 150px;
+    padding-top: 8px; // Platz für den Zeiger
   }
 
-  &__strip {
-    transform: translateY(calc(var(--cell) * var(--offset) * -1));
+  &__disc {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+    filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.35));
+  }
+
+  &__rim {
+    fill: var(--gold);
+  }
+
+  &__rotor {
+    transform-box: view-box;
+    transform-origin: center;
     transition-property: transform;
-    // langsam auslaufen und leicht überschwingen, wie eine Walze, die einrastet
-    transition-timing-function: cubic-bezier(0.15, 0.7, 0.2, 1.04);
+    // schnell anlaufen, lange auslaufen — wie ein Rad, das von Hand angeworfen wurde
+    transition-timing-function: cubic-bezier(0.12, 0.6, 0.12, 1);
     will-change: transform;
   }
 
-  &__cell {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    height: var(--cell);
+  &__slice {
+    stroke: #7a1410;
+    stroke-width: 1.5;
+    stroke-linejoin: round;
+    transition: filter 0.3s;
+
+    &--plain { fill: #fff; }
+    &--green { fill: #20bf6b; }
+    &--gold  { fill: #f6c453; }
+    &--grey  { fill: #b2bec3; }
+
+    &--landed {
+      filter: brightness(1.15) drop-shadow(0 0 6px #fff);
+    }
   }
 
-  &__value {
-    min-width: 62px;
-    padding: 3px $space-2;
-    border-radius: $radius-full;
+  &__label {
     font-family: $font-display;
-    font-size: 20px;
+    font-size: 19px;
     font-weight: 800;
-    line-height: 1.1;
-    text-align: center;
-    font-variant-numeric: tabular-nums;
-
-    &--plain { color: #2d3436; }
-    &--green { background: #20bf6b; color: #fff; }
-    &--gold  { background: linear-gradient(180deg, #ffe08a, #e6a817); color: #5a3b00; }
-    &--grey  { background: #b2bec3; color: #2d3436; }
-  }
-
-  // Gewinnlinie: Pfeile links und rechts der mittleren Reihe
-  &__payline {
-    position: absolute;
-    top: 50%;
-    left: 0;
-    right: 0;
-    height: 0;
+    text-anchor: middle;
+    dominant-baseline: central;
     pointer-events: none;
 
-    &::before,
-    &::after {
-      content: '';
-      position: absolute;
-      top: -7px;
-      border: 7px solid transparent;
-    }
-    &::before { left: 0;  border-left-color: var(--gold); }
-    &::after  { right: 0; border-right-color: var(--gold); }
+    &--long  { font-size: 14px; }
+    &--plain { fill: #2d3436; }
+    &--green { fill: #fff; }
+    &--gold  { fill: #5a3b00; }
+    &--grey  { fill: #2d3436; }
+  }
+
+  &__hub {
+    fill: var(--gold);
+    stroke: #7a1410;
+    stroke-width: 3;
+  }
+
+  // Zeiger oben: zeigt auf das Feld, das gewinnt
+  &__pointer {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    z-index: 1;
+    width: 22px;
+    height: 26px;
+    transform: translateX(-50%);
+    background: var(--gold);
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
+    filter: drop-shadow(0 2px 1px rgba(0, 0, 0, 0.4));
+  }
+
+  &--done &__pointer {
+    animation: wheel-tick 0.35s ease-out;
   }
 
   // ── Text daneben ──
@@ -178,8 +185,14 @@
     gap: $space-3;
     padding: $space-3;
 
-    &__window { width: 80px; }
+    &__dial { width: 124px; }
   }
+}
+
+@keyframes wheel-tick {
+  0%   { transform: translateX(-50%) rotate(0); }
+  40%  { transform: translateX(-50%) rotate(-14deg); }
+  100% { transform: translateX(-50%) rotate(0); }
 }
 
 @keyframes wheel-pop {
@@ -194,7 +207,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .wheel--jackpot,
-  .wheel__result {
+  .wheel__result,
+  .wheel--done .wheel__pointer {
     animation: none;
   }
 }
