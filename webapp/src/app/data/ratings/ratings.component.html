@@ -31,7 +31,7 @@
       <input type="checkbox" [checked]="w.enabled" [disabled]="!w.ready || wheelSaving()"
              (change)="setWheel($any($event.target).checked)" />
       <span>
-        <strong>Dreh den Nils</strong> — Glücksrad für die Lukaten für Einträge in der Zusammenfassung
+        <strong>Dreh den Nils</strong> — Glücksrad für die Lukaten für Einträge, als eigenes Popup nach der Spieltags-Zusammenfassung (vor dem Abschluss setzen)
         @if (w.league.name) { <span class="wheel-setting__hint">(nur {{ w.league.name }})</span> }
         @if (!w.ready) { <span class="wheel-setting__hint">· noch nicht eingerichtet (Migration fehlt)</span> }
       </span>
