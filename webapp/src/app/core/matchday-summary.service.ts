@@ -131,14 +131,22 @@ export class MatchdaySummaryService {
   readonly shown = signal<MatchdaySummary[]>([]);
   /** Vorschau aus der Verwaltung — schreibt nichts */
   readonly preview = signal(false);
+  /**
+   * "Dreh den Nils": nach dem Schließen der Zusammenfassung erscheint je Zusammenfassung mit freigeschaltetem, noch
+   * nicht gedrehtem Rad (und mind. 2 Lukaten für Einträge) ein eigenes Popup mit dem Rad (app-matchday-wheel-dialog).
+   */
+  readonly wheels = signal<MatchdaySummary[]>([]);
+  /** die Rad-Popups gehören zu einer Vorschau — gedreht wird nur im Browser */
+  readonly wheelPreview = signal(false);
   /** abgeholt, aber noch nicht eingeblendet */
   private waiting = signal<MatchdaySummary[]>([]);
   private checked = signal(false);
   /**
    * Andere Einblendungen (Achievements, Packs) warten: bis die erste Abfrage beantwortet ist und solange eine
-   * Zusammenfassung ansteht oder offen ist — sie kommt zuerst, die Packs daraus danach zum Aufreißen.
+   * Zusammenfassung ansteht oder offen ist — sie kommt zuerst, dann das Glücksrad, die Packs daraus danach zum Aufreißen.
    */
-  readonly blocking = computed(() => !this.checked() || this.waiting().length > 0 || this.shown().length > 0);
+  readonly blocking = computed(() => !this.checked() || this.waiting().length > 0 || this.shown().length > 0
+    || this.wheels().length > 0);
 
   private started = false;
   private lastCheck = 0;
@@ -148,7 +156,7 @@ export class MatchdaySummaryService {
     // Anstehende einblenden, sobald nichts dagegen spricht
     effect(() => {
       const waiting = this.waiting();
-      const free = this.shown().length === 0 && this.notif.preferencesLoaded()
+      const free = this.shown().length === 0 && this.wheels().length === 0 && this.notif.preferencesLoaded()
         && this.stickers.tabVisible() && !this.stickers.announcing();
       if (!waiting.length || !free) return;
       untracked(() => {
@@ -174,6 +182,7 @@ export class MatchdaySummaryService {
   /** Beim App-Start (Shell) — nach einem erneuten Anmelden von vorn, nichts vom vorherigen Manager stehen lassen. */
   start(): void {
     this.shown.set([]);
+    this.wheels.set([]);
     this.waiting.set([]);
     this.preview.set(false);
     this.checked.set(false);
@@ -206,13 +215,36 @@ export class MatchdaySummaryService {
 
   /** Direkt einblenden — die Vorschau der Verwaltung übergibt hier ihre (nirgends gespeicherte) Zusammenfassung. */
   show(summaries: MatchdaySummary[], preview: boolean): void {
+    this.wheels.set([]);
     this.preview.set(preview);
     this.shown.set(summaries);
   }
 
+  /** Alles weg, ohne Rad hinterher — die Shell verschwindet (Abmelden) */
+  reset(): void {
+    this.shown.set([]);
+    this.wheels.set([]);
+    this.preview.set(false);
+    this.wheelPreview.set(false);
+  }
+
+  /** Zusammenfassung schließen — steht für eine davon noch ein Dreh an, kommt danach das Rad als eigenes Popup */
   close(): void {
+    const wheels = this.shown().filter(s => MatchdaySummaryService.canSpin(s));
+    this.wheelPreview.set(this.preview());
+    this.wheels.set(wheels);
     this.shown.set([]);
     this.preview.set(false);
+  }
+
+  /** Rad-Popup einer Zusammenfassung schließen (nach dem Dreh oder "Später") — das nächste kommt, falls es eins gibt */
+  closeWheel(s: MatchdaySummary): void {
+    this.wheels.update(list => list.filter(w => w !== s));
+  }
+
+  /** Rad freigeschaltet, noch nicht gedreht und mind. 2 Lukaten für Einträge (darunter gibt es nichts zu vervielfachen) */
+  static canSpin(s: MatchdaySummary): boolean {
+    return !!s.wheel && !s.wheel.spin && (s.extras.lukaten_entries?.amount ?? 0) >= 2;
   }
 
   /**
@@ -222,7 +254,7 @@ export class MatchdaySummaryService {
   spinWheel(s: MatchdaySummary): Observable<WheelSpin> {
     const segments = s.wheel?.segments ?? [];
     const base = s.extras.lukaten_entries?.amount ?? 0;
-    if (!s.id || this.preview()) {
+    if (!s.id || this.preview() || this.wheelPreview()) {
       const segment = Math.floor(Math.random() * segments.length);
       const multiplier = segments[segment] ?? 1;
       const bonus = Math.round(base * multiplier) - base;

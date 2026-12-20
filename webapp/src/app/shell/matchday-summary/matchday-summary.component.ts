@@ -5,7 +5,7 @@ import { LukatenService } from '../../core/lukaten.service';
 import { PackInfo } from '../../stickers/album/pack.model';
 import {
   MatchdaySummary, MatchdaySummaryService, SummaryAchievement, SummaryExtras, SummaryH2H, SummaryHighlight,
-  SummaryPack, SummaryResult, SummaryTeam, WheelSpin,
+  SummaryPack, SummaryResult, SummaryTeam,
 } from '../../core/matchday-summary.service';
 
 /**
@@ -58,20 +58,14 @@ export class MatchdaySummaryComponent {
     }));
   });
 
-  /** Lukaten für Einträge nach einem Dreh am Glücksrad, je Position — der Betrag im "Außerdem"-Feld zieht mit */
-  private wheelTotals = signal<Record<number, number>>({});
-
   constructor() {
     // neue Einblendung → wieder bei der ersten anfangen
     effect(() => {
       this.svc.shown();
-      untracked(() => {
-        this.index.set(0);
-        this.wheelTotals.set({});
-      });
+      untracked(() => this.index.set(0));
     });
     // Shell weg (Abmelden): nichts für den nächsten Manager stehen lassen
-    inject(DestroyRef).onDestroy(() => this.svc.close());
+    inject(DestroyRef).onDestroy(() => this.svc.reset());
   }
 
   @HostListener('document:keydown.escape')
@@ -175,14 +169,13 @@ export class MatchdaySummaryComponent {
     return !!e.lukaten_entries || !!e.bets;
   }
 
-  /** Lukaten für Einträge — nach einem Dreh am Glücksrad der neue Betrag */
-  entriesAmount(position: number, s: MatchdaySummary): number {
-    return this.wheelTotals()[position] ?? s.wheel?.spin?.total ?? s.extras.lukaten_entries?.amount ?? 0;
+  /** Lukaten für Einträge — nach einem Dreh am Glücksrad (Popup danach) der neue Betrag */
+  entriesAmount(s: MatchdaySummary): number {
+    return s.wheel?.spin?.total ?? s.extras.lukaten_entries?.amount ?? 0;
   }
 
-  onWheelSpun(position: number, spin: WheelSpin): void {
-    this.wheelTotals.update(t => ({ ...t, [position]: spin.total }));
-  }
+  /** Steht nach dieser Zusammenfassung noch "Dreh den Nils" an? — dann sagt der Button das */
+  wheelPending = computed(() => this.svc.shown().some(s => MatchdaySummaryService.canSpin(s)));
 
   /** z.B. "für 12 Einträge: 6 Einsätze, 4 Noten, 2× Statistik" */
   entriesText(e: NonNullable<SummaryExtras['lukaten_entries']>): string {

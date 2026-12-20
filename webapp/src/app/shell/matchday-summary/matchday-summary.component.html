@@ -174,7 +174,7 @@
                 @if (page.extras.lukaten_entries; as e) {
                   <button type="button" class="mds__chip mds__chip--link" [title]="'Lukaten ' + entriesText(e)" (click)="openAccount()">
                     <img src="img/icons/lukat.png" alt="Lukaten für deine Einträge" />
-                    <span class="is-plus">+{{ lukaten(entriesAmount(pg.position, page)) }}</span>
+                    <span class="is-plus">+{{ lukaten(entriesAmount(page)) }}</span>
                   </button>
                 }
                 @if (page.extras.bets; as b) {
@@ -190,11 +190,6 @@
               </div>
             </section>
           }
-
-          <!-- "Dreh den Nils": Glücksrad für die Lukaten für Einträge (nur wenn ein Admin es für den Spieltag freigeschaltet hat) -->
-          @if (page.wheel && page.extras.lukaten_entries) {
-            <app-matchday-wheel [summary]="page" (spun)="onWheelSpun(pg.position, $event)" />
-          }
         </div>
       }
 
@@ -203,7 +198,7 @@
           <span class="mds__pager">{{ position() + 1 }} von {{ count() }}</span>
         }
         <button type="button" class="btn btn-primary" [class.btn-full]="count() <= 1" (click)="next()">
-          {{ isLast() ? 'Alles klar' : 'Weiter' }}
+          {{ !isLast() ? 'Weiter' : wheelPending() ? 'Weiter zu „Dreh den Nils"' : 'Alles klar' }}
         </button>
       </footer>
     </div>

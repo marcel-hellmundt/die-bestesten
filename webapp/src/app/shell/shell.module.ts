@@ -13,6 +13,7 @@ import { CreateTeamComponent } from './create-team/create-team.component';
 import { StickerSharedModule } from '../stickers/sticker-shared.module';
 import { MatchdaySummaryComponent } from './matchday-summary/matchday-summary.component';
 import { MatchdayWheelComponent } from './matchday-summary/matchday-wheel/matchday-wheel.component';
+import { MatchdayWheelDialogComponent } from './matchday-summary/matchday-wheel-dialog/matchday-wheel-dialog.component';
 import { FitTextDirective } from '../core/fit-text.directive';
 import { SaleBannerComponent } from './sale-banner/sale-banner.component';
 import { WrappedBannerComponent } from './wrapped-banner/wrapped-banner.component';
@@ -44,14 +45,14 @@ const routes: Routes = [
 ];
 
 @NgModule({
-  declarations: [ShellComponent, NavComponent, TopbarComponent, IconComponent, AchievementNotificationComponent, BottomSheetComponent, CreateTeamComponent, MatchdaySummaryComponent, SaleBannerComponent, WrappedBannerComponent],
+  declarations: [ShellComponent, NavComponent, TopbarComponent, IconComponent, AchievementNotificationComponent, BottomSheetComponent, CreateTeamComponent, MatchdaySummaryComponent, MatchdayWheelDialogComponent, SaleBannerComponent, WrappedBannerComponent],
   imports: [
     CommonModule,
     RouterModule.forChild(routes),
     StickerSharedModule, // "Die Klebrigsten": globale Ankündigung neuer Packs
     SaleCountdownComponent, // Countdown im Nacht-Sale-Banner
     FitTextDirective,    // Geburtstags-Hinweis im Benutzermenü passt sich einer Zeile an
-    MatchdayWheelComponent, // Glücksrad "Dreh den Nils" in der Spieltags-Zusammenfassung
+    MatchdayWheelComponent, // Glücksrad "Dreh den Nils" — eigenes Popup nach der Spieltags-Zusammenfassung
   ]
 })
 export class ShellModule {}

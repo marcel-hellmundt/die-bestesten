@@ -1,0 +1,19 @@
+<!-- kein Schließen per Klick daneben: das Rad soll nicht aus Versehen verschwinden -->
+@for (s of pages(); track s) {
+  <div class="mwd-overlay">
+    <div class="mwd" role="dialog" aria-modal="true" aria-label="Dreh den Nils">
+      @if (svc.wheelPreview() || !s.id) {
+        <span class="mwd__preview">Vorschau</span>
+      }
+      <app-matchday-wheel [summary]="s" [stacked]="true" (spun)="onSpun(s)">
+        <div class="mwd__actions">
+          @if (done()) {
+            <button type="button" class="btn mwd__next" (click)="close()">{{ more() ? 'Weiter' : 'Fertig' }}</button>
+          } @else {
+            <button type="button" class="mwd__later" (click)="close()">Später drehen</button>
+          }
+        </div>
+      </app-matchday-wheel>
+    </div>
+  </div>
+}

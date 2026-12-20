@@ -104,10 +104,10 @@
     <section class="card sale-test wheel-test">
       <h2 class="sale-test__title">Glücksrad „Dreh den Nils“</h2>
       <p class="sale-test__text">
-        Erscheint in der Spieltags-Zusammenfassung, wenn du es für einen Spieltag anschaltest (Häkchen oben auf
-        <a routerLink="/daten/ratings">Daten → Ratings</a>, gilt für diese Liga) und jemand mindestens 2 Lukaten für Einträge
-        bekommen hat. Echt dreht jeder einmal, gewürfelt wird auf dem Server. Hier drehst du so oft du willst, nur im
-        Browser, gebucht wird nichts.
+        Erscheint als eigenes Popup nach der Spieltags-Zusammenfassung, wenn du es für einen Spieltag anschaltest (Häkchen
+        oben auf <a routerLink="/daten/ratings">Daten → Ratings</a>, gilt für diese Liga) und jemand mindestens 2 Lukaten
+        für Einträge bekommen hat. Echt dreht jeder einmal, gewürfelt wird auf dem Server. Hier drehst du so oft du willst,
+        nur im Browser, gebucht wird nichts.
       </p>
 
       <div class="wheel-test__stage">
@@ -122,7 +122,7 @@
           Lukaten für Einträge
           <input type="number" min="2" max="9999" [value]="wheelBase()" (change)="setWheelBase($any($event.target).value)" />
         </label>
-        <button type="button" class="btn btn-ghost" (click)="openWheelInSummary()">In der Einblendung ansehen</button>
+        <button type="button" class="btn btn-ghost" (click)="openWheelInSummary()">Wie echt ansehen (Zusammenfassung → Popup)</button>
       </div>
 
       <table class="data-table wheel-test__table">

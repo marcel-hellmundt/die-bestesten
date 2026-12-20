@@ -36,6 +36,8 @@ export class MatchdayWheelComponent implements OnInit {
   private destroyRef = inject(DestroyRef);
 
   summary = input.required<MatchdaySummary>();
+  /** als eigenes Popup: Scheibe groß oben, Text darunter (sonst nebeneinander, z.B. im UI-Test) */
+  stacked = input(false);
   /** nach dem Dreh, sobald das Rad steht — die Zusammenfassung zeigt dann den neuen Betrag */
   @Output() spun = new EventEmitter<WheelSpin>();
 
@@ -65,6 +67,12 @@ export class MatchdayWheelComponent implements OnInit {
     // steht wie nach dem Dreh, sonst auf einem zufälligen Feld
     const start = spin?.segment ?? Math.floor(Math.random() * Math.max(1, this.segments.length));
     this.rotation.set(this.targetAngle(start));
+  }
+
+  /** Kopfzeile im Popup: welcher Spieltag, welche Liga */
+  get kicker(): string {
+    const s = this.summary();
+    return `Spieltag ${s.matchday.number}` + (s.league.name ? ` · ${s.league.name}` : '');
   }
 
   get ariaLabel(): string {
