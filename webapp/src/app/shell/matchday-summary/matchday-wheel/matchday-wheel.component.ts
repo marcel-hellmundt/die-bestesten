@@ -10,10 +10,10 @@ const SPIN_MS_REDUCED = 400;
 const R = 100;
 
 /**
- * Bild je Faktor (public/img/dreh-den-nils/) — kreisrund ausgeschnitten im äußeren Teil des Felds, aufrecht, wenn
- * das Feld oben steht; der Faktor steht außen darüber. Ohne Bild bleibt das Feld in seiner Farbe. Weitere Bilder hier
- * eintragen (Schlüssel = Faktor); align = welcher Teil des Bilds in den Kreis kommt (preserveAspectRatio: xMidYMin =
- * oben, xMidYMid = Mitte) — je nachdem, wo das Gesicht sitzt.
+ * Bild je Faktor (public/img/dreh-den-nils/) — füllt den inneren Teil des Felds (Tortenstück bis INNER_R), aufrecht,
+ * wenn das Feld oben steht; außen im Ring steht bei jedem Feld der Faktor. Ohne Bild bleibt das Feld in seiner Farbe.
+ * Weitere Bilder hier eintragen (Schlüssel = Faktor); align = welcher Teil des Bilds ins Feld kommt
+ * (preserveAspectRatio: xMidYMin = oben, xMidYMid = Mitte) — je nachdem, wo das Gesicht sitzt.
  */
 const FIELD_IMAGES: Record<string, { src: string; align: string }> = {
   '0.75': { src: 'img/dreh-den-nils/075.jpg', align: 'xMidYMid' },
@@ -23,8 +23,13 @@ const FIELD_IMAGES: Record<string, { src: string; align: string }> = {
 /** fortlaufende Nummer je Rad — eindeutige IDs der Clip-Pfade, wenn zwei Räder gleichzeitig da sind */
 let nextUid = 0;
 
+/** Bis hierhin reicht das Bild eines Felds, außen davon steht im Ring der Wert */
+const INNER_R = 80;
+
 interface Slice {
   path: string;
+  /** innerer Teil des Felds (r ≤ INNER_R) — Ausschnitt fürs Bild */
+  inner: string;
   /** Mitte des Felds in Grad, im Uhrzeigersinn ab oben */
   angle: number;
   multiplier: number;
@@ -142,12 +147,15 @@ export class MatchdayWheelComponent implements OnInit {
     const n = segments.length;
     if (!n) return [];
     const step = 360 / n;
-    const point = (deg: number) => {
+    const point = (deg: number, r: number) => {
       const rad = ((deg - 90) * Math.PI) / 180;
-      return `${(R * Math.cos(rad)).toFixed(2)} ${(R * Math.sin(rad)).toFixed(2)}`;
+      return `${(r * Math.cos(rad)).toFixed(2)} ${(r * Math.sin(rad)).toFixed(2)}`;
     };
+    const sector = (i: number, r: number) =>
+      `M 0 0 L ${point(i * step, r)} A ${r} ${r} 0 0 1 ${point((i + 1) * step, r)} Z`;
     return segments.map((m, i) => ({
-      path: `M 0 0 L ${point(i * step)} A ${R} ${R} 0 0 1 ${point((i + 1) * step)} Z`,
+      path: sector(i, R),
+      inner: sector(i, INNER_R),
       angle: (i + 0.5) * step,
       multiplier: m,
       tone: this.tone(m),

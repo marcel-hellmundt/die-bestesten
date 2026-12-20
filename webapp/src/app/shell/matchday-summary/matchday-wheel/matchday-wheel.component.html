@@ -16,29 +16,31 @@
       <span class="wheel__pointer" aria-hidden="true"></span>
       <svg class="wheel__disc" viewBox="-106 -106 212 212" role="img" [attr.aria-label]="ariaLabel">
         <defs>
-          <!-- runder Ausschnitt fürs Bild eines Felds (im gedrehten Feld: Mitte auf r = 59) -->
-          <clipPath [attr.id]="uid + '-photo'"><circle cx="0" cy="-59" r="18" /></clipPath>
+          <!-- innerer Teil je Feld (bis zum Ring mit dem Wert) — Ausschnitt fürs Bild -->
+          @for (s of slices; track $index) {
+            @if (s.image) {
+              <clipPath [attr.id]="uid + '-' + $index"><path [attr.d]="s.inner" /></clipPath>
+            }
+          }
         </defs>
         <circle class="wheel__rim" r="105" />
         <g class="wheel__rotor" [style.transform]="'rotate(' + rotation() + 'deg)'" [style.transition-duration.ms]="duration()">
           @for (s of slices; track $index) {
             <path class="wheel__slice wheel__slice--{{ s.tone }}" [attr.d]="s.path" />
-            <path class="wheel__edge" [class.wheel__edge--landed]="landed() === $index" [attr.d]="s.path" />
             @if (s.image) {
-              <!-- Bild des Felds kreisrund ausgeschnitten, aufrecht, wenn das Feld oben unter dem Zeiger steht -->
-              <g [attr.transform]="'rotate(' + s.angle + ')'">
-                <g [attr.clip-path]="'url(#' + uid + '-photo)'">
-                  <image [attr.href]="s.image.src" x="-18" y="-77" width="36" height="36"
-                         [attr.preserveAspectRatio]="s.image.align + ' slice'" />
-                </g>
-                <circle class="wheel__photo-ring" cx="0" cy="-59" r="18" />
+              <!-- Bild im inneren Teil des Felds, aufrecht, wenn das Feld oben unter dem Zeiger steht -->
+              <g [attr.clip-path]="'url(#' + uid + '-' + $index + ')'">
+                <image [attr.href]="s.image.src" x="-27" y="-80" width="54" height="68"
+                       [attr.preserveAspectRatio]="s.image.align + ' slice'" [attr.transform]="'rotate(' + s.angle + ')'" />
               </g>
+              <path class="wheel__photo-edge" [attr.d]="s.inner" />
             }
+            <path class="wheel__edge" [class.wheel__edge--landed]="landed() === $index" [attr.d]="s.path" />
+            <!-- der Wert außen im Ring jedes Felds -->
             <text
               class="wheel__label wheel__label--{{ s.tone }}"
-              [class.wheel__label--image]="!!s.image"
               [class.wheel__label--long]="label(s.multiplier).length > 3"
-              [attr.transform]="'rotate(' + s.angle + ') translate(0 ' + (s.image ? -87 : -72) + ')'"
+              [attr.transform]="'rotate(' + s.angle + ') translate(0 -90)'"
             >{{ label(s.multiplier) }}</text>
           }
         </g>

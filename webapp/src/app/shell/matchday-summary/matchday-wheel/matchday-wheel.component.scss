@@ -148,14 +148,13 @@
     &--good,
     &--low   { fill: #fff; stroke: rgba(0, 0, 0, 0.25); }
     &--plain { fill: $color-text; stroke: $color-surface; }
-    // Feld mit Bild: außen über dem runden Bild, kleiner — das Gesicht bleibt frei
-    &--image { font-size: 11px; }
   }
 
-  &__photo-ring {
+  // Grenze zwischen Bild und Ring mit dem Wert
+  &__photo-edge {
     fill: none;
     stroke: $color-surface;
-    stroke-width: 2.5;
+    stroke-width: 2;
   }
 
   &__hub {
@@ -276,9 +275,6 @@
     .wheel__lamp:first-child { display: block; }
     .wheel__window { justify-self: center; }
     .wheel__dial { width: min(380px, 72vw, 52vh); }
-    .wheel__label { font-size: 17px; }
-    .wheel__label--long { font-size: 13px; }
-    .wheel__label--image { font-size: 11px; }
 
     @media (max-width: $mobile-breakpoint) {
       padding: $space-4 $space-3;
