@@ -9,12 +9,27 @@ const SPIN_MS_REDUCED = 400;
 /** Radius der Scheibe im SVG (viewBox -R … R) */
 const R = 100;
 
+/**
+ * Bild je Faktor (public/img/dreh-den-nils/) — kreisrund ausgeschnitten im äußeren Teil des Felds, aufrecht, wenn
+ * das Feld oben steht; der Faktor steht außen darüber. Ohne Bild bleibt das Feld in seiner Farbe. Weitere Bilder hier
+ * eintragen (Schlüssel = Faktor); align = welcher Teil des Bilds in den Kreis kommt (preserveAspectRatio: xMidYMin =
+ * oben, xMidYMid = Mitte) — je nachdem, wo das Gesicht sitzt.
+ */
+const FIELD_IMAGES: Record<string, { src: string; align: string }> = {
+  '0.75': { src: 'img/dreh-den-nils/075.jpg', align: 'xMidYMid' },
+  '3': { src: 'img/dreh-den-nils/300.jpg', align: 'xMidYMin' },
+};
+
+/** fortlaufende Nummer je Rad — eindeutige IDs der Clip-Pfade, wenn zwei Räder gleichzeitig da sind */
+let nextUid = 0;
+
 interface Slice {
   path: string;
   /** Mitte des Felds in Grad, im Uhrzeigersinn ab oben */
   angle: number;
   multiplier: number;
   tone: string;
+  image: { src: string; align: string } | null;
 }
 
 /**
@@ -41,7 +56,7 @@ export class MatchdayWheelComponent implements OnInit {
   /** nach dem Dreh, sobald das Rad steht — die Zusammenfassung zeigt dann den neuen Betrag */
   @Output() spun = new EventEmitter<WheelSpin>();
 
-  readonly radius = R;
+  readonly uid = `wheel-${nextUid++}`;
   segments: number[] = [];
   slices: Slice[] = [];
   /** Drehung der Scheibe in Grad (wächst nur, damit sie immer vorwärts dreht) */
@@ -136,6 +151,7 @@ export class MatchdayWheelComponent implements OnInit {
       angle: (i + 0.5) * step,
       multiplier: m,
       tone: this.tone(m),
+      image: FIELD_IMAGES[String(m)] ?? null,
     }));
   }
 
@@ -143,11 +159,11 @@ export class MatchdayWheelComponent implements OnInit {
     return '×' + m.toLocaleString('de-DE', { maximumFractionDigits: 2 });
   }
 
-  /** Farbe des Felds: selten = auffällig (×3 Gold, ×0,75 Grau), ×2 Grün, ×1 schlicht */
+  /** Farbe des Felds (Farben der Seite): selten = auffällig (×3 Akzent, ×0,75 gedämpft), ×2 Grün, ×1 schlicht */
   tone(m: number): string {
-    if (m >= 3) return 'gold';
-    if (m >= 2) return 'green';
-    if (m < 1) return 'grey';
+    if (m >= 3) return 'top';
+    if (m >= 2) return 'good';
+    if (m < 1) return 'low';
     return 'plain';
   }
 

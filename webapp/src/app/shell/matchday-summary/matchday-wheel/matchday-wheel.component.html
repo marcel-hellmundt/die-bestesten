@@ -1,62 +1,89 @@
 <section class="wheel" [class.wheel--stacked]="stacked()" [class.wheel--done]="result()"
          [class.wheel--jackpot]="(result()?.multiplier ?? 0) >= 3">
-  <div class="wheel__dial">
-    <span class="wheel__pointer" aria-hidden="true"></span>
-    <svg
-      class="wheel__disc"
-      [attr.viewBox]="'-' + (radius + 6) + ' -' + (radius + 6) + ' ' + (radius + 6) * 2 + ' ' + (radius + 6) * 2"
-      role="img"
-      [attr.aria-label]="ariaLabel"
-    >
-      <circle class="wheel__rim" r="105" />
-      <g class="wheel__rotor" [style.transform]="'rotate(' + rotation() + 'deg)'" [style.transition-duration.ms]="duration()">
-        @for (s of slices; track $index) {
-          <path
-            class="wheel__slice wheel__slice--{{ s.tone }}"
-            [class.wheel__slice--landed]="landed() === $index"
-            [attr.d]="s.path"
-          />
-          <text
-            class="wheel__label wheel__label--{{ s.tone }}"
-            [class.wheel__label--long]="label(s.multiplier).length > 3"
-            [attr.transform]="'rotate(' + s.angle + ') translate(0 -70)'"
-          >{{ label(s.multiplier) }}</text>
-        }
-      </g>
-      <circle class="wheel__hub" r="16" />
-    </svg>
-  </div>
-
-  <div class="wheel__side">
+  <header class="wheel__marquee">
     @if (stacked()) {
       <p class="wheel__kicker">{{ kicker }}</p>
     }
-    <h3 class="wheel__title">Dreh den Nils</h3>
-    @if (result(); as r) {
-      <p class="wheel__result">
-        <strong class="wheel__factor">{{ label(r.multiplier) }}</strong>
-        @if (r.bonus !== 0) {
-          <span [class.is-plus]="r.bonus > 0" [class.is-minus]="r.bonus < 0">{{ signed(r.bonus) }}</span>
-        } @else {
-          <span>bleibt gleich</span>
-        }
-      </p>
-      <p class="wheel__text">
-        {{ lukaten(r.base) }} → <strong>{{ lukaten(r.total) }}</strong>
-        <img src="img/icons/lukat.png" alt="Lukaten" />
-      </p>
-    } @else {
-      <p class="wheel__text">
-        Vervielfache deine <strong>{{ lukaten(base) }}</strong>
-        <img src="img/icons/lukat.png" alt="Lukaten" /> für Einträge — einmal drehen.
-      </p>
-      <button type="button" class="btn btn-primary wheel__button" [disabled]="spinning()" (click)="spin()">
+    <div class="wheel__name-row">
+      <img class="wheel__lamp" src="img/icons/lukat.png" alt="" />
+      <h3 class="wheel__name">Dreh den Nils</h3>
+      <img class="wheel__lamp" src="img/icons/lukat.png" alt="" />
+    </div>
+  </header>
+
+  <div class="wheel__window">
+    <div class="wheel__dial">
+      <span class="wheel__pointer" aria-hidden="true"></span>
+      <svg class="wheel__disc" viewBox="-106 -106 212 212" role="img" [attr.aria-label]="ariaLabel">
+        <defs>
+          <!-- runder Ausschnitt fürs Bild eines Felds (im gedrehten Feld: Mitte auf r = 59) -->
+          <clipPath [attr.id]="uid + '-photo'"><circle cx="0" cy="-59" r="18" /></clipPath>
+        </defs>
+        <circle class="wheel__rim" r="105" />
+        <g class="wheel__rotor" [style.transform]="'rotate(' + rotation() + 'deg)'" [style.transition-duration.ms]="duration()">
+          @for (s of slices; track $index) {
+            <path class="wheel__slice wheel__slice--{{ s.tone }}" [attr.d]="s.path" />
+            <path class="wheel__edge" [class.wheel__edge--landed]="landed() === $index" [attr.d]="s.path" />
+            @if (s.image) {
+              <!-- Bild des Felds kreisrund ausgeschnitten, aufrecht, wenn das Feld oben unter dem Zeiger steht -->
+              <g [attr.transform]="'rotate(' + s.angle + ')'">
+                <g [attr.clip-path]="'url(#' + uid + '-photo)'">
+                  <image [attr.href]="s.image.src" x="-18" y="-77" width="36" height="36"
+                         [attr.preserveAspectRatio]="s.image.align + ' slice'" />
+                </g>
+                <circle class="wheel__photo-ring" cx="0" cy="-59" r="18" />
+              </g>
+            }
+            <text
+              class="wheel__label wheel__label--{{ s.tone }}"
+              [class.wheel__label--image]="!!s.image"
+              [class.wheel__label--long]="label(s.multiplier).length > 3"
+              [attr.transform]="'rotate(' + s.angle + ') translate(0 ' + (s.image ? -87 : -72) + ')'"
+            >{{ label(s.multiplier) }}</text>
+          }
+        </g>
+        <circle class="wheel__hub" r="15" />
+      </svg>
+    </div>
+  </div>
+
+  <div class="wheel__panel">
+    <div class="wheel__displays">
+      <div class="display">
+        <span class="display__label">Einträge</span>
+        <span class="display__value">{{ lukaten(base) }}<img src="img/icons/lukat.png" alt="Lukaten" /></span>
+      </div>
+      <div class="display" [class.display--hit]="(result()?.bonus ?? 0) > 0" [class.display--miss]="(result()?.bonus ?? 0) < 0">
+        <span class="display__label">{{ result() ? 'Danach · ' + label(result()!.multiplier) : 'Danach' }}</span>
+        <span class="display__value">
+          @if (result(); as r) {
+            {{ lukaten(r.total) }}<img src="img/icons/lukat.png" alt="Lukaten" />
+          } @else {
+            ?
+          }
+        </span>
+      </div>
+    </div>
+
+    @if (!result()) {
+      <button type="button" class="wheel__spin" [disabled]="spinning()" (click)="spin()">
         {{ spinning() ? 'Dreht…' : 'Drehen' }}
       </button>
       @if (error(); as e) {
         <p class="wheel__error">{{ e }}</p>
       }
+    } @else {
+      <p class="wheel__result">
+        @if (result()!.bonus > 0) {
+          <strong>{{ signed(result()!.bonus) }}</strong> Lukaten obendrauf
+        } @else if (result()!.bonus < 0) {
+          <strong>{{ signed(result()!.bonus) }}</strong> Lukaten — diesmal weniger
+        } @else {
+          Bleibt, wie es ist
+        }
+      </p>
     }
+
     <!-- Buttons des Popups (Später / Fertig) -->
     <ng-content />
   </div>

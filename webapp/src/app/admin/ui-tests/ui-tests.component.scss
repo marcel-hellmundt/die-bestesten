@@ -49,9 +49,9 @@
 
 .wrapped-test__select { min-width: 200px; }
 
-// Glücksrad: das Rad wie in der Einblendung (schmal), darunter Betrag + Felder
+// Glücksrad: das Rad wie im Popup, darunter Betrag + Felder
 .wheel-test {
-  &__stage { max-width: 440px; }
+  &__stage { max-width: 480px; }
 
   &__base {
     display: flex;

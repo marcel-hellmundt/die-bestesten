@@ -8,7 +8,7 @@
       <app-matchday-wheel [summary]="s" [stacked]="true" (spun)="onSpun(s)">
         <div class="mwd__actions">
           @if (done()) {
-            <button type="button" class="btn mwd__next" (click)="close()">{{ more() ? 'Weiter' : 'Fertig' }}</button>
+            <button type="button" class="btn btn-primary mwd__next" (click)="close()">{{ more() ? 'Weiter' : 'Fertig' }}</button>
           } @else {
             <button type="button" class="mwd__later" (click)="close()">Später drehen</button>
           }

@@ -112,7 +112,7 @@
 
       <div class="wheel-test__stage">
         @for (r of [wheelRound()]; track r) {
-          <app-matchday-wheel [summary]="wheelSummary()" (spun)="wheelSpun($event)" />
+          <app-matchday-wheel [summary]="wheelSummary()" [stacked]="true" (spun)="wheelSpun($event)" />
         }
       </div>
 
