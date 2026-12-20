@@ -133,21 +133,21 @@
 
   &__label {
     font-family: $font-display;
-    font-size: 19px;
+    // steht im einfarbigen Außenring (die Bilder bleiben innen) — keine Kontur nötig, bleibt scharf
+    font-size: 13px;
     font-weight: 800;
+    letter-spacing: 0.02em;
+    font-variant-numeric: tabular-nums;
     text-anchor: middle;
     dominant-baseline: central;
+    text-rendering: geometricPrecision;
     pointer-events: none;
-    // Kontur unter der Schrift — lesbar auf jeder Fläche und jedem Bild
-    paint-order: stroke;
-    stroke-width: 4px;
-    stroke-linejoin: round;
 
-    &--long  { font-size: 14px; }
+    &--long  { font-size: 11px; }
     &--top,
     &--good,
-    &--low   { fill: #fff; stroke: rgba(0, 0, 0, 0.25); }
-    &--plain { fill: $color-text; stroke: $color-surface; }
+    &--low   { fill: #fff; }
+    &--plain { fill: $color-text; }
   }
 
   // Grenze zwischen Bild und Ring mit dem Wert

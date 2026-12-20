@@ -12,13 +12,27 @@ const R = 100;
 /**
  * Bild je Faktor (public/img/dreh-den-nils/) — füllt den inneren Teil des Felds (Tortenstück bis INNER_R), aufrecht,
  * wenn das Feld oben steht; außen im Ring steht bei jedem Feld der Faktor. Ohne Bild bleibt das Feld in seiner Farbe.
- * Weitere Bilder hier eintragen (Schlüssel = Faktor); align = welcher Teil des Bilds ins Feld kommt
- * (preserveAspectRatio: xMidYMin = oben, xMidYMid = Mitte) — je nachdem, wo das Gesicht sitzt.
+ * Weitere Bilder hier eintragen (Schlüssel = Faktor):
+ *   aspect = Breite / Höhe des Bilds,
+ *   fx, fy = Mitte des Ausschnitts als Anteil der Bildbreite bzw. -höhe (wo das Gesicht sitzt, 0.5 = Mitte),
+ *   size   = welcher Anteil der Bildbreite über die Breite des Felds geht (kleiner = näher heran; ≤ 1).
  */
-const FIELD_IMAGES: Record<string, { src: string; align: string }> = {
-  '0.75': { src: 'img/dreh-den-nils/075.jpg', align: 'xMidYMid' },
-  '3': { src: 'img/dreh-den-nils/300.jpg', align: 'xMidYMin' },
+interface FieldImage {
+  src: string;
+  aspect: number;
+  fx: number;
+  fy: number;
+  size: number;
+}
+
+const FIELD_IMAGES: Record<string, FieldImage> = {
+  '0.75': { src: 'img/dreh-den-nils/075.jpg', aspect: 1253 / 1974, fx: 0.48, fy: 0.5, size: 0.9 },
+  '2': { src: 'img/dreh-den-nils/200.jpg', aspect: 333 / 482, fx: 0.43, fy: 0.36, size: 0.8 },
+  '3': { src: 'img/dreh-den-nils/300.jpg', aspect: 3024 / 4032, fx: 0.4, fy: 0.5, size: 0.45 },
 };
+
+/** Rahmen, den das Bild im (nach oben gedrehten) Feld abdecken muss: Breite, Höhe, Mitte (y) */
+const PHOTO_BOX = { w: 54, h: 68, cy: -46 };
 
 /** fortlaufende Nummer je Rad — eindeutige IDs der Clip-Pfade, wenn zwei Räder gleichzeitig da sind */
 let nextUid = 0;
@@ -34,7 +48,8 @@ interface Slice {
   angle: number;
   multiplier: number;
   tone: string;
-  image: { src: string; align: string } | null;
+  /** Bild mit Lage und Größe im nach oben gedrehten Feld (SVG-Einheiten) */
+  image: { src: string; x: number; y: number; width: number; height: number } | null;
 }
 
 /**
@@ -159,8 +174,25 @@ export class MatchdayWheelComponent implements OnInit {
       angle: (i + 0.5) * step,
       multiplier: m,
       tone: this.tone(m),
-      image: FIELD_IMAGES[String(m)] ?? null,
+      image: this.placeImage(FIELD_IMAGES[String(m)]),
     }));
+  }
+
+  /**
+   * Bild so groß und so verschoben, dass der gewählte Ausschnitt (fx/fy, size) mitten im Feld liegt — nie kleiner als
+   * der Rahmen, damit keine Lücke bleibt.
+   */
+  private placeImage(img: FieldImage | undefined): Slice['image'] {
+    if (!img) return null;
+    let width = PHOTO_BOX.w / Math.min(1, img.size);
+    if (width / img.aspect < PHOTO_BOX.h) width = PHOTO_BOX.h * img.aspect;
+    const height = width / img.aspect;
+    // Mitte des Ausschnitts auf die Mitte des Rahmens, aber nicht über den Bildrand hinaus
+    const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
+    const x = clamp(-img.fx * width, PHOTO_BOX.w / 2 - width, -PHOTO_BOX.w / 2);
+    const top = PHOTO_BOX.cy - PHOTO_BOX.h / 2;
+    const y = clamp(PHOTO_BOX.cy - img.fy * height, top + PHOTO_BOX.h - height, top);
+    return { src: img.src, x, y, width, height };
   }
 
   label(m: number): string {

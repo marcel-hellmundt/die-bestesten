@@ -30,8 +30,9 @@
             @if (s.image) {
               <!-- Bild im inneren Teil des Felds, aufrecht, wenn das Feld oben unter dem Zeiger steht -->
               <g [attr.clip-path]="'url(#' + uid + '-' + $index + ')'">
-                <image [attr.href]="s.image.src" x="-27" y="-80" width="54" height="68"
-                       [attr.preserveAspectRatio]="s.image.align + ' slice'" [attr.transform]="'rotate(' + s.angle + ')'" />
+                <image [attr.href]="s.image.src" [attr.x]="s.image.x" [attr.y]="s.image.y"
+                       [attr.width]="s.image.width" [attr.height]="s.image.height" preserveAspectRatio="none"
+                       [attr.transform]="'rotate(' + s.angle + ')'" />
               </g>
               <path class="wheel__photo-edge" [attr.d]="s.inner" />
             }
