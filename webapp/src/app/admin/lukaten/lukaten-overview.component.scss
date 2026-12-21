@@ -90,10 +90,12 @@
 
   &__items {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    // so viele Spalten wie Werte (Hinein hat vier, Hinaus drei)
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
   }
 
-  // drei Werte nebeneinander, durch feine Linien getrennt
+  // Werte nebeneinander, durch feine Linien getrennt
   &__item {
     display: flex;
     flex-direction: column;

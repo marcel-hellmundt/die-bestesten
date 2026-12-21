@@ -100,16 +100,72 @@ trait MatchdayWheelTrait
         return ['segments' => $this->matchdayWheelConfig()['segments'], 'spin' => null];
     }
 
-    /** GET /matchday_summary/wheel?matchday_id (Admin) — Schalter für die Liga des Requests: {ready, enabled, league}. */
+    /**
+     * GET /matchday_summary/wheel?matchday_id (Admin) — Schalter für die Liga des Requests und was daraus wurde:
+     * {ready, enabled, league, spins:[…], totals}. spins = jeder, der an diesem Spieltag in dieser Liga das Rad
+     * bekommt (Zusammenfassung mit mind. min_base Lukaten für Einträge) oder schon gedreht hat — mit Dreh oder
+     * spin null (noch nicht gedreht); leer, solange der Spieltag nicht abgeschlossen ist.
+     */
     public function getMatchdayWheelSetting(string $matchdayId): array
     {
         $league = $this->matchdaySummaryLeague();
         $ready = $this->matchdayWheelReady();
-        return [
+        $result = [
             'ready'   => $ready,
             'enabled' => $ready && $this->matchdayWheelEnabled($league['id'], $matchdayId),
             'league'  => $league,
+            'spins'   => [],
+            'totals'  => ['eligible' => 0, 'spun' => 0, 'base' => 0.0, 'bonus' => 0.0],
         ];
+        if (!$ready || !$league['id']) return $result;
+
+        $rows = []; // manager_id => Zeile
+        if ($this->matchdaySummaryReady()) {
+            $q = $this->con->prepare("SELECT manager_id, payload, seen_at FROM matchday_summary WHERE league_id = ? AND matchday_id = ?");
+            $q->execute([$league['id'], $matchdayId]);
+            foreach ($q->fetchAll(PDO::FETCH_ASSOC) as $r) {
+                $payload = json_decode((string) $r['payload'], true) ?: [];
+                $base = (float) ($payload['extras']['lukaten_entries']['amount'] ?? 0);
+                if ($base < $this->matchdayWheelConfig()['min_base']) continue;
+                $rows[$r['manager_id']] = ['manager_id' => $r['manager_id'], 'entries' => $base, 'seen' => $r['seen_at'] !== null, 'spin' => null];
+            }
+        }
+        $sq = $this->con->prepare(
+            "SELECT manager_id, segment, multiplier, base, bonus, created_at FROM matchday_wheel_spin WHERE league_id = ? AND matchday_id = ?"
+        );
+        $sq->execute([$league['id'], $matchdayId]);
+        foreach ($sq->fetchAll(PDO::FETCH_ASSOC) as $s) {
+            $rows[$s['manager_id']] ??= ['manager_id' => $s['manager_id'], 'entries' => (float) $s['base'], 'seen' => true, 'spin' => null];
+            $rows[$s['manager_id']]['spin'] = [
+                'multiplier' => (float) $s['multiplier'],
+                'base'       => (float) $s['base'],
+                'bonus'      => (float) $s['bonus'],
+                'total'      => round((float) $s['base'] + (float) $s['bonus'], 2),
+                'created_at' => $s['created_at'],
+            ];
+        }
+        if (!$rows) return $result;
+
+        $ids = array_keys($rows);
+        $nq = $this->con->prepare('SELECT id, manager_name FROM manager WHERE id IN (' . implode(',', array_fill(0, count($ids), '?')) . ')');
+        $nq->execute($ids);
+        $names = $nq->fetchAll(PDO::FETCH_KEY_PAIR);
+        foreach ($rows as $id => &$row) {
+            $row = ['manager_id' => $id, 'manager_name' => $names[$id] ?? '?'] + $row;
+            $result['totals']['eligible']++;
+            if ($row['spin']) {
+                $result['totals']['spun']++;
+                $result['totals']['base']  += $row['spin']['base'];
+                $result['totals']['bonus'] += $row['spin']['bonus'];
+            }
+        }
+        unset($row);
+        // gedreht zuerst (neueste oben), dann die noch offenen nach Name
+        usort($rows, fn($a, $b) => ($b['spin'] !== null) <=> ($a['spin'] !== null)
+            ?: strcmp((string) ($b['spin']['created_at'] ?? ''), (string) ($a['spin']['created_at'] ?? ''))
+            ?: strcmp($a['manager_name'], $b['manager_name']));
+        $result['spins'] = array_values($rows);
+        return $result;
     }
 
     /**

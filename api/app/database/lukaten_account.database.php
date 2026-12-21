@@ -453,7 +453,7 @@ trait LukatenAccountTrait
         }
 
         $accounts = [];
-        $totals = ['in_circulation' => 0.0, 'start' => 0.0, 'entries' => 0.0, 'eur' => 0.0, 'packs' => 0.0, 'bets' => 0.0,
+        $totals = ['in_circulation' => 0.0, 'start' => 0.0, 'entries' => 0.0, 'wheel' => 0.0, 'eur' => 0.0, 'packs' => 0.0, 'bets' => 0.0,
                    'slot' => 0.0, 'stakes' => 0.0, 'payouts' => 0.0, 'slot_stakes' => 0.0, 'slot_payouts' => 0.0];
         foreach ($mq->fetchAll(PDO::FETCH_ASSOC) as $m) {
             $this->syncLukatenAccount($m['id']);
@@ -465,7 +465,8 @@ trait LukatenAccountTrait
                 'manager_name' => $m['manager_name'],
                 'balance'      => $parts['balance'],
                 'start'        => $src['season_bonus'] ?? 0.0,
-                'entries'      => ($src['entries'] ?? 0.0) + ($src['wheel'] ?? 0.0), // inkl. Glücksrad
+                'entries'      => $src['entries'] ?? 0.0,
+                'wheel'        => $src['wheel'] ?? 0.0, // Glücksrad "Dreh den Nils": was es zu den Einträgen dazu- bzw. abgezogen hat
                 'eur'          => ($src['eur'] ?? 0.0) + ($src['eur_cancel'] ?? 0.0),
                 'packs'        => ($src['pack'] ?? 0.0) - $parts['legacy_shop'],
                 'bets'         => round($parts['payouts'] - $parts['stakes'], 2),
@@ -473,7 +474,7 @@ trait LukatenAccountTrait
             ];
             $accounts[] = $row;
             $totals['in_circulation'] += $row['balance'];
-            foreach (['start', 'entries', 'eur', 'packs', 'bets', 'slot'] as $k) $totals[$k] += $row[$k];
+            foreach (['start', 'entries', 'wheel', 'eur', 'packs', 'bets', 'slot'] as $k) $totals[$k] += $row[$k];
             $totals['stakes']  += $parts['stakes'];
             $totals['payouts'] += $parts['payouts'];
             $totals['slot_stakes']  += (float) ($slotSpins[$m['id']]['stakes'] ?? 0);

@@ -24,6 +24,21 @@ interface RatingsLiveResponse {
   viewers: { manager_id: string; manager_name: string; club_id: string }[];
 }
 
+/** GET /matchday_summary/wheel: Schalter "Dreh den Nils" und wer an dem Spieltag gedreht hat */
+interface WheelSetting {
+  ready: boolean;
+  enabled: boolean;
+  league: { name: string | null };
+  spins?: {
+    manager_id: string;
+    manager_name: string;
+    entries: number;   // Lukaten für Einträge
+    seen: boolean;     // Zusammenfassung schon eingeblendet
+    spin: { multiplier: number; base: number; bonus: number; total: number; created_at: string } | null;
+  }[];
+  totals?: { eligible: number; spun: number; base: number; bonus: number };
+}
+
 interface Club {
   id: string;
   name: string;
@@ -1073,13 +1088,13 @@ export class RatingsDataComponent {
   }
 
   // ── Glücksrad "Dreh den Nils" (Admin): je Spieltag und Liga freischalten ──
-  /** null = lädt bzw. nicht Admin; ready = Migration vorhanden */
-  wheel = signal<{ ready: boolean; enabled: boolean; league: { name: string | null } } | null>(null);
+  /** null = lädt bzw. nicht Admin; ready = Migration vorhanden; spins = wer das Rad bekommt und was daraus wurde */
+  wheel = signal<WheelSetting | null>(null);
   wheelSaving = signal(false);
   private wheelLoad = toSignal(
     toObservable(computed(() => (this.isAdmin() ? this.selectedMatchday()?.id ?? null : null))).pipe(
       switchMap(id => id
-        ? this.api.get<{ ready: boolean; enabled: boolean; league: { name: string | null } }>(`matchday_summary/wheel?matchday_id=${id}`)
+        ? this.api.get<WheelSetting>(`matchday_summary/wheel?matchday_id=${id}`)
             .pipe(catchError(() => of(null)), startWith(null))
         : of(null)),
     ),
@@ -1101,6 +1116,15 @@ export class RatingsDataComponent {
       },
     });
   }
+
+  /** "×0,75" */
+  wheelFactor(m: number): string { return '×' + m.toLocaleString('de-DE', { maximumFractionDigits: 2 }); }
+  /** "+12" / "−3" / "±0" */
+  wheelSigned(v: number): string {
+    const n = Math.abs(v).toLocaleString('de-DE', { maximumFractionDigits: 2 });
+    return v > 0 ? `+${n}` : v < 0 ? `−${n}` : '±0';
+  }
+  wheelNumber(v: number): string { return v.toLocaleString('de-DE', { maximumFractionDigits: 2 }); }
 
   // ── Matchday close ────────────────────────────────────────────────
   closingMatchday = signal(false);

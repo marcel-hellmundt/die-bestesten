@@ -27,15 +27,50 @@
   <div class="main-col">
   <!-- Admin: Glücksrad "Dreh den Nils" in der Spieltags-Zusammenfassung — je Spieltag und Liga, standardmäßig aus -->
   @if (isAdmin() && wheel(); as w) {
-    <label class="wheel-setting" [class.wheel-setting--off]="!w.ready">
-      <input type="checkbox" [checked]="w.enabled" [disabled]="!w.ready || wheelSaving()"
-             (change)="setWheel($any($event.target).checked)" />
-      <span>
-        <strong>Dreh den Nils</strong> — Glücksrad für die Lukaten für Einträge, als eigenes Popup nach der Spieltags-Zusammenfassung (vor dem Abschluss setzen)
-        @if (w.league.name) { <span class="wheel-setting__hint">(nur {{ w.league.name }})</span> }
-        @if (!w.ready) { <span class="wheel-setting__hint">· noch nicht eingerichtet (Migration fehlt)</span> }
-      </span>
-    </label>
+    <div class="wheel-setting" [class.wheel-setting--off]="!w.ready">
+      <label class="wheel-setting__toggle">
+        <input type="checkbox" [checked]="w.enabled" [disabled]="!w.ready || wheelSaving()"
+               (change)="setWheel($any($event.target).checked)" />
+        <span>
+          <strong>Dreh den Nils</strong> — Glücksrad für die Lukaten für Einträge, als eigenes Popup nach der Spieltags-Zusammenfassung (vor dem Abschluss setzen)
+          @if (w.league.name) { <span class="wheel-setting__hint">(nur {{ w.league.name }})</span> }
+          @if (!w.ready) { <span class="wheel-setting__hint">· noch nicht eingerichtet (Migration fehlt)</span> }
+        </span>
+      </label>
+
+      <!-- Ergebnisse: wer das Rad an diesem Spieltag bekommt und was daraus wurde -->
+      @if (w.spins?.length && w.totals; as t) {
+        <div class="wheel-spins">
+          <p class="wheel-spins__summary">
+            <strong>{{ t.spun }} von {{ t.eligible }}</strong> gedreht
+            @if (t.spun) {
+              · Einträge {{ wheelNumber(t.base) }} → {{ wheelNumber(t.base + t.bonus) }} Lukaten
+              (<span [class.is-plus]="t.bonus > 0" [class.is-minus]="t.bonus < 0">{{ wheelSigned(t.bonus) }}</span>)
+            }
+          </p>
+          <ul class="wheel-spins__list">
+            @for (r of w.spins; track r.manager_id) {
+              <li class="wheel-spins__row" [class.wheel-spins__row--open]="!r.spin">
+                <span class="wheel-spins__name">{{ r.manager_name }}</span>
+                @if (r.spin; as s) {
+                  <span class="wheel-spins__factor"
+                        [class.wheel-spins__factor--top]="s.multiplier >= 3"
+                        [class.wheel-spins__factor--good]="s.multiplier >= 2 && s.multiplier < 3"
+                        [class.wheel-spins__factor--low]="s.multiplier < 1">{{ wheelFactor(s.multiplier) }}</span>
+                  <span class="wheel-spins__value">{{ wheelNumber(s.base) }} → {{ wheelNumber(s.total) }}</span>
+                  <span class="wheel-spins__bonus" [class.is-plus]="s.bonus > 0" [class.is-minus]="s.bonus < 0">{{ wheelSigned(s.bonus) }}</span>
+                } @else {
+                  <span class="wheel-spins__pending"
+                        [title]="r.seen ? 'Zusammenfassung gesehen, aber noch nicht gedreht' : 'Zusammenfassung noch nicht eingeblendet'">{{ r.seen ? 'offen' : 'nicht gesehen' }}</span>
+                  <span class="wheel-spins__value">{{ wheelNumber(r.entries) }}</span>
+                  <span class="wheel-spins__bonus"></span>
+                }
+              </li>
+            }
+          </ul>
+        </div>
+      }
+    </div>
   }
   <!-- Punkte validieren (CSV-Validierung) -->
   @if (selectedMatchday() && !selectedMatchday()!.completed && allClubsDone()) {

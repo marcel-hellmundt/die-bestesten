@@ -10,6 +10,7 @@ interface LukatenAccountRow {
   balance: number;
   start: number;     // Startbonus (einer je Manager und Saison)
   entries: number;   // Lukaten für Einträge
+  wheel?: number;    // Glücksrad "Dreh den Nils": dazu bzw. abgezogen
   eur: number;       // gegen Euro gekauft (Stornos abgezogen)
   packs: number;     // für Sticker-Packs ausgegeben (negativ)
   bets: number;      // Tipps: Gewinne minus Einsätze
@@ -37,7 +38,7 @@ interface LukatenOverview {
   price_level?: PriceLevel;
   accounts: LukatenAccountRow[];
   totals: {
-    in_circulation: number; start: number; entries: number; eur: number; packs: number; bets: number;
+    in_circulation: number; start: number; entries: number; wheel?: number; eur: number; packs: number; bets: number;
     slot?: number;     // Spielhalle: Gewinne minus Einsätze aller Konten
     slot_stakes?: number;  // Spielhalle: alle Einsätze
     slot_payouts?: number; // Spielhalle: alle ausgezahlten Gewinne
@@ -137,6 +138,7 @@ export class LukatenOverviewComponent {
     const inflow = [
       { label: 'Startbonus', color: 'asphalt', value: t.start, desc: 'je Manager und Saison' },
       { label: 'Einträge', color: 'emerald', value: t.entries, desc: '1 Lukate je Eintrag, beim Abschluss' },
+      { label: 'Dreh den Nils', color: 'turquoise', value: t.wheel ?? 0, desc: 'Glücksrad auf die Einträge' },
       { label: 'Gekauft', color: 'river', value: t.eur, desc: 'gegen Euro' },
     ];
     const outflow = [
@@ -156,7 +158,7 @@ export class LukatenOverviewComponent {
   /**
    * Bank = Gegenseite aller Tipps (Einsätze rein, Gewinne raus), Shop = für Sticker-Packs ausgegebene Lukaten,
    * Spielhalle = Einsätze minus Gewinne am Automaten. Zusammen mit "Im Umlauf" ergibt das alles, was je entstanden
-   * ist (Startbonus + Einträge + Gekauft).
+   * ist (Startbonus + Einträge + Dreh den Nils + Gekauft).
    */
   counterparts = computed<CounterpartRow[]>(() => {
     const t = this.totals();
