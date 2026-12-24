@@ -66,7 +66,8 @@
       }
     </div>
     <div class="sale-card__timer">
-      <small>noch</small>
+      <!-- Weihnachts-Sale: Enddatum dazu — sonst liest sich "2 Tage 15 Std." leicht wie "nur noch heute" -->
+      <small>@if (xmas) { bis {{ saleLastDay(s) | date:'dd.MM.' }} – }noch</small>
       <app-sale-countdown [until]="s.ends_at" />
     </div>
   </section>

@@ -167,6 +167,10 @@ export class StickerShopComponent {
   readonly sale = this.status.sale;
   readonly saleActive = this.status.saleActive;
   readonly saleKind = this.status.saleKind;
+  /** letzter Tag des Sales — ends_at ist Mitternacht danach */
+  saleLastDay(s: { ends_at: string }): Date {
+    return new Date(Date.parse(s.ends_at) - 1000);
+  }
   /** Rabatt eines Angebots in % (0 ohne Sale) */
   salePct(o: ShopOffer): number {
     return o.regularPrice ? Math.round((1 - o.price / o.regularPrice) * 100) : 0;

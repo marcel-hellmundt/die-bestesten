@@ -1070,6 +1070,7 @@ $xmas-gold: #f5c542;
 .sale-card {
   grid-column: 1 / -1;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: $space-4;
   padding: $space-4 $space-5;
@@ -1086,7 +1087,9 @@ $xmas-gold: #f5c542;
 
   &__moon { font-size: 32px; line-height: 1; }
 
-  &__text { flex: 1; min-width: 0; }
+  // Text bekommt Mindestbreite — reicht der Platz nicht (Handy, langer Countdown "2 Tage 15 Std. 14 Min."),
+  // rutscht der Countdown in eine eigene Zeile darunter (flex-wrap oben), statt den Text zu zerquetschen
+  &__text { flex: 1 1 200px; min-width: 0; }
 
   &__title {
     margin: 0;
@@ -1114,6 +1117,17 @@ $xmas-gold: #f5c542;
     font-weight: 800;
     line-height: 1;
     color: $sale-yellow;
+    margin-left: auto;
+
+    @media (max-width: $mobile-breakpoint) {
+      // eigene Zeile unter dem Text, bündig mit ihm (Symbol 32px + Abstand)
+      flex-basis: 100%;
+      flex-direction: row;
+      align-items: baseline;
+      gap: $space-2;
+      padding-left: calc(32px + #{$space-3});
+      font-size: 22px;
+    }
 
     small {
       font-family: $font-body;
