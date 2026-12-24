@@ -1,0 +1,47 @@
+@if (visible() && sale(); as s) {
+  <div class="xs-backdrop" (click)="dismiss()">
+    <section class="xs" role="dialog" aria-modal="true" aria-labelledby="xs-title" (click)="$event.stopPropagation()">
+      <div class="xs__stars" aria-hidden="true">
+        @for (st of stars; track $index) {
+          <span class="xs__star"
+                [style.left.%]="st.left" [style.top.%]="st.top"
+                [style.width.px]="st.size" [style.height.px]="st.size"
+                [style.animation-delay.s]="st.delay"></span>
+        }
+      </div>
+      <!-- Geschenkband quer über das Banner -->
+      <span class="xs__ribbon xs__ribbon--v" aria-hidden="true"></span>
+
+      <button type="button" class="xs__close" (click)="dismiss()" aria-label="Schließen">✕</button>
+
+      <span class="xs__kicker">Weihnachts-Sale</span>
+      <h2 class="xs__title" id="xs-title">Frohe Weihnachten!</h2>
+      <p class="xs__lead">Unser Geschenk an euch: Rabatt auf alles im Sticker-Shop.</p>
+
+      <!-- Geschenkanhänger mit dem Rabatt, mittig auf dem Band -->
+      @if (samePct()) {
+        <div class="xs__tag">
+          <span class="xs__bow" aria-hidden="true">🎀</span>
+          <b class="xs__pct">−{{ s.eur_pct }} %</b>
+          <span class="xs__tag-label">auf alles – Lukaten &amp; Euro</span>
+        </div>
+      } @else {
+        <div class="xs__tag xs__tag--split">
+          <span class="xs__bow" aria-hidden="true">🎀</span>
+          <span><b class="xs__pct">−{{ s.lukaten_pct }} %</b><span class="xs__tag-label">auf Lukaten</span></span>
+          <span><b class="xs__pct">−{{ s.eur_pct }} %</b><span class="xs__tag-label">auf Euro</span></span>
+        </div>
+      }
+
+      <div class="xs__timer">
+        <span class="xs__timer-label">
+          @if (lastDay(); as d) { Nur bis {{ d | date:'dd.MM.' }} – noch } @else { Nur noch }
+        </span>
+        <app-sale-countdown class="xs__timer-value" [until]="s.ends_at" />
+      </div>
+
+      <button type="button" class="xs__cta" (click)="goShop()">Ab in den Shop</button>
+      <button type="button" class="xs__later" (click)="dismiss()">Später</button>
+    </section>
+  </div>
+}

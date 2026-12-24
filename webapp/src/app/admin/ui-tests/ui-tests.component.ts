@@ -4,11 +4,12 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { catchError, map, of } from 'rxjs';
 import { ApiService } from '../../core/api.service';
 import { WrappedService } from '../../core/wrapped.service';
-import { StickerStatusService } from '../../core/sticker-status.service';
+import { StickerSaleKind, StickerStatusService } from '../../core/sticker-status.service';
 import { isSaleBannerDismissed, resetSaleBannerDismissed } from '../../shell/sale-banner/sale-banner.component';
+import { isChristmasSaleBannerDismissed, resetChristmasSaleBannerDismissed } from '../../shell/christmas-sale-banner/christmas-sale-banner.component';
 import { EXAMPLE_WHEEL_SEGMENTS, MatchdaySummary, MatchdaySummaryService, WheelSpin } from '../../core/matchday-summary.service';
 
-type UiTest = 'spieltag' | 'packs' | 'preise' | 'sale' | 'wrapped' | 'rad';
+type UiTest = 'spieltag' | 'packs' | 'preise' | 'sale' | 'weihnachten' | 'wrapped' | 'rad';
 
 /** Die Test-Oberflächen — eine neue kommt hier als weitere Option dazu (+ ihr Baustein im Template). */
 const TESTS: { key: UiTest; label: string }[] = [
@@ -16,6 +17,7 @@ const TESTS: { key: UiTest; label: string }[] = [
   { key: 'packs', label: 'Sticker-Packs' },
   { key: 'preise', label: 'Preise' },
   { key: 'sale', label: 'Nacht-Sale' },
+  { key: 'weihnachten', label: 'Weihnachts-Sale' },
   { key: 'wrapped', label: 'Wrapped' },
   { key: 'rad', label: 'Glücksrad' },
 ];
@@ -41,6 +43,7 @@ function wheelSummary(base: number): MatchdaySummary {
  *   Sticker-Packs       — alle Pack-Designs zum Aufreißen (stickers/packs, PackGalleryModule)
  *   Preise              — Preis-Dreieck Euro / Lukaten / Sticker mit Was-wäre-wenn (admin/price-triangle)
  *   Nacht-Sale          — Banner "Peitschig" zeigen, Sale im Shop simulieren (nur dieser Tab, Kaufen gesperrt)
+ *   Weihnachts-Sale     — dasselbe für den Weihnachts-Sale (24.–26.12., −16 % auf alles), gleicher Baustein
  *   Wrapped             — Gruppen je Slide (wrapped-overview), Jahresrückblick eines Managers ansehen
  *                         (/wrapped?manager=…), Banner zeigen
  *   Glücksrad           — "Dreh den Nils" beliebig oft drehen (nur im Browser), Felder + Chancen, Strichliste;
@@ -67,14 +70,20 @@ export class UiTestsComponent {
     this.router.navigate([], { relativeTo: this.route, queryParams: { test: key }, replaceUrl: true });
   }
 
-  // ── Nacht-Sale ──
+  // ── Nacht-Sale / Weihnachts-Sale ──
   readonly stickers = inject(StickerStatusService);
   /** echtes Fenster vom Server (laufend bzw. nächstes), unabhängig von der Vorschau */
   realSale = computed(() => this.stickers.state()?.sale ?? null);
-  bannerDismissed = signal(isSaleBannerDismissed());
-  resetBanner(): void {
-    resetSaleBannerDismissed();
-    this.bannerDismissed.set(false);
+  private dismissed = signal<Record<StickerSaleKind, boolean>>({
+    night: isSaleBannerDismissed(),
+    christmas: isChristmasSaleBannerDismissed(),
+  });
+  bannerDismissed(kind: StickerSaleKind): boolean {
+    return this.dismissed()[kind];
+  }
+  resetBanner(kind: StickerSaleKind): void {
+    if (kind === 'christmas') resetChristmasSaleBannerDismissed(); else resetSaleBannerDismissed();
+    this.dismissed.update(d => ({ ...d, [kind]: false }));
   }
 
   // ── Wrapped ──

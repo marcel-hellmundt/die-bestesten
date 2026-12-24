@@ -1062,6 +1062,10 @@ $side-wide: 1100px;  // ab hier "So funktioniert's" als Spalte links neben den A
 $sale-night: #14072b;
 $sale-pink: #ff2d95;
 $sale-yellow: #ffe14d;
+// Weihnachts-Sale: Geschenk-Rot mit Goldband
+$xmas-red: #b3122a;
+$xmas-red-dark: #5e0716;
+$xmas-gold: #f5c542;
 
 .sale-card {
   grid-column: 1 / -1;
@@ -1074,6 +1078,9 @@ $sale-yellow: #ffe14d;
   color: #fff;
   background: radial-gradient(circle at 0% 0%, color-mix(in srgb, #{$sale-pink} 45%, transparent), transparent 60%), $sale-night;
   box-shadow: 0 0 16px color-mix(in srgb, #{$sale-pink} 45%, transparent);
+
+  // globale Typografie (graue Absätze) gilt hier nicht — das Motiv hat feste Farben, Text weiß auf dunkel/rot
+  p { color: #fff; }
 
   @media (max-width: $mobile-breakpoint) { gap: $space-3; padding: $space-3 $space-4; }
 
@@ -1119,7 +1126,30 @@ $sale-yellow: #ffe14d;
     }
   }
 
-  &__hint { margin: $space-1 0 0; font-size: $font-xs; opacity: 0.8; }
+  &__hint { margin: $space-1 0 0; font-size: $font-xs; opacity: 0.9; }
+
+  // Weihnachts-Sale (24.–26.12.): rot wie ein Geschenk mit Goldband (senkrecht hinter dem Geschenk-Symbol, nicht
+  // durch den Text) — Motiv wie das Banner in der Shell
+  &--christmas {
+    $band: color-mix(in srgb, #{$xmas-gold} 60%, transparent);
+    border-color: $xmas-gold;
+    background:
+      linear-gradient(90deg, transparent calc(#{$space-5} + 6px), $band calc(#{$space-5} + 6px),
+                      $band calc(#{$space-5} + 26px), transparent calc(#{$space-5} + 26px)),
+      radial-gradient(circle at 0% 0%, color-mix(in srgb, #fff 18%, transparent), transparent 60%),
+      $xmas-red;
+
+    @media (max-width: $mobile-breakpoint) {
+      background:
+        linear-gradient(90deg, transparent calc(#{$space-4} + 6px), $band calc(#{$space-4} + 6px),
+                        $band calc(#{$space-4} + 26px), transparent calc(#{$space-4} + 26px)),
+        $xmas-red;
+    }
+    box-shadow: 0 0 16px color-mix(in srgb, #{$xmas-gold} 40%, transparent);
+
+    .sale-card__title { color: #fff; text-shadow: 2px 2px 0 $xmas-red-dark; font-style: normal; }
+    .sale-card__deals b, .sale-card__timer { color: $xmas-gold; }
+  }
 }
 
 // alter Preis klein + durchgestrichen, daneben der Rabatt
@@ -1138,4 +1168,6 @@ $sale-yellow: #ffe14d;
   font-size: 11px;
   font-weight: $font-weight-bold;
   white-space: nowrap;
+
+  :host(.shop--christmas-sale) & { background: $xmas-red; }
 }

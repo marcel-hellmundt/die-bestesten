@@ -43,11 +43,24 @@ export interface StickerState {
   trades_incoming?: number;
   /** laufende Online-Serie (Tage in Folge mit Tages-Pack, heute eingeschlossen); every = Streak-Pack alle so viele Tage */
   streak?: { days: number; every: number };
-  /** Nacht-Sale im Shop (Sa + So 2–3 Uhr): laufendes bzw. nächstes Fenster, siehe GET /sticker/shop → sale */
+  /** Sale im Shop (Nacht-Sale Sa + So 2–3 Uhr, Weihnachts-Sale 24.–26.12.): laufendes bzw. nächstes Fenster, siehe GET /sticker/shop → sale */
   sale?: StickerSale;
 }
 
+/** night = Nacht-Sale "Peitschig", christmas = Weihnachts-Sale */
+export type StickerSaleKind = 'night' | 'christmas';
+
+/**
+ * Rabatte je Sale — nur Rückfall für die Admin-Vorschau, solange der Server diesen Sale gerade nicht meldet;
+ * maßgeblich ist StickerShopTrait::stickerSaleConfig() (muss passen).
+ */
+export const SALE_DEFAULTS: Record<StickerSaleKind, { lukaten_pct: number; eur_pct: number; preview_ms: number }> = {
+  night: { lukaten_pct: 10, eur_pct: 20, preview_ms: 3600_000 },              // 1 Stunde
+  christmas: { lukaten_pct: 16, eur_pct: 16, preview_ms: 3 * 24 * 3600_000 }, // 3 Tage
+};
+
 export interface StickerSale {
+  kind?: StickerSaleKind; // fehlt bei älterer API = night
   active: boolean;
   starts_at: string;    // ISO 8601 mit Zeitzone
   ends_at: string;
@@ -162,36 +175,46 @@ export class StickerStatusService {
   readonly streak = computed(() => this.state()?.streak ?? null);
 
   /**
-   * Nacht-Sale: Fenster vom Server, "läuft gerade" rechnet der Client selbst aus den Zeitpunkten — so schaltet
-   * es pünktlich um 2 bzw. 3 Uhr, auch wenn die Seite schon vorher offen war (Timer auf Beginn und Ende).
+   * Sale (Nacht- oder Weihnachts-Sale): Fenster vom Server, "läuft gerade" rechnet der Client selbst aus den
+   * Zeitpunkten — so schaltet es pünktlich, auch wenn die Seite schon vorher offen war (Timer auf Beginn und Ende;
+   * das Fenster danach holt der Abruf beim Datumswechsel).
    */
   private saleClock = signal(Date.now());
-  private realSaleActive = computed(() => {
+  /** der echte Sale vom Server läuft gerade (ohne Admin-Vorschau) */
+  readonly realSaleActive = computed(() => {
     const s = this.state()?.sale, now = this.saleClock();
     return !!s && now >= Date.parse(s.starts_at) && now < Date.parse(s.ends_at);
   });
 
   /**
-   * Admin-Vorschau (/verwaltung/ui-tests → Nacht-Sale): Sale-Card + Rabattpreise im Shop, als liefe der Sale
-   * (Fenster: jetzt + 1 Stunde). Nur in diesem Tab, nichts gespeichert — gekauft wird weiter zum echten Preis,
-   * deshalb sperrt der Shop in der Vorschau den Kauf.
+   * Admin-Vorschau (/verwaltung/ui-tests → Nacht-Sale / Weihnachts-Sale): Sale-Card + Rabattpreise im Shop, als
+   * liefe der Sale. Nur in diesem Tab, nichts gespeichert — gekauft wird weiter zum echten Preis, deshalb sperrt
+   * der Shop in der Vorschau den Kauf.
    */
   readonly salePreview = signal<StickerSale | null>(null);
-  /** Admin-Vorschau des großen Banners — zeigt es auch, wenn es schon weggeklickt wurde, und merkt sich nichts */
-  readonly saleBannerPreview = signal(false);
+  /** Admin-Vorschau eines großen Banners — zeigt es auch, wenn es schon weggeklickt wurde, und merkt sich nichts */
+  readonly saleBannerPreview = signal<StickerSaleKind | null>(null);
 
   readonly sale = computed(() => this.salePreview() ?? this.state()?.sale ?? null);
   readonly saleActive = computed(() => !!this.salePreview() || this.realSaleActive());
+  /** welcher Sale gerade läuft (auch in der Vorschau) — null = keiner */
+  readonly saleKind = computed<StickerSaleKind | null>(() => this.saleActive() ? (this.sale()?.kind ?? 'night') : null);
+  /** der echte Sale läuft (ohne Vorschau) und ist von dieser Art — für die Banner */
+  realSaleOf(kind: StickerSaleKind): boolean {
+    return !this.salePreview() && this.realSaleActive() && (this.state()?.sale?.kind ?? 'night') === kind;
+  }
 
-  setSalePreview(on: boolean): void {
+  /** Sale dieser Art für eine Vorschau: der echte, wenn er gerade läuft, sonst ab jetzt (Rabatte aus SALE_DEFAULTS) */
+  previewSale(kind: StickerSaleKind): StickerSale {
     const s = this.state()?.sale;
-    this.salePreview.set(!on ? null : {
-      active: true,
-      starts_at: new Date().toISOString(),
-      ends_at: new Date(Date.now() + 3600_000).toISOString(),
-      lukaten_pct: s?.lukaten_pct ?? 10,
-      eur_pct: s?.eur_pct ?? 20,
-    });
+    if (s && (s.kind ?? 'night') === kind && this.realSaleActive()) return s;
+    const d = SALE_DEFAULTS[kind];
+    return { kind, active: true, starts_at: new Date().toISOString(), ends_at: new Date(Date.now() + d.preview_ms).toISOString(),
+             lukaten_pct: d.lukaten_pct, eur_pct: d.eur_pct };
+  }
+
+  setSalePreview(kind: StickerSaleKind | null): void {
+    this.salePreview.set(kind ? this.previewSale(kind) : null);
   }
   private saleTimers: ReturnType<typeof setTimeout>[] = [];
 

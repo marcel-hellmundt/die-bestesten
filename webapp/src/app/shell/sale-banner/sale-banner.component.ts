@@ -37,21 +37,16 @@ export class SaleBannerComponent {
 
   private dismissed = signal(isSaleBannerDismissed());
 
-  private preview = this.stickers.saleBannerPreview;
+  private preview = computed(() => this.stickers.saleBannerPreview() === 'night');
 
-  /** Fenster für den Countdown — in der Admin-Vorschau ohne laufenden Sale: bis in einer Stunde */
-  readonly sale = computed<StickerSale | null>(() => {
-    const s = this.stickers.sale();
-    if (!this.preview() || this.stickers.saleActive()) return s;
-    return { active: true, starts_at: new Date().toISOString(), ends_at: new Date(Date.now() + 3600_000).toISOString(),
-             lukaten_pct: s?.lukaten_pct ?? 10, eur_pct: s?.eur_pct ?? 20 };
-  });
+  /** Fenster für den Countdown — in der Admin-Vorschau ohne laufenden Nacht-Sale: bis in einer Stunde */
+  readonly sale = computed<StickerSale | null>(() =>
+    this.preview() ? this.stickers.previewSale('night') : this.stickers.sale());
 
   visible = computed(() => this.preview() || (
     !this.dismissed()
     && this.stickers.enabled()
-    && this.stickers.saleActive()
-    && !this.stickers.salePreview() // Shop-Vorschau der Admins löst das echte Banner nicht aus
+    && this.stickers.realSaleOf('night') // Shop-Vorschau der Admins löst das echte Banner nicht aus
     && this.stickers.tabVisible()
     && !this.stickers.announcing()
     && !this.summary.blocking()
@@ -62,7 +57,7 @@ export class SaleBannerComponent {
 
   dismiss(): void {
     // Vorschau: nur schließen, nichts merken
-    if (this.preview()) { this.preview.set(false); return; }
+    if (this.preview()) { this.stickers.saleBannerPreview.set(null); return; }
     this.dismissed.set(true);
     try { localStorage.setItem(DISMISSED_KEY, '1'); } catch { /* privates Fenster o.ä. — dann eben nur für diese Sitzung */ }
   }

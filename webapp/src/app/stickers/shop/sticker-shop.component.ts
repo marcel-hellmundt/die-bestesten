@@ -98,6 +98,8 @@ interface ClubChoice {
   standalone: false,
   templateUrl: './sticker-shop.component.html',
   styleUrl: './sticker-shop.component.scss',
+  // Weihnachts-Sale: Rabatt-Pillen an den Preisen in Weihnachtsrot statt Neon-Pink
+  host: { '[class.shop--christmas-sale]': "saleKind() === 'christmas'" },
   // Vereine + Sammlung fürs Vereins-Pack (welcher Verein, wie viele fehlen noch)
   providers: [{ provide: ALBUM_SOURCE, useValue: 'sticker/album' }, StickerAlbumService],
 })
@@ -161,9 +163,10 @@ export class StickerShopComponent {
   eurSingles = computed(() => EUR_SINGLES.map(o => this.eurOffer(o)));
   starter    = computed(() => this.eurOffer(EUR_STARTER));
 
-  // ── Nacht-Sale "Peitschig" (Sa + So 2–3 Uhr): Card oben, rabattierte Preise kommen vom Server ──
+  // ── Sale (Nacht-Sale "Peitschig" Sa + So 2–3 Uhr, Weihnachts-Sale 24.–26.12.): Card oben, rabattierte Preise kommen vom Server ──
   readonly sale = this.status.sale;
   readonly saleActive = this.status.saleActive;
+  readonly saleKind = this.status.saleKind;
   /** Rabatt eines Angebots in % (0 ohne Sale) */
   salePct(o: ShopOffer): number {
     return o.regularPrice ? Math.round((1 - o.price / o.regularPrice) * 100) : 0;

@@ -1,0 +1,249 @@
+@use '../../../styles/variables' as *;
+
+// Eigenständiges Motiv (rot eingepacktes Geschenk mit Goldband) — bewusst feste Farben, sieht in Hell und Dunkel
+// gleich aus. Absichtlich rot statt Nachtblau/Tanne, damit es sich vom Wrapped-Banner abhebt.
+$red: #b3122a;
+$red-dark: #5e0716;
+$gold: #f5c542;
+$gold-dark: #b8860b;
+$cream: #fff6e0;
+
+.xs-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(20, 0, 5, 0.75);
+  backdrop-filter: blur(4px);
+  animation: xs-fade 0.25s ease-out;
+}
+
+.xs {
+  position: relative;
+  width: min(440px, 100%);
+  max-height: calc(100dvh - 32px);
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: 32px 24px 20px;
+  border-radius: 24px;
+  text-align: center;
+  color: #fff;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.18), transparent 55%),
+    radial-gradient(circle at 50% 120%, $red-dark, transparent 70%),
+    $red;
+  border: 3px solid $gold;
+  box-shadow: 0 0 32px rgba($gold, 0.35), 0 24px 64px rgba(0, 0, 0, 0.5);
+  animation: xs-pop 0.5s cubic-bezier(0.2, 1.4, 0.4, 1);
+
+  // globale Typografie (Farbe von h2/p) gilt hier nicht — das Motiv hat feste Farben
+  h2, p { color: inherit; }
+}
+
+// Inhalt über Sternen und Band
+.xs__kicker,
+.xs__title,
+.xs__lead,
+.xs__tag,
+.xs__timer,
+.xs__cta,
+.xs__later { position: relative; }
+
+.xs__stars {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+// vierzackiger Stern per clip-path, funkelt
+.xs__star {
+  position: absolute;
+  background: $gold;
+  clip-path: polygon(50% 0%, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0% 50%, 39% 39%);
+  opacity: 0.5;
+  animation: xs-twinkle 3s ease-in-out infinite;
+}
+
+// senkrechtes Geschenkband durch die Mitte
+.xs__ribbon--v {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 34px;
+  transform: translateX(-50%);
+  background: linear-gradient(90deg, $gold-dark, $gold 30%, #ffe89a 50%, $gold 70%, $gold-dark);
+  opacity: 0.85;
+  pointer-events: none;
+}
+
+.xs__close {
+  position: absolute;
+  z-index: 1;
+  top: 10px;
+  right: 10px;
+  width: 44px;
+  height: 44px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.22);
+  color: #fff;
+  font-size: 20px;
+  cursor: pointer;
+  &:hover { background: rgba(0, 0, 0, 0.35); }
+}
+
+.xs__kicker {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: $red-dark;
+  color: $gold;
+  font-size: $font-sm;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.xs__title {
+  margin: 12px 0 6px;
+  font-family: $font-display;
+  font-size: clamp(32px, 10vw, 44px);
+  font-weight: 900;
+  line-height: 1.05;
+  text-shadow: 0 2px 0 $red-dark, 0 4px 16px rgba(0, 0, 0, 0.35);
+}
+
+.xs__lead {
+  margin: 0 auto 20px;
+  max-width: 320px;
+  padding: 6px 10px;
+  border-radius: 12px;
+  background: rgba($red-dark, 0.7);
+  font-size: $font-md;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+// Geschenkanhänger: cremefarbenes Kärtchen, leicht schräg, mit Schleife oben
+.xs__tag {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  margin: 8px auto 20px;
+  padding: 22px 28px 14px;
+  border-radius: 16px;
+  background: $cream;
+  color: $red;
+  box-shadow: 0 6px 0 $gold-dark, 0 12px 28px rgba(0, 0, 0, 0.35);
+  transform: rotate(-3deg);
+  animation: xs-swing 4s ease-in-out infinite;
+
+  &--split {
+    flex-direction: row;
+    gap: 20px;
+    > span { display: flex; flex-direction: column; align-items: center; }
+    .xs__pct { font-size: 40px; }
+  }
+}
+
+.xs__bow {
+  position: absolute;
+  top: -22px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 36px;
+  line-height: 1;
+}
+
+.xs__pct {
+  font-family: $font-display;
+  font-size: 64px;
+  font-weight: 900;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.xs__tag-label {
+  font-size: $font-sm;
+  font-weight: 700;
+  color: $red-dark;
+}
+
+.xs__timer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 0 auto 20px;
+  padding: 8px 16px;
+  width: fit-content;
+  max-width: 100%;
+  border-radius: 16px;
+  background: rgba($red-dark, 0.75);
+}
+
+.xs__timer-label {
+  font-size: $font-sm;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  opacity: 0.85;
+}
+
+.xs__timer-value {
+  font-family: $font-display;
+  font-size: clamp(26px, 8vw, 34px);
+  font-weight: 800;
+  line-height: 1.15;
+  color: $gold;
+  white-space: nowrap;
+}
+
+.xs__cta {
+  display: block;
+  width: 100%;
+  min-height: 56px;
+  border: none;
+  border-radius: 999px;
+  background: $gold;
+  color: $red-dark;
+  font-family: $font-display;
+  font-size: 20px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 4px 0 $gold-dark, 0 0 20px rgba($gold, 0.45);
+  transition: transform 0.1s;
+  &:hover { transform: scale(1.03); }
+  &:active { transform: scale(0.97); }
+}
+
+.xs__later {
+  margin-top: 10px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: none;
+  background: none;
+  color: rgba(255, 255, 255, 0.8);
+  font-size: $font-sm;
+  cursor: pointer;
+  &:hover { color: #fff; text-decoration: underline; }
+}
+
+@keyframes xs-fade { from { opacity: 0; } }
+@keyframes xs-pop { from { opacity: 0; transform: scale(0.6) rotate(4deg); } }
+@keyframes xs-twinkle {
+  0%, 100% { opacity: 0.15; transform: scale(0.6); }
+  50% { opacity: 0.8; transform: scale(1.1); }
+}
+@keyframes xs-swing {
+  0%, 100% { transform: rotate(-3deg); }
+  50% { transform: rotate(2deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .xs-backdrop, .xs, .xs__tag, .xs__star { animation: none; }
+}

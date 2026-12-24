@@ -17,6 +17,7 @@ import { MatchdayWheelDialogComponent } from './matchday-summary/matchday-wheel-
 import { FitTextDirective } from '../core/fit-text.directive';
 import { SaleBannerComponent } from './sale-banner/sale-banner.component';
 import { WrappedBannerComponent } from './wrapped-banner/wrapped-banner.component';
+import { ChristmasSaleBannerComponent } from './christmas-sale-banner/christmas-sale-banner.component';
 import { SaleCountdownComponent } from '../core/sale-countdown.component';
 
 const routes: Routes = [
@@ -45,12 +46,12 @@ const routes: Routes = [
 ];
 
 @NgModule({
-  declarations: [ShellComponent, NavComponent, TopbarComponent, IconComponent, AchievementNotificationComponent, BottomSheetComponent, CreateTeamComponent, MatchdaySummaryComponent, MatchdayWheelDialogComponent, SaleBannerComponent, WrappedBannerComponent],
+  declarations: [ShellComponent, NavComponent, TopbarComponent, IconComponent, AchievementNotificationComponent, BottomSheetComponent, CreateTeamComponent, MatchdaySummaryComponent, MatchdayWheelDialogComponent, SaleBannerComponent, ChristmasSaleBannerComponent, WrappedBannerComponent],
   imports: [
     CommonModule,
     RouterModule.forChild(routes),
     StickerSharedModule, // "Die Klebrigsten": globale Ankündigung neuer Packs
-    SaleCountdownComponent, // Countdown im Nacht-Sale-Banner
+    SaleCountdownComponent, // Countdown in den Sale-Bannern
     FitTextDirective,    // Geburtstags-Hinweis im Benutzermenü passt sich einer Zeile an
     MatchdayWheelComponent, // Glücksrad "Dreh den Nils" — eigenes Popup nach der Spieltags-Zusammenfassung
   ]

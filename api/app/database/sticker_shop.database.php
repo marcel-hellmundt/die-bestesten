@@ -41,39 +41,62 @@ trait StickerShopTrait
     }
 
     /**
-     * Nacht-Sale ("Peitschig"): jede Nacht von 2 bis 3 Uhr deutscher Zeit gibt es im Sticker-Shop Rabatt auf die
-     * Lukaten-Preise der Packs und auf die Euro-Angebote — nicht auf die Lukaten-Bündel gegen Euro (/lukaten).
-     * Hier an einer Stelle.
+     * Sales im Sticker-Shop: Rabatt auf die Lukaten-Preise der Packs und auf die Euro-Angebote — nicht auf die
+     * Lukaten-Bündel gegen Euro (/lukaten). Hier an einer Stelle.
+     *   night     = Nacht-Sale "Peitschig": weekdays = ISO-Wochentage des Fensters (6 = Samstag, 7 = Sonntag), also
+     *               die Nächte Fr→Sa und Sa→So, von start_hour bis end_hour
+     *   christmas = Weihnachts-Sale: jedes Jahr vom 24.12. 0 Uhr bis zum 27.12. 0 Uhr (from/until als MM-DD, until
+     *               ausgeschlossen); geht dem Nacht-Sale vor, wenn beide zugleich wären
      */
     protected function stickerSaleConfig(): array
     {
-        // weekdays = ISO-Wochentage des Fensters (6 = Samstag, 7 = Sonntag): die Nächte Fr→Sa und Sa→So
-        return ['timezone' => 'Europe/Berlin', 'weekdays' => [6, 7], 'start_hour' => 2, 'end_hour' => 3,
-                'lukaten_pct' => 10, 'eur_pct' => 20];
+        return [
+            'timezone'  => 'Europe/Berlin',
+            'night'     => ['weekdays' => [6, 7], 'start_hour' => 2, 'end_hour' => 3, 'lukaten_pct' => 10, 'eur_pct' => 20],
+            'christmas' => ['from' => '12-24', 'until' => '12-27', 'lukaten_pct' => 16, 'eur_pct' => 16],
+        ];
     }
 
     /**
-     * Läuft der Sale gerade? → {active, starts_at, ends_at, lukaten_pct, eur_pct}; starts_at/ends_at (ISO 8601 mit
-     * Zeitzone) = das laufende bzw. nächste Fenster — die Webapp zählt damit den Countdown herunter und blendet die
-     * Hinweise zum richtigen Zeitpunkt ein, auch wenn die Seite schon vorher offen war.
+     * Läuft ein Sale gerade? → {kind (night|christmas), active, starts_at, ends_at, lukaten_pct, eur_pct};
+     * starts_at/ends_at (ISO 8601 mit Zeitzone) = das laufende bzw. nächste Fenster — die Webapp zählt damit den
+     * Countdown herunter und blendet die Hinweise zum richtigen Zeitpunkt ein, auch wenn die Seite schon vorher offen
+     * war. Läuft keiner, das Fenster, das als nächstes beginnt; läuft der Weihnachts-Sale, immer er.
      */
     public function stickerSaleInfo(): array
     {
-        $cfg   = $this->stickerSaleConfig();
-        $now   = new DateTimeImmutable('now', new DateTimeZone($cfg['timezone']));
-        // das laufende bzw. nächste Fenster: heute oder einer der folgenden Tage, an einem Sale-Wochentag
+        $cfg = $this->stickerSaleConfig();
+        $now = new DateTimeImmutable('now', new DateTimeZone($cfg['timezone']));
+
+        // Nacht-Sale: heute oder einer der folgenden Tage, an einem Sale-Wochentag
+        $n = $cfg['night'];
         for ($d = 0; $d <= 7; $d++) {
             $day   = $now->modify("+{$d} day");
-            $start = $day->setTime($cfg['start_hour'], 0);
-            $end   = $day->setTime($cfg['end_hour'], 0);
-            if ($now < $end && in_array((int) $day->format('N'), $cfg['weekdays'], true)) break;
+            $start = $day->setTime($n['start_hour'], 0);
+            $end   = $day->setTime($n['end_hour'], 0);
+            if ($now < $end && in_array((int) $day->format('N'), $n['weekdays'], true)) break;
         }
+        $night = ['kind' => 'night', 'start' => $start, 'end' => $end] + $n;
+
+        // Weihnachts-Sale: dieses Jahr, ist er schon vorbei, nächstes
+        $c = $cfg['christmas'];
+        $year = (int) $now->format('Y');
+        $cEnd = new DateTimeImmutable("$year-{$c['until']} 00:00", $now->getTimezone());
+        if ($now >= $cEnd) { $year++; $cEnd = $cEnd->modify('+1 year'); }
+        $cStart = new DateTimeImmutable("$year-{$c['from']} 00:00", $now->getTimezone());
+        $christmas = ['kind' => 'christmas', 'start' => $cStart, 'end' => $cEnd] + $c;
+
+        $active = fn(array $w) => $now >= $w['start'] && $now < $w['end'];
+        $sale = $active($christmas) ? $christmas
+              : ($active($night) ? $night : ($christmas['start'] < $night['start'] ? $christmas : $night));
+
         return [
-            'active'      => $now >= $start && $now < $end,
-            'starts_at'   => $start->format(DATE_ATOM),
-            'ends_at'     => $end->format(DATE_ATOM),
-            'lukaten_pct' => $cfg['lukaten_pct'],
-            'eur_pct'     => $cfg['eur_pct'],
+            'kind'        => $sale['kind'],
+            'active'      => $active($sale),
+            'starts_at'   => $sale['start']->format(DATE_ATOM),
+            'ends_at'     => $sale['end']->format(DATE_ATOM),
+            'lukaten_pct' => $sale['lukaten_pct'],
+            'eur_pct'     => $sale['eur_pct'],
         ];
     }
 

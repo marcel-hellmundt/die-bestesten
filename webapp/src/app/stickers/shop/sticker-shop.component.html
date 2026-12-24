@@ -47,14 +47,19 @@
   <span class="page-title__sub">Mehr Packs – mit Lukaten oder mit Euro</span>
 </h1>
 
-<!-- Nacht-Sale "Peitschig" (Sa + So 2–3 Uhr): solange er läuft, oben über den Angeboten -->
+<!-- Sale — Nacht-Sale "Peitschig" (Sa + So 2–3 Uhr) bzw. Weihnachts-Sale (24.–26.12.): solange er läuft, oben über den Angeboten -->
 @if (saleActive() && sale(); as s) {
-  <section class="sale-card" aria-live="polite">
-    <span class="sale-card__moon" aria-hidden="true">🌙</span>
+  @let xmas = saleKind() === 'christmas';
+  <section class="sale-card" [class.sale-card--christmas]="xmas" aria-live="polite">
+    <span class="sale-card__moon" aria-hidden="true">{{ xmas ? '🎁' : '🌙' }}</span>
     <div class="sale-card__text">
-      <h2 class="sale-card__title">Peitschig!</h2>
+      <h2 class="sale-card__title">{{ xmas ? 'Frohe Weihnachten!' : 'Peitschig!' }}</h2>
       <p class="sale-card__deals">
-        <b>−{{ s.eur_pct }} %</b> auf Euro · <b>−{{ s.lukaten_pct }} %</b> auf Lukaten
+        @if (s.eur_pct === s.lukaten_pct) {
+          <b>−{{ s.eur_pct }} %</b> auf alles – Lukaten &amp; Euro
+        } @else {
+          <b>−{{ s.eur_pct }} %</b> auf Euro · <b>−{{ s.lukaten_pct }} %</b> auf Lukaten
+        }
       </p>
       @if (salePreviewOnly()) {
         <p class="sale-card__hint">Vorschau (UI-Test) – Kaufen ist gesperrt, der Server verlangt gerade den normalen Preis.</p>
@@ -158,7 +163,7 @@
           <span class="saving">−{{ savingPct(starter()) }} %</span>
         </span>
         @if (starter().regularPrice; as was) {
-          <span class="starter__meta">Heute Nacht: <s class="was">{{ formatEur(was) }}</s> <span class="sale-pct">−{{ salePct(starter()) }} %</span></span>
+          <span class="starter__meta">{{ saleKind() === 'christmas' ? 'Weihnachts-Sale' : 'Heute Nacht' }}: <s class="was">{{ formatEur(was) }}</s> <span class="sale-pct">−{{ salePct(starter()) }} %</span></span>
         }
       </div>
       <button type="button" class="btn btn-primary starter__btn" [disabled]="!starterAvailable() || eurBlocked()" (click)="open(starter())">

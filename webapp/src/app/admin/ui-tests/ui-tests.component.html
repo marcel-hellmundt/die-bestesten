@@ -25,40 +25,11 @@
   }
   @case ('sale') {
     <!-- Nacht-Sale "Peitschig": Banner + Shop ansehen, ohne bis Samstag 2 Uhr zu warten -->
-    <section class="card sale-test">
-      <h2 class="sale-test__title">Nacht-Sale „Peitschig“</h2>
-      <p class="sale-test__text">
-        Echt läuft er in den Nächten Fr→Sa und Sa→So von 2 bis 3 Uhr.
-        @if (realSale(); as s) {
-          @if (stickers.saleActive() && !stickers.salePreview()) { <b>Läuft gerade</b>, bis {{ s.ends_at | date:'HH:mm' }} Uhr. }
-          @else { Nächster: {{ s.starts_at | date:'EEEE, dd.MM., HH:mm' }} Uhr. }
-        }
-      </p>
-
-      <div class="sale-test__row">
-        <button type="button" class="btn btn-primary" (click)="stickers.saleBannerPreview.set(true)">Banner zeigen</button>
-        <span class="sale-test__note">Erscheint auch, wenn du es schon weggeklickt hast; Wegklicken merkt sich hier nichts.</span>
-      </div>
-
-      <label class="sale-test__toggle">
-        <span class="toggle">
-          <input type="checkbox" class="toggle__input" [checked]="!!stickers.salePreview()"
-                 (change)="stickers.setSalePreview($any($event.target).checked)" />
-          <span class="toggle__track"></span>
-        </span>
-        <span>
-          Sale im Shop simulieren
-          <small>Sale-Card und Rabattpreise im <a routerLink="/klebrigsten/shop">Shop</a>, nur in diesem Tab bis zum Neuladen. Kaufen ist dabei gesperrt.</small>
-        </span>
-      </label>
-
-      <div class="sale-test__row">
-        <button type="button" class="btn btn-ghost" [disabled]="!bannerDismissed()" (click)="resetBanner()">Banner wieder scharf schalten</button>
-        <span class="sale-test__note">
-          {{ bannerDismissed() ? 'Auf diesem Gerät weggeklickt — zurücksetzen, um den echten Ablauf beim nächsten Sale zu sehen.' : 'Auf diesem Gerät noch nicht weggeklickt.' }}
-        </span>
-      </div>
-    </section>
+    <ng-container *ngTemplateOutlet="saleTestTpl; context: { $implicit: 'night' }" />
+  }
+  @case ('weihnachten') {
+    <!-- Weihnachts-Sale: Banner + Shop ansehen, ohne bis zum 24.12. zu warten -->
+    <ng-container *ngTemplateOutlet="saleTestTpl; context: { $implicit: 'christmas' }" />
   }
   @case ('wrapped') {
     <!-- Wrapped (Jahresrückblick): wer welchen Titel bekommt + ansehen, bevor das Zeitfenster aufgeht -->
@@ -150,3 +121,47 @@
     <app-matchday-summary-preview />
   }
 }
+
+<!-- Sale-Test, gleich für Nacht- und Weihnachts-Sale (kind = night | christmas) -->
+<ng-template #saleTestTpl let-kind>
+  @let real = realSale();
+  @let realIsKind = (real?.kind ?? 'night') === kind;
+  <section class="card sale-test">
+    <h2 class="sale-test__title">{{ kind === 'christmas' ? 'Weihnachts-Sale' : 'Nacht-Sale „Peitschig“' }}</h2>
+    <p class="sale-test__text">
+      @if (kind === 'christmas') {
+        Echt läuft er jedes Jahr vom 24.12. bis 26.12. (ganztags), −16 % auf Lukaten- und Euro-Preise, und geht dem Nacht-Sale vor.
+      } @else {
+        Echt läuft er in den Nächten Fr→Sa und Sa→So von 2 bis 3 Uhr.
+      }
+      @if (real && realIsKind) {
+        @if (stickers.realSaleActive()) { <b>Läuft gerade</b>, bis {{ real.ends_at | date:'EEEE, dd.MM., HH:mm' }} Uhr. }
+        @else { Nächster: {{ real.starts_at | date:'EEEE, dd.MM., HH:mm' }} Uhr. }
+      }
+    </p>
+
+    <div class="sale-test__row">
+      <button type="button" class="btn btn-primary" (click)="stickers.saleBannerPreview.set(kind)">Banner zeigen</button>
+      <span class="sale-test__note">Erscheint auch, wenn du es schon weggeklickt hast; Wegklicken merkt sich hier nichts.</span>
+    </div>
+
+    <label class="sale-test__toggle">
+      <span class="toggle">
+        <input type="checkbox" class="toggle__input" [checked]="stickers.salePreview()?.kind === kind"
+               (change)="stickers.setSalePreview($any($event.target).checked ? kind : null)" />
+        <span class="toggle__track"></span>
+      </span>
+      <span>
+        Sale im Shop simulieren
+        <small>Sale-Card und Rabattpreise im <a routerLink="/klebrigsten/shop">Shop</a>, nur in diesem Tab bis zum Neuladen. Kaufen ist dabei gesperrt.</small>
+      </span>
+    </label>
+
+    <div class="sale-test__row">
+      <button type="button" class="btn btn-ghost" [disabled]="!bannerDismissed(kind)" (click)="resetBanner(kind)">Banner wieder scharf schalten</button>
+      <span class="sale-test__note">
+        {{ bannerDismissed(kind) ? 'Auf diesem Gerät weggeklickt — zurücksetzen, um den echten Ablauf beim nächsten Sale zu sehen.' : 'Auf diesem Gerät noch nicht weggeklickt.' }}
+      </span>
+    </div>
+  </section>
+</ng-template>
