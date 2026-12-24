@@ -3,7 +3,7 @@ name: Deploy API
 on:
   push:
     branches: ['**']
-    paths: [api/**]
+    paths: [api/**, .github/workflows/deploy-api.yml]
   workflow_dispatch:
 
 concurrency:
@@ -34,6 +34,7 @@ jobs:
             set ftp:ssl-force true;
             set ftp:ssl-protect-data true;
             set ssl:verify-certificate false;
+            set net:timeout 30; set net:max-retries 5; set net:reconnect-interval-base 5; set net:reconnect-interval-max 30;
             open -u ${{ secrets.FTP_USER }},${{ secrets.FTP_PASSWORD }} ${{ secrets.FTP_HOST }};
             mirror --reverse --delete --exclude .env --exclude .git --verbose ./api/ ${{ vars.FTP_DIR_API }};
           "

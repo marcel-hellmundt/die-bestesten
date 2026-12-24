@@ -3,7 +3,7 @@ name: Deploy Webapp
 on:
   push:
     branches: ['**']
-    paths: [webapp/**]
+    paths: [webapp/**, .github/workflows/deploy-webapp.yml]
   workflow_dispatch:
 
 concurrency:
@@ -42,6 +42,7 @@ jobs:
             set ftp:ssl-force true;
             set ftp:ssl-protect-data true;
             set ssl:verify-certificate false;
+            set net:timeout 30; set net:max-retries 5; set net:reconnect-interval-base 5; set net:reconnect-interval-max 30;
             open -u ${{ secrets.FTP_USER }},${{ secrets.FTP_PASSWORD }} ${{ secrets.FTP_HOST }};
             put -O ${{ vars.FTP_DIR_WEBAPP }} ./webapp/dist/webapp/browser/deploying.html;
             put -O ${{ vars.FTP_DIR_WEBAPP }} ./webapp/dist/webapp/browser/.htaccess;
@@ -60,6 +61,7 @@ jobs:
             set ftp:ssl-force true;
             set ftp:ssl-protect-data true;
             set ssl:verify-certificate false;
+            set net:timeout 30; set net:max-retries 5; set net:reconnect-interval-base 5; set net:reconnect-interval-max 30;
             open -u ${{ secrets.FTP_USER }},${{ secrets.FTP_PASSWORD }} ${{ secrets.FTP_HOST }};
             rm -f ${{ vars.FTP_DIR_WEBAPP }}/deploying.flag;
           "
