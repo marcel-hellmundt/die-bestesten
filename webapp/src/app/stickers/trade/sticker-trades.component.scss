@@ -307,7 +307,7 @@ $wide: 1100px;
 
   &__button {
     min-height: 36px;
-    max-width: 220px;
+    width: 170px; // fest, damit der Button beim Wechsel "Alle Manager" ↔ Name nicht springt
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -373,8 +373,13 @@ $wide: 1100px;
   overflow-x: auto;
 
   &__count {
+    // feste Breite für zwei Ziffern — ändert der Manager-Filter die Zahlen, springen die Optionen nicht
+    display: inline-block;
+    min-width: 2ch;
     margin-left: 2px;
     font-size: $font-xs;
+    font-variant-numeric: tabular-nums;
+    text-align: left;
     opacity: 0.7;
   }
 }
