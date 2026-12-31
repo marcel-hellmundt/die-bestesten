@@ -389,8 +389,7 @@ $wide: 1100px;
   &__label {
     display: flex;
     align-items: baseline;
-    justify-content: space-between;
-    gap: $space-2;
+    gap: 6px; // Summe direkt hinter dem Label, nicht am Rand der Spalte
     font-size: $font-xs;
     font-weight: $font-weight-semibold;
     color: $color-text-muted;
