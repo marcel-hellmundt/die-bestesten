@@ -173,6 +173,28 @@
             </button>
           }
         </div>
+        <div class="manager-filter">
+          <button type="button" class="btn btn-secondary manager-filter__button" [class.manager-filter__button--active]="managerFilter()"
+                  aria-haspopup="dialog" [attr.aria-expanded]="managerPopup()" (click)="managerPopup.set(!managerPopup())">
+            {{ managerLabel() }} <span class="manager-filter__caret" aria-hidden="true">▾</span>
+          </button>
+          @if (managerPopup()) {
+            <div class="manager-filter__backdrop" (click)="managerPopup.set(false)"></div>
+            <div class="manager-filter__popup" role="dialog" aria-label="Manager filtern">
+              <div class="manager-filter__grid">
+                @for (m of filterManagers(); track m.id) {
+                  <label class="manager-filter__item">
+                    <input type="checkbox" [checked]="managerSelected(m.id)" (change)="toggleManager(m.id)" />
+                    <span>{{ m.name }}</span>
+                  </label>
+                }
+              </div>
+              <button type="button" class="btn btn-ghost btn-sm manager-filter__reset" [disabled]="!managerFilter()" (click)="resetManagers()">
+                Zurücksetzen
+              </button>
+            </div>
+          }
+        </div>
       </div>
       <section class="card panel">
         <h2 class="panel__title">Verlauf</h2>

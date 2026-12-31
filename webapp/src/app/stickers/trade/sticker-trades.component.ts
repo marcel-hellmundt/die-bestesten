@@ -1,4 +1,4 @@
-import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, HostListener, computed, inject, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { catchError, of, switchMap } from 'rxjs';
 import { ApiService } from '../../core/api.service';
@@ -128,16 +128,65 @@ export class StickerTradesComponent {
   showMore(side: 'outgoing' | 'incoming'): void {
     this.historyShown.update(s => ({ ...s, [side]: s[side] + this.historyPage }));
   }
+  // ── Verlauf: Filter nach Manager (Popup mit Häkchen) ──
+  /** null = alle Manager; sonst nur die gewählten */
+  managerFilter = signal<Set<string> | null>(null);
+  managerPopup = signal(false);
+  /** Alle Manager zur Auswahl: die anderen Sammler und wer sonst im Verlauf vorkommt, nach Name */
+  filterManagers = computed(() => {
+    const byId = new Map<string, string>(this.mates().map(m => [m.manager_id, m.manager_name]));
+    for (const t of this.trades()?.history ?? []) byId.set(t.partner.manager_id, t.partner.manager_name);
+    return [...byId].map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name, 'de'));
+  });
+  managerSelected(id: string): boolean {
+    const f = this.managerFilter();
+    return !f || f.has(id);
+  }
+  /** Stehen alle, wählt der erste Klick nur diesen einen; danach an/aus — keiner oder alle = wieder alle */
+  toggleManager(id: string): void {
+    const f = this.managerFilter();
+    let next: Set<string>;
+    if (!f) next = new Set([id]);
+    else {
+      next = new Set(f);
+      if (next.has(id)) next.delete(id); else next.add(id);
+    }
+    const all = next.size === 0 || this.filterManagers().every(m => next.has(m.id));
+    this.managerFilter.set(all ? null : next);
+    this.historyShown.set({ outgoing: this.historyPage, incoming: this.historyPage });
+  }
+  resetManagers(): void {
+    this.managerFilter.set(null);
+    this.historyShown.set({ outgoing: this.historyPage, incoming: this.historyPage });
+  }
+  /** Beschriftung des Buttons: "Alle Manager", der eine Name oder "3 Manager" */
+  managerLabel = computed(() => {
+    const f = this.managerFilter();
+    if (!f) return 'Alle Manager';
+    if (f.size === 1) {
+      const id = [...f][0];
+      return this.filterManagers().find(m => m.id === id)?.name ?? '1 Manager';
+    }
+    return `${f.size} Manager`;
+  });
+  @HostListener('document:keydown.escape')
+  closeManagerPopup(): void { this.managerPopup.set(false); }
+
+  /** Verlauf der gewählten Manager — Grundlage für Status-Filter und Zahlen */
+  private managerHistory = computed(() => {
+    const f = this.managerFilter();
+    return (this.trades()?.history ?? []).filter(t => !f || f.has(t.partner.manager_id));
+  });
   private filteredHistory = computed(() => {
     const f = this.historyFilter();
-    return (this.trades()?.history ?? []).filter(t => f === 'all' || t.status === f);
+    return this.managerHistory().filter(t => f === 'all' || t.status === f);
   });
   historyOutgoing = computed(() => this.filteredHistory().filter(t => t.direction === 'outgoing'));
   historyIncoming = computed(() => this.filteredHistory().filter(t => t.direction === 'incoming'));
-  /** Anzahl je Filter (beide Richtungen zusammen) */
+  /** Anzahl je Filter (beide Richtungen zusammen, nur die gewählten Manager) */
   historyCount = computed(() => {
     const counts: Record<string, number> = { all: 0 };
-    for (const t of this.trades()?.history ?? []) {
+    for (const t of this.managerHistory()) {
       counts['all']++;
       counts[t.status] = (counts[t.status] ?? 0) + 1;
     }
