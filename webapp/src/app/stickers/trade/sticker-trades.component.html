@@ -169,7 +169,7 @@
           @for (f of historyFilters; track f.key) {
             <button type="button" class="segmented__option" [class.segmented__option--active]="historyFilter() === f.key"
                     (click)="setHistoryFilter(f.key)">
-              {{ f.label }} <span class="history-filter__count">{{ historyCount()[f.key] || 0 }}</span>
+              {{ f.label }} <span class="history-filter__count" [style.min-width.ch]="historyCountDigits()[f.key]">{{ historyCount()[f.key] || 0 }}</span>
             </button>
           }
         </div>

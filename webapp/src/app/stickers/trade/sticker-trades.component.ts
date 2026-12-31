@@ -184,14 +184,22 @@ export class StickerTradesComponent {
   historyOutgoing = computed(() => this.filteredHistory().filter(t => t.direction === 'outgoing'));
   historyIncoming = computed(() => this.filteredHistory().filter(t => t.direction === 'incoming'));
   /** Anzahl je Filter (beide Richtungen zusammen, nur die gewählten Manager) */
-  historyCount = computed(() => {
+  historyCount = computed(() => this.countByStatus(this.managerHistory()));
+  /** Ziffern der Zahl ohne Manager-Filter (die größte mögliche) — so breit bleibt die Zahl, die Optionen springen nicht */
+  historyCountDigits = computed(() => {
+    const total = this.countByStatus(this.trades()?.history ?? []);
+    const digits: Record<string, number> = {};
+    for (const f of this.historyFilters) digits[f.key] = String(total[f.key] ?? 0).length;
+    return digits;
+  });
+  private countByStatus(trades: StickerTrade[]): Record<string, number> {
     const counts: Record<string, number> = { all: 0 };
-    for (const t of this.managerHistory()) {
+    for (const t of trades) {
       counts['all']++;
       counts[t.status] = (counts[t.status] ?? 0) + 1;
     }
     return counts;
-  });
+  }
 
   // ── Aktionen ──
   busyId = signal<string | null>(null);

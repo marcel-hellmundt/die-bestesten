@@ -373,9 +373,8 @@ $wide: 1100px;
   overflow-x: auto;
 
   &__count {
-    // feste Breite für zwei Ziffern — ändert der Manager-Filter die Zahlen, springen die Optionen nicht
+    // min-width (in ch) aus dem Template: so viele Ziffern wie die Zahl ohne Manager-Filter — die Optionen springen nicht
     display: inline-block;
-    min-width: 2ch;
     margin-left: 2px;
     font-size: $font-xs;
     font-variant-numeric: tabular-nums;
